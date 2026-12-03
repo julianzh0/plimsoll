@@ -1,16 +1,37 @@
-# One pull request a month for every outdated Go module and GitHub Action; security fixes still come at once.
+# Weekly, one grouped pull request per ecosystem for minor and patch updates, each a release at least 7 days old;
+# a major comes as its own pull request; security fixes still come at once (the cooldown never delays them).
 # The tree-sitter grammars (internal/parse/grammars/pins.txt) and zig are not covered: they are checked by hand per release.
 version: 2
-multi-ecosystem-groups:
-  monthly:
-    schedule:
-      interval: monthly
 updates:
   - package-ecosystem: gomod
     directory: /
-    patterns: ["*"]
-    multi-ecosystem-group: monthly
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      security-minor-and-patch:
+        applies-to: security-updates
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
-    patterns: ["*"]
-    multi-ecosystem-group: monthly
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      security-minor-and-patch:
+        applies-to: security-updates
+        update-types: [minor, patch]
