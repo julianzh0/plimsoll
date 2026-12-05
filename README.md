@@ -136,7 +136,49 @@ in each language, and how invalid values are handled: [rules](docs/rules.md#your
 Every finding is measured, names its limit and where that limit comes from, and says how to check it yourself. plimsoll
 only reads: no network, no telemetry, nothing written into your repository, nothing stored. Each mark was read blind
 on real agent pull requests before it was allowed into the short answer, and marks that failed that test show only
-in the full report. MIT licensed. It works next to your linters and CI, not instead of them. [Guarantees and their tests](docs/guarantees.md).
+in the full report. MIT licensed. It works next to your linters and CI, not instead of them. [Guarantees](#guarantees) and [their tests](TESTS.md).
+
+## Guarantees
+
+Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for its id.
+
+- **trust**: G-1. plimsoll never changes a repository it reads. It runs only read-only git commands, takes no lock,
+  starts no file monitor, runs no filter and fetches nothing from a remote.
+- **trust**: G-2. no answer shows the content of a file or the value of a setting: only names, paths, line numbers and
+  counts, and, from the repository's own `.plimsoll.toml`, its limits, the declared values that are plain paths,
+  file-name patterns or branch names, import rules rebuilt from their two plain paths, key and table names that are
+  plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
+  identifiers in their strict form (letters, digits and the punctuation of paths, functions, pairs and import rules;
+  never a space or a quote); a folder or identifier with other characters only when it equals a tracked path or an item
+  the answer holds, and otherwise only its key and position or a count; never a TOML decoder's message; never the reason
+  of an acknowledged entry; and function names. Documentation and configuration files are read for their words alone, to
+  see whether they name code a change added, and root licence files for the names of their copyright holders. Code files
+  are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
+  adds no such name, declaration or import text to any answer. Content plimsoll does not need is never read.
+- **trust**: G-3. every area the structured headline shows as worse names the marks it rests on, and the `report` of the
+  same question lists each of them; `status` and `report` carry the same headline, built before `status` cuts its marks
+  to five.
+- **idempotency**: G-4. the same question about the same repository state gives the same answer, in the same process or
+  a new one, whatever the user's git configuration. The history and the file readings kept between questions answer as a
+  fresh read does, also for questions answered at the same time.
+- **ordering**: G-5. new and grown marks come in one order (new before grown, exact before candidate, the farthest past
+  its limit first, then by identifier, at most two of one detector before the others). `status` shows at most five, and
+  the report's sections follow the detector list.
+- **cleanup**: G-6. a SIGTERM or the end of its input ends the server with exit status 0.
+- **trust**: G-7. plimsoll sends no telemetry and opens no network connection. It talks MCP over standard input and
+  output, runs only `git` and imports no network package. The MCP SDK it uses carries HTTP code for its other
+  transports, which plimsoll never calls.
+- **trust**: G-8. the grammars plimsoll runs are given no file, network, clock or environment, and the only functions
+  they can call answer with a failure.
+- **ownership**: G-9. a parser belongs to whoever created it. Closing it frees its grammars and their memory, and any
+  other parser keeps working.
+- **error mapping**: G-10. a file the parser cannot read, or a changed file in which it meets a syntax error, is named
+  under "not analysed" and never fails the question; so is a function the parser cannot measure.
+- **error mapping**: G-11. git's own refusal (exit status 1 or 128) keeps its kind, such as an unknown base or no
+  repository. Any other git failure is "git failed". A question without a base whose repository declares no usable
+  default base is refused, and its sentence names `.plimsoll.toml`. Every refusal is one plain sentence without
+  structured content. A malformed request, an unknown method or an unknown tool is a JSON-RPC error with its standard
+  code.
 
 ## What plimsoll does not read
 
@@ -256,7 +298,8 @@ hide: what it leaves out it counts ("3 more: `report` lists them"), and `report`
 - [What plimsoll checks](docs/rules.md): every rule, what it measures and its limit, and exactly how
   `.plimsoll.toml` is read.
 - [How each language is read](docs/languages.md): the twelve languages, how their imports and test code are found.
-- [Guarantees and protocol](docs/guarantees.md): what plimsoll promises, with the tests that pin each promise.
+- [Protocol](docs/guarantees.md): the MCP revision plimsoll speaks and how it answers questions sent at the same time.
+- [Test map](TESTS.md): every test, its level and the guarantee or rule it proves.
 - [Setting up with your agent](docs/agent-setup.md): the page your agent follows to install, connect and
   configure plimsoll.
 - [Development](docs/development.md): building, testing and the project's structure.
