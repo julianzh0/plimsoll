@@ -29,6 +29,7 @@ Run `make fix`, then `make qa`. New or changed tests must also pass `make flake 
 - Unit tests have no build tag. `//go:build integration` with `TestIntegration*` crosses a real boundary in one process. `//go:build e2e` with `TestE2E*` runs the real binary.
 - Test behaviour through public functions. Report failures as `Func(input) = <got>, want <want>`.
 - Wait on a condition with a deadline, and end everything a test starts in its own cleanup.
+- A change that adds, removes, renames or moves a test, or changes what it proves, updates `TESTS.md` in the same commit.
 
 ## References
 

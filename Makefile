@@ -2,6 +2,8 @@ NAME := plimsoll
 GO_VERSION := $(shell sed -n 's/^go //p' go.mod)
 GOLANGCI_LINT_VERSION := 2.15.0
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
+# The test map check (commons docs/test-map.md); the pin is bumped by hand.
+TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
 # The zig that builds the grammar modules; internal/parse/grammars/pins.txt records its archives and every module.
 ZIG_VERSION := 0.17.1
 # Space-separated project-relative paths of agent files that may be committed.
@@ -24,9 +26,9 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files install-golangci-lint grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint grammars grammars-check zig-check
 
-qa: check-tools fmt-check vet vet-windows lint tidy-check fix-check agent-files cover vuln
+qa: check-tools fmt-check vet vet-windows lint tidy-check fix-check agent-files test-map cover vuln
 
 fix:
 	golangci-lint fmt
@@ -111,6 +113,9 @@ fix-check:
 
 vuln:
 	go run $(GOVULNCHECK) ./...
+
+test-map:
+	go run $(TEST_MAP)
 
 agent-files:
 	@$(IS_OWN_REPO) && mode=git || mode=scan; \

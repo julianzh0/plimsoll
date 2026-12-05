@@ -20,7 +20,7 @@ make hooks
 
 | Command | What it does |
 |---|---|
-| `make qa` | Runs the tool-version, formatting, vet, lint, tidy, `go fix` and agent-file checks, `make cover` and the vulnerability check, stopping at the first failure |
+| `make qa` | Runs the tool-version, formatting, vet, lint, tidy, `go fix`, agent-file and test-map checks, `make cover` and the vulnerability check, stopping at the first failure |
 | `make fix` | Formats the code, applies lint and `go fix` rewrites, tidies `go.mod` |
 | `make unit` | Unit tests |
 | `make integration` | Tests against real git in temporary repositories |
@@ -28,12 +28,13 @@ make hooks
 | `make cover` | Runs the three test levels once with coverage on and prints the merged coverage per package and in total (test helpers left out), as information, not a gate |
 | `make flake TESTS=<pattern>` | Repeats the matching tests, 20 times by default (`COUNT=`) |
 | `make lint` | golangci-lint |
+| `make test-map` | Checks `TESTS.md` against the tests: every test has its row at its level, every row's test exists, every guarantee is covered |
 | `make build` | Builds `bin/plimsoll` |
 | `make hooks` | Enables the pre-commit hook in `.githooks/` |
 | `make grammars` | Builds the grammar modules from the sources `internal/parse/grammars/pins.txt` names, with zig 0.17.1, and records their hashes |
 | `make grammars-check` | Rebuilds the grammar modules and fails when one differs from its pin or from the committed file |
 
-Tests run with `-race` and `-shuffle=on`, and record coverage in `bin/cover/`. CI shows the coverage table in each run's summary. `make qa` also checks formatting, `go vet`, `go mod tidy`, `go fix`, agent files and known vulnerabilities, so it needs network access. It fails when a tracked (or, when the project is not its own Git top level, present) `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/` or `.vscode/tasks.json` file is not listed in `AGENT_FILES_ALLOWED` in the `Makefile`. The shipped `CLAUDE.md` is listed.
+Tests run with `-race` and `-shuffle=on`, and record coverage in `bin/cover/`. CI shows the coverage table in each run's summary. `make qa` also checks formatting, `go vet`, `go mod tidy`, `go fix`, agent files, the test map and known vulnerabilities, so it needs network access. It fails when a tracked (or, when the project is not its own Git top level, present) `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/` or `.vscode/tasks.json` file is not listed in `AGENT_FILES_ALLOWED` in the `Makefile`. The shipped `CLAUDE.md` is listed.
 
 ### Structure
 
