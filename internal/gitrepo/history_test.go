@@ -232,6 +232,17 @@ func TestANewHeadReadsOnlyTheCommitsItAdds(t *testing.T) {
 	if got := git.asked(); !slices.Equal(got[len(got)-1], []string{"d1"}) {
 		t.Errorf("after a failed read, the next asked for %q, want only [d1]: the failed read kept nothing and the rest was kept", got[len(got)-1])
 	}
+
+	// a head asked before two others is forgotten: what the reader holds does not grow with the heads it was asked about
+	git.heads["e1"] = "e1\n"
+	ask("e1")
+	ask("c4")
+	ask("d1")
+	before := len(git.asked())
+	ask("e1")
+	if got := git.asked(); len(got) == before {
+		t.Errorf("history(e1) after two newer heads read nothing, want e1 read again")
+	}
 }
 
 // Two reads of different heads that end close together both publish their records.

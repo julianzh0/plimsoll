@@ -52,8 +52,9 @@ type readInFlight struct {
 	err     error
 }
 
-// keptHeads is how many heads' records a reader keeps per repository: two, so that questions alternating between two
-// heads read neither again. choice: plimsoll's design of 2026-11-20, a branch and its base.
+// keptHeads is how many heads' records a reader keeps per repository, so that what it holds does not grow with the
+// heads it was asked about (G-12). derived: one question reads two heads, the change's and its base's, so a question
+// asked again reads neither again.
 const keptHeads = 2
 
 // history returns the non-merge history of a head, newest first, and the names its renamed paths have at the head. Commits

@@ -14,8 +14,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    # workaround: unmeasured job bound; remove when the slowest measured run is recorded beside it
-    timeout-minutes: 20
+    # measured: 2026-12-06, 171 s at most over the last 13 successful release jobs; the bound is about twice
+    # that, rounded up to a minute, for a cold cache or a slower runner.
+    timeout-minutes: 6
     env:
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}

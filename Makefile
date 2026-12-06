@@ -7,6 +7,7 @@ DOWNLOAD_SECONDS := 300
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
 # The test map check (commons docs/test-map.md); the pin is bumped by hand.
 TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
+WORKAROUNDS := github.com/zh0platform/commons/cmd/workarounds@v0.12.0
 # The zig that builds the grammar modules; internal/parse/grammars/pins.txt records its archives and every module.
 ZIG_VERSION := 0.17.1
 # Space-separated project-relative paths of agent files that may be committed.
@@ -30,9 +31,9 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint grammars grammars-check zig-check
 
-qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map cover vuln
+qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map workarounds cover vuln
 
 fix:
 	golangci-lint fmt
@@ -121,6 +122,10 @@ fix-check:
 
 vuln:
 	go run $(GOVULNCHECK) ./...
+
+# Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds).
+workarounds:
+	go run $(WORKAROUNDS) -limits-max 7 -choices-max 0
 
 test-map:
 	go run $(TEST_MAP)

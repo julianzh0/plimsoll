@@ -133,7 +133,7 @@ runs: scan
 | `TestAQuestionThatReadsTheHistoryForOthersMayBeCancelled` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestAWaitingQuestionReadsAgainAfterAFailedRead` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestAWaitingQuestionMayBeCancelled` | `internal/gitrepo/history_test.go` | unit | — | — |
-| `TestANewHeadReadsOnlyTheCommitsItAdds` | `internal/gitrepo/history_test.go` | unit | — | — |
+| `TestANewHeadReadsOnlyTheCommitsItAdds` | `internal/gitrepo/history_test.go` | unit | — | G-12 |
 | `TestTwoHeadsReadAtTheSameTimeBothStay` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `FuzzParseLog` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestIntegrationReadSeesTheTrackedFilesOfBothSides` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
