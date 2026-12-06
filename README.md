@@ -129,7 +129,7 @@ root:
 - `only = ["a -> b", "a -> c"]`: product code under `a` imports code only under `a` itself and the folders named; a
   folder created later is outside until an entry names it.
 
-A change that writes an import breaking a rule gets a mark naming up to three such imports by file and line; a break
+A change that writes an import breaking a rule gets a mark naming up to five such imports by file and line; a break
 already at the base is standing. A broken rule is information, never a gate or an exit code. What a rule cannot see
 in each language, and how invalid values are handled: [rules](docs/rules.md#your-own-limits-and-layout).
 
@@ -197,11 +197,11 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   functions declared inside each other, or a long run of macro names, costs what its size costs.
 - **trust**: G-14. an answer's JSON stays within 22,000 bytes (sized to stay under the 10,000 tokens past which Claude
   Code warns about one tool's output): a list too long ends early and counts what it leaves out, the least important
-  lists first (radius paths, acknowledged, standing, touched, report-only items, resolved, evidence, not analysed, each
-  detector's notes and rows, then the paths and names of each mark past the three a sentence names, the numbered marks
-  last, the least weighty first); a list of standing, touched, report-only, resolved or acknowledged marks keeps the
-  first item of each rule and counts the items of a rule it leaves out by folder; a list of names in one line names
-  three and counts the rest; status counts every report-only, touched and standing item before any is left out; the
+  lists first (radius paths, acknowledged, standing, touched, report-only items, resolved, evidence, the detectors'
+  rows, the largest section first, and notes, then what was not analysed, the paths and names of each mark past the
+  five a sentence names, the numbered marks last, the least weighty first); a list of standing, touched, report-only,
+  resolved or acknowledged marks keeps the first item of each rule and counts the items of a rule it leaves out by
+  folder; a list of names in one line names five and counts the rest; status counts every report-only, touched and standing item before any is left out; the
   headline counts each area's marks rather than listing them. What each list keeps (its first item, each rule's
   first mark, the first row of each detector) is sent whole, even past 22,000 bytes.
 

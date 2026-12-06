@@ -146,7 +146,7 @@ func TestTheImportersOfTheChangeInExactWords(t *testing.T) {
 	}
 	want := []string{
 		"importers of the change : 4 files directly (2 product, 1 test, 1 other), 5 at any distance (3 product, 1 test, 1 other); " +
-			"in `internal/b/` 2, the root 1, `examples/e/` 1, 1 in other folders; 3 of 5 product code files",
+			"in `internal/b/` 2, the root 1, `examples/e/` 1, `internal/y/` 1; 3 of 5 product code files",
 		"direct importers of internal/z/: 3 files; 1 product, 1 test, 1 other",
 		"direct importers of internal/a/: 1 file; 1 product, 0 test",
 	}

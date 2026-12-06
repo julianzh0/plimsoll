@@ -92,12 +92,13 @@ func TestImportRuleMarksInEachLanguage(t *testing.T) {
 			c.clauseOf(t, m.Subject.Names[0], "domain/x", "adapters/y")
 		}
 		marks = check("four imports", parts, []string{"domain/x>adapters/y", "domain/x>adapters/z", "domain/w>adapters/y", "domain/v>adapters/y", "shared/s", "other/o"}, 4, 4)
-		if names := marks[0].Subject.Names; len(names) != 3 {
-			t.Errorf("four imports: names %q, want three", names)
+		if names := marks[0].Subject.Names; len(names) != 4 {
+			t.Errorf("four imports: names %q, want four", names)
 		} else {
 			c.clauseOf(t, names[0], "domain/v", "adapters/y")
 			c.clauseOf(t, names[1], "domain/w", "adapters/y")
 			c.clauseOf(t, names[2], "domain/x", "adapters/y")
+			c.clauseOf(t, names[3], "domain/x", "adapters/z")
 		}
 		check("inside the folder and allowed", parts, []string{"domain/x>domain/z", "domain/x>shared/s", "adapters/y", "other/o"}, 0, 0)
 		check("a folder made later", parts, []string{"domain/x>fresh/n", "adapters/y", "shared/s", "other/o"}, 0, 1)

@@ -114,7 +114,7 @@ func TestDetectOnEachLanguageSample(t *testing.T) {
 					largest = append(largest, s.Subject)
 				}
 			}
-			if !slices.Equal(largest, tc.largest) {
+			if len(largest) > snapshot.NamesShown || !slices.Equal(largest[:min(len(largest), len(tc.largest))], tc.largest) {
 				t.Errorf("Detect(%s) largest code files = %v, want %v", tc.name, largest, tc.largest)
 			}
 			for manifest, names := range tc.dependencies {
@@ -344,7 +344,7 @@ func TestSplitShowsWhenTheRatioIsOverItsLimit(t *testing.T) {
 		}
 	}
 	if value(t, withInfrastructure, "tests", "") != 10 || value(t, withInfrastructure, "test infrastructure", "") != 15 ||
-		!slices.Equal(largest, []string{"tests/support/d.ts", "tests/support/b.ts", "tests/support/a.ts"}) {
+		!slices.Equal(largest, []string{"tests/support/d.ts", "tests/support/b.ts", "tests/support/a.ts", "tests/support/c.ts", "tests/support/e.ts"}) {
 		t.Errorf("ratio 2.5 with infrastructure: statistics %+v", withInfrastructure.Statistics)
 	}
 	onlyTests := split(map[string]string{"tests/a.test.ts": defining, "tests/b.test.ts": defining + snapshottest.Lines(5)})

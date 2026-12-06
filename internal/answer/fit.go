@@ -46,12 +46,13 @@ func Items(groups []Group) int {
 
 // Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: the radius
 // paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
-// counts, what was resolved, the evidence, what was not analysed, the detectors' rows (the section with most rows first) and then their notes, the paths and names
-// of each mark left (a cycle of hundreds of files is one mark), and the numbered marks last. A list of marks loses
-// items of the rule with most items left, keeping each rule's first, so every rule stays in view; the numbered marks,
-// ordered by weight, and other lists keep their first item and lose their last; a mark keeps the paths and names a
-// sentence names (a pair's two files, the first of a cycle). What it keeps is bounded by the rules, not by the
-// repository: an answer that needs more than answerBytes for it is sent whole.
+// counts, what was resolved, the evidence, the detectors' rows (the section with most rows first) and then their
+// notes, what was not analysed (it changes what every count means), the paths and names of each mark left (a cycle of
+// hundreds of files is one mark), and the numbered marks last. A list of marks loses items of the rule with most items
+// left, keeping each rule's first, so every rule stays in view; the numbered marks, ordered by weight, and other lists
+// keep their first item and lose their last; a mark keeps the paths and names a sentence names (a pair's two files,
+// the first of a cycle). What it keeps is bounded by the rules, not by the repository: an answer that needs more than
+// answerBytes for it is sent whole.
 // Status counts its report-only, touched and standing items in lines written first, in the detectors' words w.
 func Fit(a Answer, w Wording) Answer {
 	if a.Question == Status {
@@ -87,11 +88,11 @@ func Fit(a Answer, w Wording) Answer {
 		if a.Evidence != nil {
 			over = cut(&a.Evidence.Lines, &a.Evidence.Omitted, over, 1)
 		}
-		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over, 1)
 		over = cutRows(a.Sections, over)
 		for i := range a.Sections {
 			over = cut(&a.Sections[i].Notes, &a.Sections[i].Omitted, over, 0)
 		}
+		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over, 1)
 		for _, marks := range [][]Mark{a.Acknowledged, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Marks} {
 			for i := len(marks) - 1; i >= 0; i-- {
 				s := &marks[i].Subject

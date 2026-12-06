@@ -238,7 +238,7 @@ func Quoted(names []string) []string {
 // QuotedList is names each in backticks, joined by commas: "`a`, `b`".
 func QuotedList(names []string) string { return strings.Join(Quoted(names), ", ") }
 
-// Named lists the first snapshot.NamesShown names in backticks and counts the rest: "`a`, `b`, `c` and 2 more".
+// Named lists the first snapshot.NamesShown names in backticks and counts the rest: "`a`, `b`, `c`, `d`, `e` and 2 more".
 func Named(names []string) string {
 	text := QuotedList(names[:min(len(names), snapshot.NamesShown)])
 	if more := len(names) - min(len(names), snapshot.NamesShown); more > 0 {

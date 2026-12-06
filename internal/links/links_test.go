@@ -615,7 +615,7 @@ func TestImportersOfTheChangeCountDirectAndAtAnyDistance(t *testing.T) {
 			}
 			return file
 		}
-		if want := []string{subject(c.product("pa")), subject(c.product("pb")), subject(c.product("pc"))}; !slices.Equal(rows, want) {
+		if want := []string{subject(c.product("pa")), subject(c.product("pb")), subject(c.product("pc")), subject(c.product("pd"))}; !slices.Equal(rows, want) {
 			t.Errorf("four changed files with one importer each: most direct importers = %q, want %q", rows, want)
 		}
 	})

@@ -66,36 +66,36 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		t.Errorf("Detect(two functions named run) ids = %q, want run and run#2", ids)
 	}
 
-	four := detect(t, snapshottest.Files(nil, map[string]string{"src/four.ts": fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1)}), rules)
+	six := detect(t, snapshottest.Files(nil, map[string]string{"src/four.ts": fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1) + "\n" + fn("e", 10, 0) + "\n" + fn("f", 11, 0)}), rules)
 	rows := map[string]string{
 		"functions measured":                  "in 1 changed product file",
-		"functions over the complexity limit": "3 listed (at most three per measure, the largest rise first)",
+		"functions over the complexity limit": "5 listed (at most five per measure, the largest rise first)",
 		"functions nested deeper":             "1 listed",
 	}
 	for row, note := range rows {
-		if s, found := statistic(four, row, ""); !found || s.Note != note {
-			t.Errorf("Detect(four over the limit) row %q = %+v, want note %q", row, s, note)
+		if s, found := statistic(six, row, ""); !found || s.Note != note {
+			t.Errorf("Detect(six over the limit) row %q = %+v, want note %q", row, s, note)
 		}
 	}
 	// the value is what crossed; the note says how many are listed
-	if s, found := statistic(four, "functions over the complexity limit", ""); !found || s.Value == nil || *s.Value != 4 {
-		t.Errorf("Detect(four over the limit) row \"functions over the complexity limit\" = %+v, want value 4", s)
+	if s, found := statistic(six, "functions over the complexity limit", ""); !found || s.Value == nil || *s.Value != 6 {
+		t.Errorf("Detect(six over the limit) row \"functions over the complexity limit\" = %+v, want value 6", s)
 	}
-	summary := "Function limits: 3 of 4 functions over the complexity limit are listed (at most three per measure, the largest rise first); `report` counts the rest."
-	if len(marksOf(four, ruleComplexity)) != 3 || len(marksOf(four, ruleNesting)) != 1 || !slices.Contains(four.Summaries, summary) {
-		t.Errorf("Detect(four over the limit) = %d complexity, %d nesting, summaries %q; want 3, 1 and %q",
-			len(marksOf(four, ruleComplexity)), len(marksOf(four, ruleNesting)), four.Summaries, summary)
+	summary := "Function limits: 5 of 6 functions over the complexity limit are listed (at most five per measure, the largest rise first); `report` counts the rest."
+	if len(marksOf(six, ruleComplexity)) != 5 || len(marksOf(six, ruleNesting)) != 1 || !slices.Contains(six.Summaries, summary) {
+		t.Errorf("Detect(six over the limit) = %d complexity, %d nesting, summaries %q; want 5, 1 and %q",
+			len(marksOf(six, ruleComplexity)), len(marksOf(six, ruleNesting)), six.Summaries, summary)
 	}
 
 	copied := detect(t, snapshottest.Files(map[string]string{"src/old.ts": fn("seven", 7, 0)}, map[string]string{"src/old.ts": fn("seven", 7, 0), "src/new.ts": fn("seven", 7, 0)}), rules)
 	if s, _ := statistic(copied, "functions left out as code that existed before", ""); s.Note != "1: 1 found at the base (`src/new.ts` `seven` in `src/old.ts`)" {
 		t.Errorf("Detect(a copy) left-out row = %+v, want the copy named", s)
 	}
-	five := fn("alpha", 7, 0) + "\n" + fn("bravo", 8, 0) + "\n" + fn("charlie", 9, 0) + "\n" + fn("delta", 10, 0) + "\n" + fn("echo", 11, 0)
+	five := fn("alpha", 7, 0) + "\n" + fn("bravo", 8, 0) + "\n" + fn("charlie", 9, 0) + "\n" + fn("delta", 10, 0) + "\n" + fn("echo", 11, 0) + "\n" + fn("foxtrot", 12, 0) + "\n" + fn("golf", 13, 0)
 	copies := detect(t, snapshottest.Files(map[string]string{"src/old.ts": five}, map[string]string{"src/old.ts": five, "src/new.ts": five}), rules)
-	if s, _ := statistic(copies, "functions left out as code that existed before", ""); !strings.HasPrefix(s.Note, "5: 5 found at the base (") ||
-		strings.Count(s.Note, " in `src/old.ts`") != 3 || !strings.HasSuffix(s.Note, " and 2 more)") {
-		t.Errorf("Detect(five copies) left-out row = %+v, want the 5 counted, three named and 2 more", s)
+	if s, _ := statistic(copies, "functions left out as code that existed before", ""); !strings.HasPrefix(s.Note, "7: 7 found at the base (") ||
+		strings.Count(s.Note, " in `src/old.ts`") != 5 || !strings.HasSuffix(s.Note, " and 2 more)") {
+		t.Errorf("Detect(seven copies) left-out row = %+v, want the 7 counted, five named and 2 more", s)
 	}
 	moved := detect(t, snapshottest.Files(map[string]string{"src/a.ts": fn("all", 7, 3)}, map[string]string{"src/a.ts": fn("all", 0, 3), "src/b.ts": fn("part", 7, 0)}), rules)
 	if s, _ := statistic(moved, "functions left out as code that existed before", ""); s.Note != "1: 1 moved within the change" {

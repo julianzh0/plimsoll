@@ -109,9 +109,11 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	for i := range 3000 {
 		rows.Statistics = append(rows.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("src/n%04d.ts", i)})
 	}
-	a := Fit(Assemble(Report, "0.1.0", sample(), []Result{{"process", small}, {"links", rows}}), wording())
+	asked := Assemble(Report, "0.1.0", sample(), []Result{{"process", small}, {"links", rows}})
+	a := Fit(asked, wording())
 	if encoded, _ := json.Marshal(a); len(encoded) > answerBytes || len(a.Sections[0].Statistics) != 2 || len(a.Sections[0].Notes) != 1 ||
-		len(a.Sections[1].Statistics)+a.Sections[1].Omitted != 3000 {
-		t.Errorf("Fit(rows) = %d bytes, sections %+v, %d+%d rows; want the small section whole and 3000 rows counted", len(encoded), a.Sections[0], len(a.Sections[1].Statistics), a.Sections[1].Omitted)
+		len(a.Sections[1].Statistics)+a.Sections[1].Omitted != 3000 || len(a.NotAnalysed) != len(asked.NotAnalysed) || len(asked.NotAnalysed) < 2 {
+		t.Errorf("Fit(rows) = %d bytes, sections %+v, %d+%d rows, %d of %d not analysed; want the small section whole, 3000 rows counted, every not-analysed entry",
+			len(encoded), a.Sections[0], len(a.Sections[1].Statistics), a.Sections[1].Omitted, len(a.NotAnalysed), len(asked.NotAnalysed))
 	}
 }

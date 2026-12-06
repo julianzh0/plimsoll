@@ -58,8 +58,8 @@ func TestBuildListsFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		{"nesting 4 to 5", one(fn("walk", 4, 0)), one(fn("walk", 5, 0)), nil, nil, []string{"src/a.ts walk c=10→15 n=4→5@6"}, [2]int{0, 1}},
 		{"nesting 4 to 4", one(fn("walk", 4, 0)), one(fn("walk", 4, 1)), nil, nil, nil, [2]int{0, 0}},
 		{"four over the limit", nil, map[string]string{"src/four.ts": four}, nil,
-			[]string{"src/four.ts c c=45 n=9@48", "src/four.ts b c=36 n=8@27", "src/four.ts d c=29 n=7@68"},
-			[]string{"src/four.ts a c=28 n=7@8"}, [2]int{4, 1}},
+			[]string{"src/four.ts c c=45 n=9@48", "src/four.ts b c=36 n=8@27", "src/four.ts d c=29 n=7@68", "src/four.ts a c=28 n=7@8"},
+			nil, [2]int{4, 0}},
 		{"a renamed file", map[string]string{"old/a.ts": fn("grow", 5, 4)}, one(fn("grow", 6, 6)),
 			[]snapshot.Change{{Path: "src/a.ts", From: "old/a.ts"}}, []string{"src/a.ts grow c=19→27 n=5→6@7"}, nil, [2]int{1, 0}},
 		{"a test file", nil, map[string]string{"tests/a.test.ts": fn("seven", 7, 0)}, nil, nil, nil, [2]int{0, 0}},
@@ -525,10 +525,10 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 	for _, name := range []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine"} {
 		nine.WriteString(fn(name, 7, 0))
 	}
-	// past the three listed per measure, a function counts as crossing, not as not compared: the checks were not spent
+	// past the five listed per measure, a function counts as crossing, not as not compared: the checks were not spent
 	full := functionsIn(t, conventions.Default(), nil, map[string]string{"src/new.ts": nine.String()})
-	if len(full.Complex) != 3 || len(full.Deeper) != 3 || full.ComplexCrossed != 9 || full.Uncompared != 0 {
-		t.Errorf("Build(nine new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 3 and 3 listed, 9 crossed, 0 uncompared",
+	if len(full.Complex) != 5 || len(full.Deeper) != 4 || full.ComplexCrossed != 9 || full.Uncompared != 0 {
+		t.Errorf("Build(nine new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 5 and 4 listed, 9 crossed, 0 uncompared",
 			shown(full.Complex), shown(full.Deeper), full.ComplexCrossed, full.Uncompared)
 	}
 }
