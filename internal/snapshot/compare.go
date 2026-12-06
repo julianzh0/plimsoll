@@ -8,15 +8,12 @@ import (
 
 // compareSteps is the most steps (lines added or removed) one comparison may take for reading its path back: past it
 // the lines between the two contents' common first and last lines count as replaced. The reaches it keeps for step d
-// are 2d+1 cells, so compareSteps steps keep compareCells cells.
+// are 2d+1 cells, so compareSteps steps keep about compareSteps squared cells.
 // The largest code file the five largest field repositories changed in their last 200 commits (8,235 lines), against a
 // copy with 999 lines changed (1,998 steps), took 8.6 ms; against a full rewrite it gave up at the bound after 13 ms.
 // Time would allow about 15 times more cells within 0.2 s a pair, but the cells grow with the square of the steps:
 // memory binds, at 16 MiB (4-byte cells) a comparison. A pair over it is compared only by its common ends.
-const (
-	compareSteps = 2000
-	compareCells = compareSteps * compareSteps
-)
+const compareSteps = 2000
 
 // lineChange is what differs between two versions of a file, as line ranges from 1.
 type lineChange struct {
@@ -87,7 +84,7 @@ func interned(a, b [][]byte) ([]int32, []int32) {
 }
 
 // common marks the lines of a and b that a shortest edit script keeps: the common first and last lines, and between
-// them Myers' algorithm while it stays within compareCells; past that the lines between are not kept.
+// them Myers' algorithm while it stays within compareSteps; past that the lines between are not kept.
 func common(a, b []int32) (keptA, keptB []bool, exact bool) {
 	keptA, keptB = make([]bool, len(a)), make([]bool, len(b))
 	lo := 0

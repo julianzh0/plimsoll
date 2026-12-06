@@ -140,7 +140,7 @@ func TestTheOwnFileTakesWidenedValuesThatNameTrackedPaths(t *testing.T) {
 		t.Errorf("Declarations %+v, problems %q; want %+v, %q", s.Declarations, s.OwnFileProblems, wantDeclared, wantProblems)
 	}
 	if !slices.Equal(s.Acknowledged.Widened, []string{"shape.file-size:My App/Tests/x.ts"}) ||
-		!slices.Equal(s.Acknowledged.Problems, []string{"1 entry that is no plain identifier has no reason written as text within its length; it is not applied",
+		!slices.Equal(s.Acknowledged.Problems, []string{"1 entry that is no plain identifier has no reason written as text; it is not applied",
 			"1 identifier is no plain mark identifier; it is not applied"}) {
 		t.Errorf("Acknowledged %+v; want the widened identifier applied and the one with a backtick counted", s.Acknowledged)
 	}

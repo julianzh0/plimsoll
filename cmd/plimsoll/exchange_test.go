@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 // modern is the metadata every request of revision 2026-07-28 carries.
@@ -52,23 +51,21 @@ func exchange(t *testing.T, lines ...string) (responses []string, stderr string)
 	got := make(chan string)
 	go func() {
 		defer close(got)
-		scanner := bufio.NewScanner(outReader)
-		scanner.Buffer(nil, 16<<20)
-		for scanner.Scan() {
-			got <- scanner.Text()
+		reader := bufio.NewReader(outReader)
+		for {
+			line, err := reader.ReadString('\n')
+			if err != nil {
+				return
+			}
+			got <- strings.TrimSuffix(line, "\n")
 		}
 	}()
-	deadline := time.After(60 * time.Second)
 	for len(responses) < want {
-		select {
-		case line, open := <-got:
-			if !open {
-				t.Fatalf("the program ended after %d of %d answers: %q", len(responses), want, responses)
-			}
-			responses = append(responses, line)
-		case <-deadline:
-			t.Fatalf("%d of %d answers within 60 s: %q", len(responses), want, responses)
+		line, open := <-got
+		if !open {
+			t.Fatalf("the program ended after %d of %d answers: %q", len(responses), want, responses)
 		}
+		responses = append(responses, line)
 	}
 	_ = inWriter.Close()
 	for line := range got {

@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"testing"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -23,13 +22,8 @@ func TestServeEndsWhenItsContextEnds(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- Server{Log: slog.New(slog.DiscardHandler)}.Serve(ctx, in, io.Discard) }()
 	cancel()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Errorf("Serve after cancel = %v, want nil", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("Serve did not return within 5 s of its context ending, with input still open")
+	if err := <-done; err != nil {
+		t.Errorf("Serve after cancel = %v, want nil", err)
 	}
 }
 

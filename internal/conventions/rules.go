@@ -219,17 +219,9 @@ const TestPatterns = 100
 // importArrow joins the two folders of an import rule, as it is written and as an answer prints it.
 const importArrow = "->"
 
-// importRuleLength is the longest import rule as written: two folders at OwnValueLength, each with a leading "./"
-// and a trailing "/", joined by the arrow with up to three spaces on each side.
-const importRuleLength = 2*(OwnValueLength+len("./")+len("/")) + 2*len(" -> ")
-
 // MarkIDLength is the longest mark identifier the acknowledged table may hold: a pair names two paths, and the
 // longest tracked path of the 193 local validation clones is 257 characters, so a pair identifier stays under 530.
 const MarkIDLength = 600
-
-// ReasonLength is the longest reason an acknowledged entry may give, in characters: the reason is never kept or
-// printed, so the cap only keeps an entry to one readable line.
-const ReasonLength = 200
 
 // markID is a mark identifier as answers print it: a detector and a rule, each lower-case words joined by single
 // hyphens, and a subject of letters, digits and the punctuation paths, functions and pairs hold. A space or a quote
@@ -303,7 +295,7 @@ func folderForm(value string) (string, bool) {
 // Under NeverImportRules the two folders differ and neither lies under the other.
 // folder is the form of each of the two folders: the plain or the widened one.
 func (v OwnValue) ruleForm(value string, folder func(string) (string, bool)) (string, bool) {
-	if len(value) > importRuleLength || strings.Count(value, importArrow) != 1 {
+	if strings.Count(value, importArrow) != 1 {
 		return "", false
 	}
 	from, to, _ := strings.Cut(value, importArrow)
