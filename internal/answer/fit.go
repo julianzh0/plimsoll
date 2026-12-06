@@ -46,7 +46,7 @@ func Items(groups []Group) int {
 
 // Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: the radius
 // paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
-// counts, what was resolved, the evidence, what was not analysed, each detector's notes and rows, the paths and names
+// counts, what was resolved, the evidence, what was not analysed, the detectors' rows (the section with most rows first) and then their notes, the paths and names
 // of each mark left (a cycle of hundreds of files is one mark), and the numbered marks last. A list of marks loses
 // items of the rule with most items left, keeping each rule's first, so every rule stays in view; the numbered marks,
 // ordered by weight, and other lists keep their first item and lose their last; a mark keeps the paths and names a
@@ -88,10 +88,9 @@ func Fit(a Answer, w Wording) Answer {
 			over = cut(&a.Evidence.Lines, &a.Evidence.Omitted, over, 1)
 		}
 		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over, 1)
+		over = cutRows(a.Sections, over)
 		for i := range a.Sections {
-			s := &a.Sections[i]
-			over = cut(&s.Notes, &s.Omitted, over, 0)
-			over = cut(&s.Statistics, &s.Omitted, over, 1)
+			over = cut(&a.Sections[i].Notes, &a.Sections[i].Omitted, over, 0)
 		}
 		for _, marks := range [][]Mark{a.Acknowledged, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Marks} {
 			for i := len(marks) - 1; i >= 0; i-- {
@@ -150,6 +149,25 @@ func cutByRule(items *[]Mark, over int) int {
 			}
 		}
 		*items = kept
+	}
+	return over
+}
+
+// cutRows drops rows until about over bytes are gone, each the last of the section with the most rows kept (of equal
+// ones, the later section), keeping each section's first, and says how many bytes are still over.
+func cutRows(sections []Section, over int) int {
+	for over > 0 {
+		most := -1
+		for i, s := range sections {
+			if len(s.Statistics) > 1 && (most < 0 || len(s.Statistics) >= len(sections[most].Statistics)) {
+				most = i
+			}
+		}
+		if most < 0 {
+			break
+		}
+		s := &sections[most]
+		over = cut(&s.Statistics, &s.Omitted, over, len(s.Statistics)-1)
 	}
 	return over
 }

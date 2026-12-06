@@ -55,12 +55,13 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		f.Marks = append(f.Marks, only, acknowledged)
 		s.Acknowledged.IDs = append(s.Acknowledged.IDs, acknowledged.ID)
 	}
+	small := Findings{Statistics: []Statistic{{Name: "tracked planning files"}, {Name: "documentation churn"}}, Notes: []string{"planning paths"}}
 	for _, q := range []Question{Status, Report} {
-		asked := Assemble(q, "0.1.0", s, []Result{{"shape", f}})
+		asked := Assemble(q, "0.1.0", s, []Result{{"process", small}, {"shape", f}})
 		a := Fit(asked, wording())
 		rows := func(a Answer) (kept, omitted int) {
 			for _, section := range a.Sections {
-				kept, omitted = kept+len(section.Statistics), omitted+section.Omitted
+				kept, omitted = kept+len(section.Statistics)+len(section.Notes), omitted+section.Omitted
 			}
 			return kept, omitted
 		}
@@ -68,8 +69,8 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if len(asked.Radius.Paths) != 3000 || len(asked.Marks[0].Subject.Paths) != 3001 {
 			t.Errorf("Fit(%s) shortened the answer it was given: %d radius paths, %d cycle paths", q, len(asked.Radius.Paths), len(asked.Marks[0].Subject.Paths))
 		}
-		if kept, omitted := rows(a); kept+omitted != given || len(a.Sections) > 0 && a.Sections[0].Statistics[0].Name != RadiusRow {
-			t.Errorf("Fit(%s) rows = %d + %d omitted; want %d counted, the radius row kept", q, kept, omitted, given)
+		if kept, omitted := rows(a); kept+omitted != given || len(a.Sections) > 0 && a.Sections[1].Statistics[0].Name != RadiusRow {
+			t.Errorf("Fit(%s) rows and notes = %d + %d omitted; want %d counted, the radius row kept", q, kept, omitted, given)
 		}
 		encoded, err := json.Marshal(a)
 		if err != nil {
@@ -102,5 +103,15 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if text := Render(a, wording()); !strings.Contains(text, want) {
 			t.Errorf("Render(%s) =\n%s\nwant it to hold %q", q, text, want)
 		}
+	}
+	// rows of thousands of new files are cut from their own section: a section of a few rows before it stays whole
+	rows := Findings{}
+	for i := range 3000 {
+		rows.Statistics = append(rows.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("src/n%04d.ts", i)})
+	}
+	a := Fit(Assemble(Report, "0.1.0", sample(), []Result{{"process", small}, {"links", rows}}), wording())
+	if encoded, _ := json.Marshal(a); len(encoded) > answerBytes || len(a.Sections[0].Statistics) != 2 || len(a.Sections[0].Notes) != 1 ||
+		len(a.Sections[1].Statistics)+a.Sections[1].Omitted != 3000 {
+		t.Errorf("Fit(rows) = %d bytes, sections %+v, %d+%d rows; want the small section whole and 3000 rows counted", len(encoded), a.Sections[0], len(a.Sections[1].Statistics), a.Sections[1].Omitted)
 	}
 }
