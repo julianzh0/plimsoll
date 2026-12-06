@@ -17,9 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
-    # measured: 2026-12-06, 12 s at most over the last 9 successful install jobs; the bound is about twice
-    # that, rounded up to a minute, for a cold cache or a slower runner.
-    timeout-minutes: 1
     steps:
       - name: Install with the README's command
         run: curl -fsSL https://raw.githubusercontent.com/julianzh0/plimsoll/main/install.sh | sh

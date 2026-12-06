@@ -8,10 +8,6 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// StatusMarks is how many marks status shows: status is the short answer an agent asks after every commit, and its
-// tool description promises the agent at most this many (mcpserver's description test reads it); report has them all.
-const StatusMarks = 5
-
 // NewEvidence is the evidence of a mark; the answer's size bound shortens it (fit).
 func NewEvidence(mark string, lines []string) Evidence {
 	return Evidence{Mark: mark, Lines: nonNil(lines)}
@@ -105,11 +101,7 @@ func Assemble(q Question, version string, s snapshot.Snapshot, results []Result)
 	a.NotAnalysed = append(a.NotAnalysed, acknowledgedNotAnalysed(s, acknowledged)...)
 	a.Counts.Resolved = len(a.Resolved)
 	a.Marks = Order(a.Marks)
-	a.Headline = headline(s, a.Marks, a.Resolved, ran) // before status cuts the marks to five
-	if q == Status && len(a.Marks) > StatusMarks {
-		a.More = len(a.Marks) - StatusMarks
-		a.Marks = a.Marks[:StatusMarks]
-	}
+	a.Headline = headline(s, a.Marks, a.Resolved, ran)
 	a.NotAnalysed = nonNil(slices.Concat(first, a.NotAnalysed, repositoryNotAnalysed(s)))
 	if len(s.SkippedChanges) > 0 {
 		// First: it says what the footprint above leaves out.

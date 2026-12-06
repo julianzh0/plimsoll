@@ -69,22 +69,16 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	six := detect(t, snapshottest.Files(nil, map[string]string{"src/four.ts": fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1) + "\n" + fn("e", 10, 0) + "\n" + fn("f", 11, 0)}), rules)
 	rows := map[string]string{
 		"functions measured":                  "in 1 changed product file",
-		"functions over the complexity limit": "5 listed (at most five per measure, the largest rise first)",
-		"functions nested deeper":             "1 listed",
+		"functions over the complexity limit": "6 listed",
+		"functions nested deeper":             "0 listed",
 	}
 	for row, note := range rows {
 		if s, found := statistic(six, row, ""); !found || s.Note != note {
 			t.Errorf("Detect(six over the limit) row %q = %+v, want note %q", row, s, note)
 		}
 	}
-	// the value is what crossed; the note says how many are listed
-	if s, found := statistic(six, "functions over the complexity limit", ""); !found || s.Value == nil || *s.Value != 6 {
-		t.Errorf("Detect(six over the limit) row \"functions over the complexity limit\" = %+v, want value 6", s)
-	}
-	summary := "Function limits: 5 of 6 functions over the complexity limit are listed (at most five per measure, the largest rise first); `report` counts the rest."
-	if len(marksOf(six, ruleComplexity)) != 5 || len(marksOf(six, ruleNesting)) != 1 || !slices.Contains(six.Summaries, summary) {
-		t.Errorf("Detect(six over the limit) = %d complexity, %d nesting, summaries %q; want 5, 1 and %q",
-			len(marksOf(six, ruleComplexity)), len(marksOf(six, ruleNesting)), six.Summaries, summary)
+	if len(marksOf(six, ruleComplexity)) != 6 || len(six.Summaries) != 0 {
+		t.Errorf("Detect(six over the limit) = %d complexity marks, summaries %q; want all 6 and no summary", len(marksOf(six, ruleComplexity)), six.Summaries)
 	}
 
 	copied := detect(t, snapshottest.Files(map[string]string{"src/old.ts": fn("seven", 7, 0)}, map[string]string{"src/old.ts": fn("seven", 7, 0), "src/new.ts": fn("seven", 7, 0)}), rules)

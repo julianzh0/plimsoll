@@ -620,7 +620,7 @@ func TestImportersOfTheChangeCountDirectAndAtAnyDistance(t *testing.T) {
 			}
 			return file
 		}
-		if want := []string{subject(c.product("pa")), subject(c.product("pb")), subject(c.product("pc")), subject(c.product("pd")), subject(c.product("pe"))}; !slices.Equal(rows, want) {
+		if want := []string{subject(c.product("pa")), subject(c.product("pb")), subject(c.product("pc")), subject(c.product("pd")), subject(c.product("pe")), subject(c.product("pf"))}; !slices.Equal(rows, want) {
 			t.Errorf("six changed files with one importer each: most direct importers = %q, want %q", rows, want)
 		}
 	})
@@ -629,7 +629,7 @@ func TestImportersOfTheChangeCountDirectAndAtAnyDistance(t *testing.T) {
 func TestMostImportsRanksByDistinctOwnTargets(t *testing.T) {
 	eachLanguage(t, func(t *testing.T, name string, c languageCase) {
 		a, b, cc, d := c.product("a"), c.product("b"), c.product("c"), c.product("d")
-		e, ff, g := c.product("e"), c.product("f"), c.product("g") // three more files of one target: six rows, five shown
+		e, ff, g := c.product("e"), c.product("f"), c.product("g") // three more files of one target: six rows
 		files := c.tree(map[string]string{
 			a: c.importing(a, []string{b, cc, d}), b: c.importing(b, []string{cc, d}), cc: c.importing(cc, []string{d}), d: c.importing(d, nil),
 			e: c.importing(e, []string{d}), ff: c.importing(ff, []string{d}), g: c.importing(g, []string{d}),
@@ -645,8 +645,8 @@ func TestMostImportsRanksByDistinctOwnTargets(t *testing.T) {
 			{Name: "most imports", Subject: b, Value: &two, Before: &two, Unit: "own targets"},
 			{Name: "most imports", Subject: cc, Value: &one, Before: &one, Unit: "own targets"},
 		}
-		if len(rows) != 5 {
-			t.Fatalf("most imports = %+v, want five rows", rows)
+		if len(rows) != 6 {
+			t.Fatalf("most imports = %+v, want six rows", rows)
 		}
 		for i := range want {
 			if !sameStatistic(rows[i], want[i]) {

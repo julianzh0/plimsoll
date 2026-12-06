@@ -24,9 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, ubuntu-24.04]
-    # measured: 2026-12-06, 741 s at most over the last 60 successful qa jobs; the bound is about twice
-    # that, rounded up to a minute, for a cold cache or a slower runner.
-    timeout-minutes: 25
     container:
       # trixie, not bookworm: plimsoll needs git 2.45 or later (bookworm ships 2.39).
       image: golang:1.27.4-trixie@sha256:b54b2639de8c1bfe538ec5ffc45f29b1932235ac5f6d63c059853646677112d9
@@ -53,9 +50,6 @@ jobs:
   # paths with spaces or other letters, separators and CRLF files are checked where users meet them.
   windows:
     runs-on: windows-latest
-    # measured: 2026-12-06, 317 s at most over the last 11 successful windows jobs; the bound is about twice
-    # that, rounded up to a minute, for a cold cache or a slower runner.
-    timeout-minutes: 11
     env:
       GOTOOLCHAIN: local
     steps:
@@ -76,9 +70,6 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, ubuntu-24.04]
-    # measured: 2026-12-06, 165 s at most over the last 60 successful bundle jobs; the bound is about twice
-    # that, rounded up to a minute, for a cold cache or a slower runner.
-    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Build

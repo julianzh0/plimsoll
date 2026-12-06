@@ -168,7 +168,7 @@ func mostDirectRows(now graph, changed []string, touched map[string]bool) []answ
 	}
 	slices.SortStableFunc(ranked, func(a, b importerRow) int { return cmp.Compare(len(b.importers), len(a.importers)) })
 	var rows []answer.Statistic
-	for _, r := range ranked[:min(snapshot.NamesShown, len(ranked))] {
+	for _, r := range ranked {
 		rows = append(rows, answer.Statistic{
 			Name: "direct importers of", Subject: r.subject, Note: answer.Plural(len(r.importers), "file") + "; " + split(now, r.importers),
 		})
@@ -176,10 +176,10 @@ func mostDirectRows(now graph, changed []string, touched map[string]bool) []answ
 	return rows
 }
 
-// top are the rows with the highest values, at most snapshot.NamesShown of them; the rows come sorted by path, so a tie keeps it.
+// top sorts the rows by value, the highest first; the rows come sorted by path, so a tie keeps it.
 func top(rows []answer.Statistic) []answer.Statistic {
 	slices.SortStableFunc(rows, func(a, b answer.Statistic) int { return cmp.Compare(*b.Value, *a.Value) })
-	return rows[:min(snapshot.NamesShown, len(rows))]
+	return rows
 }
 
 // roles counts files by role.

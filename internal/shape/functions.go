@@ -87,26 +87,13 @@ func functionRows(fs snapshot.Functions) []answer.Statistic {
 	count := func(n int) *float64 { v := float64(n); return &v }
 	rows := []answer.Statistic{
 		{Name: "functions measured", Value: count(fs.Measured), Note: "in " + answer.Plural(fs.Files, "changed product file")},
-		{Name: "functions over the complexity limit", Value: count(fs.ComplexCrossed), Note: listedNote(len(fs.Complex), fs.ComplexCrossed, fs.PerMeasure)},
-		{Name: "functions nested deeper", Value: count(fs.DeeperCrossed), Note: listedNote(len(fs.Deeper), fs.DeeperCrossed, fs.PerMeasure)},
+		{Name: "functions over the complexity limit", Value: count(fs.ComplexCrossed), Note: fmt.Sprintf("%d listed", len(fs.Complex))},
+		{Name: "functions nested deeper", Value: count(fs.DeeperCrossed), Note: fmt.Sprintf("%d listed", len(fs.Deeper))},
 	}
 	if len(fs.LeftOut) > 0 {
 		rows = append(rows, answer.Statistic{Name: "functions left out as code that existed before", Value: count(len(fs.LeftOut)), Note: leftOutNote(fs.LeftOut)})
 	}
 	return rows
-}
-
-// perMeasure says how the lists are cut.
-func perMeasure(n int) string {
-	return fmt.Sprintf("at most %s per measure, the largest rise first", words(n))
-}
-
-// listedNote is "2 listed", or "3 listed (at most three per measure, the largest rise first)" when more crossed.
-func listedNote(listed, crossed, perMeasureCap int) string {
-	if crossed <= listed {
-		return fmt.Sprintf("%d listed", listed)
-	}
-	return fmt.Sprintf("%d listed (%s)", listed, perMeasure(perMeasureCap))
 }
 
 // leftOutNote counts the functions left out by reason, and names the copies with the file each was found in.
@@ -137,22 +124,6 @@ func leftOutNote(list []snapshot.LeftOutFunction) string {
 		}
 	}
 	return fmt.Sprintf("%d: %s", len(list), strings.Join(parts, "; "))
-}
-
-// functionSummary is the status sentence when a list was cut: what is listed of what crossed, and that report counts
-// the rest.
-func functionSummary(fs snapshot.Functions) []string {
-	var parts []string
-	if fs.ComplexCrossed > len(fs.Complex) {
-		parts = append(parts, fmt.Sprintf("%d of %d functions over the complexity limit are listed", len(fs.Complex), fs.ComplexCrossed))
-	}
-	if fs.DeeperCrossed > len(fs.Deeper) {
-		parts = append(parts, fmt.Sprintf("%d of %d functions nested deeper are listed", len(fs.Deeper), fs.DeeperCrossed))
-	}
-	if len(parts) == 0 {
-		return nil
-	}
-	return []string{fmt.Sprintf("Function limits: %s (%s); `report` counts the rest.", strings.Join(parts, ", and "), perMeasure(fs.PerMeasure))}
 }
 
 // functionsNotAnalysed are what the function rules could not see.
@@ -211,13 +182,4 @@ func functionsInStanding(items []answer.Mark) string {
 		return fmt.Sprintf("1 function nested deeper is listed, %s (%d levels)", named, int(deepest.Measured.Value))
 	}
 	return fmt.Sprintf("%d functions nested deeper are listed, %s the deepest of them (%d levels)", len(nested), named, int(deepest.Measured.Value))
-}
-
-// words writes a small count as a word, as a sentence reads it: "three".
-func words(n int) string {
-	names := []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
-	if n >= 0 && n < len(names) {
-		return names[n]
-	}
-	return fmt.Sprint(n)
 }

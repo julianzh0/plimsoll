@@ -73,7 +73,6 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 	f.Marks = append(f.Marks, sizeMarks(s)...)
 	f.Marks = append(f.Marks, functionMarks(s)...)
 	f.Statistics = append(f.Statistics, functionRows(s.Functions)...)
-	f.Summaries = append(f.Summaries, functionSummary(s.Functions)...)
 	f.NotAnalysed = append(f.NotAnalysed, functionsNotAnalysed(s.Functions)...)
 	if s.Functions.Files > 0 {
 		f.Ran(answer.Kind(name, ruleComplexity))
@@ -270,7 +269,7 @@ func largest(s snapshot.Snapshot, files []snapshot.File, statName string) []answ
 		return cmp.Or(cmp.Compare(b.Lines, a.Lines), strings.Compare(a.Path, b.Path))
 	})
 	var rows []answer.Statistic
-	for _, file := range sorted[:min(len(sorted), snapshot.NamesShown)] {
+	for _, file := range sorted {
 		previous, existed := baseFile(s, file.Path)
 		rows = append(rows, stat(statName, file.Path, float64(file.Lines), float64(previous.Lines), existed, "lines"))
 	}

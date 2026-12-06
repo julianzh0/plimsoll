@@ -70,11 +70,11 @@ func (s Server) handler(q question, slots chan struct{}) mcp.ToolHandler {
 				return refusal(err), nil
 			}
 		}
-		values, items, err := arguments(given, q.arguments, q.list)
+		values, lists, err := arguments(given, q.arguments, q.lists)
 		if err != nil {
 			return refusal(err), nil
 		}
-		a, err := q.ask(ctx, s.Questions, values, items)
+		a, err := q.ask(ctx, s.Questions, values, lists)
 		if err != nil {
 			return refusal(err), nil
 		}

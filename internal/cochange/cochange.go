@@ -89,7 +89,7 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 		}},
 		Notes: []string{"pairs: two code files tracked now, at least one product code, neither a file that defines tests, not both in one folder where a language imports folders; planning, review and measurement paths left out"},
 	}
-	for _, p := range atLimit[:min(snapshot.NamesShown, len(atLimit))] {
+	for _, p := range atLimit {
 		value, before := float64(p.shared), float64(p.atBase)
 		f.Statistics = append(f.Statistics, answer.Statistic{
 			Name: "pair", Subject: p.subject(), Value: &value, Before: &before, Unit: "shared commits",

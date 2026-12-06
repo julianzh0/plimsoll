@@ -150,8 +150,9 @@ func TestEveryAnswerMatchesTheOutputSchema(t *testing.T) {
 			Version:   "0.1.0",
 		}
 		status, _ := q.Status(context.Background(), aRepository(), "main")
-		report, _ := q.Report(context.Background(), aRepository(), "main", nil)
-		answers := []answer.Answer{status, report}
+		report, _ := q.Report(context.Background(), aRepository(), "main", nil, nil)
+		narrowed, _ := q.Report(context.Background(), aRepository(), "main", nil, []string{"src"})
+		answers := []answer.Answer{status, report, narrowed}
 		kinds := map[string]bool{}
 		for _, m := range slices.Concat(report.Marks, report.ReportOnly) {
 			if kinds[m.Subject.Kind] {
@@ -216,7 +217,7 @@ func TestDescriptionsAndSchemasNameNoWorkflowMoment(t *testing.T) {
 	}
 }
 
-func TestReportTakesAnOptionalListOfFiles(t *testing.T) {
+func TestReportTakesOptionalListsOfFilesAndPaths(t *testing.T) {
 	schemas := map[string]map[string]any{}
 	for _, q := range questions() {
 		tool := toolOf(q)
@@ -243,6 +244,9 @@ func TestReportTakesAnOptionalListOfFiles(t *testing.T) {
 		properties, _ := schemas[name]["properties"].(map[string]any)
 		if _, has := properties["files"]; has {
 			t.Errorf("%s takes files, want only report", name)
+		}
+		if _, has := properties["paths"]; has {
+			t.Errorf("%s takes paths, want only report", name)
 		}
 	}
 	source := snapshottest.Files(nil, map[string]string{"src/a.ts": "import \"./b.ts\";\n", "src/b.ts": "export const b = 1;\n"})
@@ -272,9 +276,19 @@ func TestReportTakesAnOptionalListOfFiles(t *testing.T) {
 	if named.IsError || !strings.Contains(text(named), "named file `src/b.ts`") {
 		t.Errorf("report with files = %+v, want the named row", named.Content)
 	}
-	for _, arguments := range []string{`{"repository":"` + aRepository() + `","base":"main","files":"src/a.ts"}`, `{"repository":"` + aRepository() + `","base":"main","files":[1]}`} {
-		if r := call("report", arguments); !r.IsError || text(r) != "The argument `files` must be a list of text." {
-			t.Errorf("report(%s) = %+v, want the list refusal", arguments, r.Content)
+	both := call("report", `{"repository":"`+aRepository()+`","base":"main","files":["src/a.ts","src/b.ts"],"paths":["src/b.ts"]}`)
+	if both.IsError || !strings.Contains(text(both), "Narrowed to `src/b.ts`") || !strings.Contains(text(both), "named file `src/b.ts`") ||
+		strings.Contains(text(both), "named file `src/a.ts`") {
+		t.Errorf("report with files and paths = %+v, want only the named row of src/b.ts, narrowed", both.Content)
+	}
+	for list, arguments := range map[string][]string{
+		"files": {`{"repository":"` + aRepository() + `","base":"main","files":"src/a.ts"}`, `{"repository":"` + aRepository() + `","base":"main","files":[1]}`},
+		"paths": {`{"repository":"` + aRepository() + `","base":"main","paths":"src"}`},
+	} {
+		for _, arguments := range arguments {
+			if r := call("report", arguments); !r.IsError || text(r) != "The argument `"+list+"` must be a list of text." {
+				t.Errorf("report(%s) = %+v, want the list refusal", arguments, r.Content)
+			}
 		}
 	}
 	if r := call("status", `{"repository":"`+aRepository()+`","base":"main","files":[]}`); !r.IsError || text(r) != "Unknown argument `files`." {

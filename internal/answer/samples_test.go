@@ -288,7 +288,7 @@ func TestNoAnswerPrintsADeclaredValueOutsideItsForm(t *testing.T) {
 	if printed := printedIn(t, q, "zzmarker"); printed != "" {
 		t.Errorf("an answer holds a declared value outside its form:\n%s", printed)
 	}
-	report, err := q.Report(context.Background(), aRepository(), "main", nil)
+	report, err := q.Report(context.Background(), aRepository(), "main", nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func printedIn(t *testing.T, q answer.Questions, marker string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report, err := q.Report(ctx, aRepository(), "main", nil)
+	report, err := q.Report(ctx, aRepository(), "main", nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

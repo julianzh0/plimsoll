@@ -93,7 +93,7 @@ func TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed(t *testing.T) {
 	}
 }
 
-func TestTheHeadlineCountsEveryFailingMarkBeforeStatusCutsThemToFive(t *testing.T) {
+func TestTheHeadlineCountsEveryFailingMark(t *testing.T) {
 	var marks []answer.Mark
 	for _, id := range []string{"a.go:f", "a.go:g", "a.go:h", "b.go:f", "b.go:g"} {
 		marks = append(marks, headlineMark("shape.function-complexity:"+id, answer.New))
@@ -102,9 +102,6 @@ func TestTheHeadlineCountsEveryFailingMarkBeforeStatusCutsThemToFive(t *testing.
 		headlineMark("links.never:a->b", answer.New))
 	status := assembleHeadline(answer.Status, marks)
 	report := assembleHeadline(answer.Report, marks)
-	if len(status.Marks) != 5 || status.More != 3 {
-		t.Fatalf("status shows %d marks and %d more, want 5 and 3", len(status.Marks), status.More)
-	}
 	counted := 0
 	for _, a := range status.Headline.Areas {
 		counted += a.Marks

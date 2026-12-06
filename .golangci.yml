@@ -134,10 +134,6 @@ linters:
         path: (^internal/gitrepo/reader\.go$|^cmd/plimsoll/main_e2e_test\.go$)
         text: '"error-text,' # git that could not start, and a failed build, have no typed error to pass on
       - linters:
-          - forbidigo
-        path: ^cmd/plimsoll/run_e2e_test\.go$
-        text: '"context-timeout,' # runBound ends a started program, which Go's test deadline does not; proof: a recorded hang
-      - linters:
           - gosec
         path: ^internal/parse/memory_windows\.go$
         text: G103 # the address Windows returns becomes the grammar's memory; there is no safe form of it

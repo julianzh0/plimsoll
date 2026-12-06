@@ -3,46 +3,33 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"os/exec"
 	"testing"
-	"time"
 )
-
-// runBound ends a program an e2e test started: Go's own deadline ends the test binary, not the programs it started,
-// which could otherwise keep running. derived: the slowest e2e test, several runs of the program built with the race
-// detector, took 4.1 s on the Mac (2026-12-06); a program that has not ended after 15 s, over three times that, hangs.
-const runBound = 15 * time.Second
 
 // program is the built binary as one test runs it.
 type program struct {
 	*exec.Cmd
-	ctx context.Context
 }
 
-// runCommand returns the built program with the given arguments, killed once runBound passes; the test's cleanup ends
-// it if it still runs and waits for it, so no program outlives its test.
+// runCommand returns the built program with the given arguments. The test's end kills it if it still runs, and its
+// cleanup waits for it, so no program outlives its test; a test binary that Go's deadline ends closes the program's
+// input, which ends it (G-6).
 func runCommand(t *testing.T, args ...string) program {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), runBound)
-	command := exec.CommandContext(ctx, builtBinary(t), args...)
+	command := exec.CommandContext(t.Context(), builtBinary(t), args...)
 	t.Cleanup(func() {
-		cancel()
 		if command.Process != nil && command.ProcessState == nil {
 			_ = command.Wait()
 		}
 	})
-	return program{command, ctx}
+	return program{command}
 }
 
-// exitCode is the program's exit code, from the error its Run or Wait returned; a program killed at runBound fails the
-// test.
+// exitCode is the program's exit code, from the error its Run or Wait returned.
 func (p program) exitCode(t *testing.T, err error) int {
 	t.Helper()
-	if p.ctx.Err() != nil {
-		t.Fatalf("plimsoll had not ended after %v and was killed", runBound)
-	}
 	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 		return exit.ExitCode()
 	}

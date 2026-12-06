@@ -153,7 +153,7 @@ func TestTopPairsAndTheirCountAreStatistics(t *testing.T) {
 	for _, p := range pairs {
 		subjects = append(subjects, p.Subject)
 	}
-	if want := []string{"src/a.ts + tests/fakes/b.ts", "src/c.ts + src/d.ts", "src/d.ts + src/e.ts", "src/g.ts + src/h.ts", "src/c.ts + src/e.ts"}; !slices.Equal(subjects, want) {
+	if want := []string{"src/a.ts + tests/fakes/b.ts", "src/c.ts + src/d.ts", "src/d.ts + src/e.ts", "src/g.ts + src/h.ts", "src/c.ts + src/e.ts", "src/e.ts + src/h.ts"}; !slices.Equal(subjects, want) {
 		t.Errorf("pair rows = %q, want %q", subjects, want)
 	}
 	if first := pairs[0]; *first.Value != 9 || *first.Before != 9 || first.Unit != "shared commits" || first.Note != "of the 12 that touched either" {

@@ -47,7 +47,6 @@ runs: scan
 | `TestTextIsTheSameWhenRenderedFromItsOwnJSON` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestMergeBaseAndSingularsAreSaid` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnAnswerShortensButNeverHides` | `internal/answer/assemble_test.go` | unit | — | — |
-| `TestStatusCountsTheMarksItDoesNotShow` | `internal/answer/assemble_test.go` | unit | — | G-5 |
 | `TestTouchedItemsAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestReportOnlyMarksAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestStatusPrintsEachSummaryBeforeTheStandingLine` | `internal/answer/assemble_test.go` | unit | — | — |
@@ -60,7 +59,7 @@ runs: scan
 | `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | G-14 |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | G-3 |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
-| `TestTheHeadlineCountsEveryFailingMarkBeforeStatusCutsThemToFive` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
+| `TestTheHeadlineCountsEveryFailingMark` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
 | `TestLayoutSaysWhatIsDeclaredAndWhatIsNotUsed` | `internal/answer/layout_test.go` | unit | — | — |
 | `TestLayoutLinesHoldNoValueFromOutsideTheRepository` | `internal/answer/layout_test.go` | unit | — | G-2 |
 | `TestCompareDerivesTheChange` | `internal/answer/mark_test.go` | unit | — | — |
@@ -219,7 +218,7 @@ runs: scan
 | `TestSchemaCheckerFindsAMissingMember` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryAnswerMatchesTheOutputSchema` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDescriptionsAndSchemasNameNoWorkflowMoment` | `internal/mcpserver/tools_test.go` | unit | — | — |
-| `TestReportTakesAnOptionalListOfFiles` | `internal/mcpserver/tools_test.go` | unit | — | G-11 |
+| `TestReportTakesOptionalListsOfFilesAndPaths` | `internal/mcpserver/tools_test.go` | unit | — | G-11 |
 | `TestBaseIsOptionalInEveryTool` | `internal/mcpserver/tools_test.go` | unit | — | G-11 |
 | `TestEveryToolIsReadOnlyClosedAndIdempotent` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDecodeRefusesARecordOutsideItsBounds` | `internal/parse/decode_test.go` | unit | — | — |

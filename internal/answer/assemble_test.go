@@ -293,8 +293,8 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 
 	statusAnswer := Assemble(Status, "0.1.0", sample(), results)
 	status := Render(statusAnswer, w)
-	if got := len(statusAnswer.Marks) + statusAnswer.More; got != total[New]+total[Grown] || !strings.Contains(status, fmt.Sprintf("%d more: `report` lists them.", statusAnswer.More)) {
-		t.Errorf("status: %d marks + %d more, want %d new and grown counted", len(statusAnswer.Marks), statusAnswer.More, total[New]+total[Grown])
+	if len(statusAnswer.Marks) != total[New]+total[Grown] {
+		t.Errorf("status: %d marks, want all %d new and grown", len(statusAnswer.Marks), total[New]+total[Grown])
 	}
 	resolvedLine := status[strings.Index(status, "Resolved: "):]
 	resolvedLine = resolvedLine[:strings.Index(resolvedLine, "\n")]
@@ -311,24 +311,13 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 	}
 }
 
-func TestStatusCountsTheMarksItDoesNotShow(t *testing.T) {
-	var facts Findings
-	for i := range 3 {
-		facts.Marks = append(facts.Marks, fileMark(fmt.Sprintf("src/new%02d.ts", i), New))
-	}
-	plain := Assemble(Status, "0.1.0", sample(), []Result{{"shape", Findings{Marks: slices.Concat(facts.Marks, facts.Marks)}}})
-	if text := Render(plain, wording()); !strings.Contains(text, "1 more: `report` lists them.") {
-		t.Errorf("Render(status) without context marks = %s, want the plain line", text)
-	}
-}
-
 func TestTouchedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 	f := findings()
 	f.Marks = append(f.Marks, fileMark("src/t.ts", Touched), fileMark("src/u.ts", Touched))
 	status := Assemble(Status, "0.1.0", sample(), []Result{{"shape", f}})
-	if status.Counts != (Counts{New: 1, Grown: 1}) || len(status.Marks) != 2 || status.More != 0 || len(status.Touched) != 2 {
-		t.Fatalf("Assemble(status) = counts %+v, %d marks, %d more, %d touched; want {1 1 0}, 2, 0, 2",
-			status.Counts, len(status.Marks), status.More, len(status.Touched))
+	if status.Counts != (Counts{New: 1, Grown: 1}) || len(status.Marks) != 2 || len(status.Touched) != 2 {
+		t.Fatalf("Assemble(status) = counts %+v, %d marks, %d touched; want {1 1 0}, 2, 2",
+			status.Counts, len(status.Marks), len(status.Touched))
 	}
 	line := "\nTouched but not created by this change (`report` lists them): 2 standing.\nStanding (already at the base, not grown): 1 standing.\n"
 	if text := Render(status, wording()); !strings.Contains(text, line) {
@@ -524,7 +513,7 @@ func TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius(t *test
 func TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut(t *testing.T) {
 	a := Answer{Question: Report, Radius: &Radius{State: RadiusCounted, Files: 7, Product: 3, Tests: 3, Other: 1, Paths: []string{"a.ts", "b.ts", "c.ts", "a_test.ts", "b_test.ts"}, Omitted: 2},
 		Sections: []Section{{Detector: "links", Statistics: []Statistic{{Name: RadiusRow, Note: "7 files"}, {Name: "imports", Note: "7"}}}}}
-	want := "  blast radius: 7 files\n  blast radius files: `a.ts`, `b.ts`, `c.ts`, `a_test.ts`, `b_test.ts` and 2 more (0 product, 1 test, 1 other)\n  imports: 7\n"
+	want := "  blast radius: 7 files\n  blast radius files: `a.ts`, `b.ts`, `c.ts`, `a_test.ts`, `b_test.ts` and 2 more (0 product, 1 test, 1 other); " + narrowHint + "\n  imports: 7\n"
 	if text := Render(a, wording()); !strings.Contains(text, want) {
 		t.Errorf("Render(report) =\n%s\nwant it to hold\n%s", text, want)
 	}

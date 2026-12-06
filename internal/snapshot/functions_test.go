@@ -58,8 +58,8 @@ func TestBuildListsFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		{"nesting 4 to 5", one(fn("walk", 4, 0)), one(fn("walk", 5, 0)), nil, nil, []string{"src/a.ts walk c=10→15 n=4→5@6"}, [2]int{0, 1}},
 		{"nesting 4 to 4", one(fn("walk", 4, 0)), one(fn("walk", 4, 1)), nil, nil, nil, [2]int{0, 0}},
 		{"six over the limit", nil, map[string]string{"src/six.ts": six}, nil,
-			[]string{"src/six.ts c c=45 n=9@48", "src/six.ts b c=36 n=8@27", "src/six.ts f c=31 n=7@107", "src/six.ts e c=30 n=7@87", "src/six.ts d c=29 n=7@68"},
-			[]string{"src/six.ts a c=28 n=7@8"}, [2]int{6, 1}},
+			[]string{"src/six.ts c c=45 n=9@48", "src/six.ts b c=36 n=8@27", "src/six.ts f c=31 n=7@107", "src/six.ts e c=30 n=7@87", "src/six.ts d c=29 n=7@68", "src/six.ts a c=28 n=7@8"},
+			nil, [2]int{6, 0}},
 		{"a renamed file", map[string]string{"old/a.ts": fn("grow", 5, 4)}, one(fn("grow", 6, 6)),
 			[]snapshot.Change{{Path: "src/a.ts", From: "old/a.ts"}}, []string{"src/a.ts grow c=19→27 n=5→6@7"}, nil, [2]int{1, 0}},
 		{"a test file", nil, map[string]string{"tests/a.test.ts": fn("seven", 7, 0)}, nil, nil, nil, [2]int{0, 0}},
@@ -93,7 +93,6 @@ func everyFunction() conventions.Rules {
 	rules := conventions.Default()
 	rules.Limits.FunctionComplexity.Value = -1
 	rules.Limits.FunctionNesting.Value = 0
-	rules.FunctionRules.PerMeasure = 100
 	return rules
 }
 
@@ -525,10 +524,10 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 	for _, name := range []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"} {
 		eleven.WriteString(fn(name, 7, 0))
 	}
-	// past the five listed per measure, a function counts as crossing, not as not compared: the checks were not spent
+	// the ten checks of the first measure list ten; the second measure compares and lists the eleventh
 	full := functionsIn(t, conventions.Default(), nil, map[string]string{"src/new.ts": eleven.String()})
-	if len(full.Complex) != 5 || len(full.Deeper) != 5 || full.ComplexCrossed != 11 || full.Uncompared != 0 {
-		t.Errorf("Build(eleven new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 5 and 5 listed, 11 crossed, 0 uncompared",
+	if len(full.Complex) != 10 || len(full.Deeper) != 1 || full.ComplexCrossed != 11 || full.Uncompared != 0 {
+		t.Errorf("Build(eleven new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 10 and 1 listed, 11 crossed, 0 uncompared",
 			shown(full.Complex), shown(full.Deeper), full.ComplexCrossed, full.Uncompared)
 	}
 }

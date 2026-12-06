@@ -22,6 +22,9 @@ const commitShown = 10
 func Render(a Answer, w Wording) string {
 	var text strings.Builder
 	header(&text, a)
+	if len(a.Narrowed) > 0 {
+		fmt.Fprintf(&text, "Narrowed to %s: only the marks, blast-radius files and rows that lie there; the headline and counts are those of the whole change.\n", QuotedList(a.Narrowed))
+	}
 	text.WriteString("\n")
 	if a.Question == Explain {
 		explain(&text, a, w)
@@ -91,10 +94,9 @@ func marks(text *strings.Builder, a Answer, w Wording) {
 	for i, m := range a.Marks {
 		fmt.Fprintf(text, "%d. [%s, %s] %s\n   verify: %s id: %s\n", i+1, m.Change, m.Confidence, sentence(w, m), m.Hint, m.ID)
 	}
-	if a.More > 0 {
-		fmt.Fprintf(text, "%d more: `report` lists them.\n", a.More)
+	if a.Left.Marks > 0 {
+		text.WriteString("- " + reachable(a.Left.Marks) + ".\n")
 	}
-	text.WriteString(leftOut(a.Left.Marks))
 	text.WriteString("\n")
 }
 
@@ -104,7 +106,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 		for _, m := range a.Resolved {
 			ids = append(ids, m.ID)
 		}
-		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), inline(Items(a.Left.Resolved)))
+		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), reachableInline(Items(a.Left.Resolved)))
 	}
 	c := counted(a, w)
 	if c.ReportOnly != "" {
@@ -162,7 +164,7 @@ func report(text *strings.Builder, a Answer, w Wording) {
 			text.WriteString("  " + note + "\n")
 		}
 		if section.Omitted > 0 {
-			text.WriteString("  " + leftOutPhrase(section.Omitted) + "\n")
+			text.WriteString("  " + leftOutPhrase(section.Omitted) + "; " + rowsHint + "\n")
 		}
 		text.WriteString("\n")
 	}
@@ -319,7 +321,7 @@ func list(text *strings.Builder, marks []Mark, left []Group, w Wording, verify b
 		}
 		for _, g := range left {
 			if g.Rule == ruleKey(m) && last[g.Rule] == i {
-				fmt.Fprintf(text, "- %s%s\n", Plural(g.Items, "more `"+g.Rule+"` item"), inFolders(g))
+				fmt.Fprintf(text, "- %s%s; %s\n", Plural(g.Items, "more `"+g.Rule+"` item"), inFolders(g), narrowHint)
 			}
 		}
 	}
@@ -341,7 +343,7 @@ func radiusFiles(r Radius) string {
 	if r.Omitted > 0 {
 		other := min(r.Omitted, r.Other)
 		tests := min(r.Omitted-other, r.Tests)
-		listed += fmt.Sprintf(" and %s more (%s)", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other))
+		listed += fmt.Sprintf(" and %s more (%s); %s", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other), narrowHint)
 	}
 	return "  " + RadiusRow + " files: " + listed
 }
@@ -357,6 +359,19 @@ func leftOut(n int) string {
 		return ""
 	}
 	return "- " + leftOutPhrase(n) + ".\n"
+}
+
+// reachable is leftOutPhrase for marks, which report narrowed to their folders lists.
+func reachable(n int) string {
+	return leftOutPhrase(n) + "; " + narrowHint
+}
+
+// reachableInline is reachable at the end of a one-line list; "" when nothing is left out.
+func reachableInline(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return ", and " + reachable(n)
 }
 
 // inline is leftOutPhrase at the end of a one-line list; "" when nothing is left out.

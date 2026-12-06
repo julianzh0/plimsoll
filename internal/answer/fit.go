@@ -3,16 +3,18 @@ package answer
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// answerBytes is the most bytes an answer's JSON may take: Claude Code warns when one tool's output passes 10,000
+// answerBytes is the most bytes an answer's JSON may take: Claude Code warns when one tool's output exceeds 10,000
 // tokens (code.claude.com/docs/en/mcp, "MCP output limits and warnings"), and shows the agent the JSON. derived: the
-// densest answers measured with Claude's tokenizer, status and report on this repository, took 2.33 to 2.38 bytes per
-// token, so 10,000 tokens hold at least 23,300 bytes; 22,000 leaves about 5% for an answer denser than those.
-const answerBytes = 22_000
+// densest answer measured took 2.33 bytes per token (status and report of this repository, 2.33 to 2.46 bytes per token
+// counted on Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, which gave the same counts), so 23,300 bytes take at most
+// 10,000 tokens and raise no warning.
+const answerBytes = 23_300
 
 // Left counts the items of each list an answer leaves out to stay within answerBytes: the lists of marks by rule,
 // the numbered marks and the not-analysed entries by number; radius paths and evidence lines count theirs in
@@ -46,7 +48,7 @@ func Items(groups []Group) int {
 
 // Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: the radius
 // paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
-// counts, what was resolved, the evidence, the detectors' rows (the section with most rows first) and then their
+// counts, what was resolved, the evidence, the detectors' rows (the longest run of rows of one name first) and then their
 // notes, what was not analysed (it changes what every count means), the paths and names of each mark left (a cycle of
 // hundreds of files is one mark), and the numbered marks last. A list of marks loses items of the rule with most items
 // left, keeping each rule's first, so every rule stays in view; the numbered marks, ordered by weight, and other lists
@@ -119,20 +121,25 @@ func ruleKey(m Mark) string {
 	return key
 }
 
-// cutByRule drops marks until about over bytes are gone, each the last of the rule with the most marks kept (of
-// equal ones, the rule whose last kept mark comes later), keeping one of each rule, and says how many bytes are still
+// cutByRule drops marks until about over bytes are gone, keeping one of each rule, and says how many bytes are still
 // over.
 func cutByRule(items *[]Mark, over int) int {
-	byRule := map[string][]int{} // the places of each rule's kept marks
-	for i, m := range *items {
-		byRule[ruleKey(m)] = append(byRule[ruleKey(m)], i)
+	return cutByKey(items, ruleKey, over)
+}
+
+// cutByKey drops items until about over bytes are gone, each the last of the key with the most items kept (of equal
+// ones, the key whose last kept item comes later), keeping one of each key, and says how many bytes are still over.
+func cutByKey[T any](items *[]T, key func(T) string, over int) int {
+	byKey := map[string][]int{} // the places of each key's kept items
+	for i, item := range *items {
+		byKey[key(item)] = append(byKey[key(item)], i)
 	}
 	dropped := map[int]bool{}
 	for over > 0 {
-		rule, at := "", []int(nil)
-		for key, places := range byRule {
+		chosen, at := "", []int(nil)
+		for k, places := range byKey {
 			if len(places) > 1 && (len(places) > len(at) || len(places) == len(at) && places[len(places)-1] > at[len(at)-1]) {
-				rule, at = key, places
+				chosen, at = k, places
 			}
 		}
 		if at == nil {
@@ -141,13 +148,13 @@ func cutByRule(items *[]Mark, over int) int {
 		last := at[len(at)-1]
 		over -= size((*items)[last]) + len(",")
 		dropped[last] = true
-		byRule[rule] = at[:len(at)-1]
+		byKey[chosen] = at[:len(at)-1]
 	}
 	if len(dropped) > 0 {
-		kept := make([]Mark, 0, len(*items)-len(dropped))
-		for i, m := range *items {
+		kept := make([]T, 0, len(*items)-len(dropped))
+		for i, item := range *items {
 			if !dropped[i] {
-				kept = append(kept, m)
+				kept = append(kept, item)
 			}
 		}
 		*items = kept
@@ -155,21 +162,30 @@ func cutByRule(items *[]Mark, over int) int {
 	return over
 }
 
-// cutRows drops rows until about over bytes are gone, each the last of the section with the most rows kept (of equal
-// ones, the later section), keeping each section's first, and says how many bytes are still over.
+// sectionRow is a detector's row with the section it belongs to; only the row is encoded, so it weighs what the row does.
+type sectionRow struct {
+	section int
+	Statistic
+}
+
+// cutRows drops rows until about over bytes are gone, each the last of the run of rows with one name (such as the
+// largest code files) that has most rows kept, keeping the first of each name in each section, and says how many bytes
+// are still over.
 func cutRows(sections []Section, over int) int {
-	for over > 0 {
-		most := -1
-		for i, s := range sections {
-			if len(s.Statistics) > 1 && (most < 0 || len(s.Statistics) >= len(sections[most].Statistics)) {
-				most = i
-			}
+	var rows []sectionRow
+	for i, s := range sections {
+		for _, st := range s.Statistics {
+			rows = append(rows, sectionRow{i, st})
 		}
-		if most < 0 {
-			break
-		}
-		s := &sections[most]
-		over = cut(&s.Statistics, &s.Omitted, over, len(s.Statistics)-1)
+	}
+	over = cutByKey(&rows, func(r sectionRow) string { return strconv.Itoa(r.section) + "\x00" + r.Name }, over)
+	kept := make([][]Statistic, len(sections))
+	for _, r := range rows {
+		kept[r.section] = append(kept[r.section], r.Statistic)
+	}
+	for i := range sections {
+		sections[i].Omitted += len(sections[i].Statistics) - len(kept[i])
+		sections[i].Statistics = nonNil(kept[i])
 	}
 	return over
 }

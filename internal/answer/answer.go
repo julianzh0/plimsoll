@@ -43,7 +43,7 @@ type Answer struct {
 	Footprint  *Footprint `json:"footprint,omitempty"` // status and report, the same in both
 	Counts     Counts     `json:"counts"`              // all new, grown and resolved, not only those shown
 	Marks      []Mark     `json:"marks"`               // new and grown, ordered
-	More       int        `json:"more"`                // marks not shown
+	Narrowed   []string   `json:"narrowed,omitempty"`  // the folders and files report was narrowed to
 	Resolved   []Mark     `json:"resolved"`
 	Touched    []Mark     `json:"touched"`    // in no count and no numbered mark
 	Summaries  []string   `json:"summaries"`  // one sentence per list of report rows that status only counts

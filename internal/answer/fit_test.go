@@ -28,14 +28,19 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	pair := fileMark("docs/plans/a.md", Standing) // a sentence names both files of a pair
 	pair.Subject.Paths = append(pair.Subject.Paths, "docs/plans/b.md")
 	f.Marks = append(f.Marks, pair)
+	for i := range 600 { // one file in 600 pairs: narrowed to it, they do not fit; narrowed to both files, a pair does
+		hub := fileMark("docs/hub.md", Touched)
+		hub.ID, hub.Subject.Paths = ID("shape", "pair", fmt.Sprintf("docs/hub.md+docs/pairs/p%04d.md", i)), append(hub.Subject.Paths, fmt.Sprintf("docs/pairs/p%04d.md", i))
+		f.Marks = append(f.Marks, hub)
+	}
 	for i := range 3000 {
 		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("docs/plans/2026/story-%04d/record.md", i), Standing))
 	}
 	ring := fileMark("src/ring/a.ts", Standing)
 	ring.ID = ID("shape", "ring", "src/ring/a.ts")
 	f.Marks = append(f.Marks, ring)
-	for i := range 3000 {
-		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("docs/notes/2026/story-%04d/record.md", i), Resolved))
+	for i := range 3000 { // in 3,000 folders: a line that counts them by folder names five
+		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("notes/n%04d/record.md", i), Resolved))
 	}
 	f.Radius = &Radius{State: RadiusCounted, Files: 3000, Product: 3000} // a radius of 3,000 files lists the first
 	for i := range 3000 {
@@ -92,14 +97,14 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(encoded) > answerBytes || len(a.Marks)+a.More+a.Left.Marks != 13 ||
+		if len(encoded) > answerBytes || len(a.Marks)+a.Left.Marks != 13 ||
 			len(a.Marks[0].Subject.Paths)+a.Marks[0].Subject.PathsLeft != 3001 || len(a.Marks[0].Subject.Names)+a.Marks[0].Subject.NamesLeft != 3000 || len(a.Standing)+Items(a.Left.Standing) != 3002 || len(a.Standing[0].Subject.Paths) != 2 ||
 			len(a.Resolved)+Items(a.Left.Resolved) != 3000 {
 			t.Errorf("Fit(%s) = %d bytes, %d+%d marks, %d+%d standing; want at most %d bytes, 13 marks and 3002 standing counted, the pair first with both files",
-				q, len(encoded), len(a.Marks), a.More, len(a.Standing), Items(a.Left.Standing), answerBytes)
+				q, len(encoded), len(a.Marks), a.Left.Marks, len(a.Standing), Items(a.Left.Standing), answerBytes)
 		}
 		left := Items(a.Left.Standing) // report lists the items of each rule, then counts those left out by folder
-		want := fmt.Sprintf("id: %s\n- %s more `shape.file-size` items, in `docs/plans/` %d\n- ", a.Standing[len(a.Standing)-2].ID, Count(float64(left)), left)
+		want := fmt.Sprintf("id: %s\n- %s more `shape.file-size` items, in `docs/plans/` %d; %s\n- ", a.Standing[len(a.Standing)-2].ID, Count(float64(left)), left, narrowHint)
 		if q == Status { // status counts every item
 			want = "; 3000 more in `report` only\n"
 			if text := Render(a, wording()); !strings.Contains(text, "Standing (already at the base, not grown): 3002 standing.") ||
@@ -110,7 +115,7 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if len(a.Radius.Paths)+a.Radius.Omitted != 3000 || a.Radius.Omitted == 0 {
 			t.Errorf("Fit(%s) radius = %d paths + %d omitted, want 3000 with some omitted", q, len(a.Radius.Paths), a.Radius.Omitted)
 		}
-		if q == Report && !strings.Contains(Render(a, wording()), fmt.Sprintf(" and %s more (%s product, 0 test)\n", Count(float64(a.Radius.Omitted)), Count(float64(a.Radius.Omitted)))) {
+		if q == Report && !strings.Contains(Render(a, wording()), fmt.Sprintf(" and %s more (%s product, 0 test); %s\n", Count(float64(a.Radius.Omitted)), Count(float64(a.Radius.Omitted)), narrowHint)) {
 			t.Errorf("Render(report) does not count the %d radius files left out", a.Radius.Omitted)
 		}
 		if !slices.ContainsFunc(a.Standing, func(m Mark) bool { return m.ID == ring.ID }) {
@@ -118,6 +123,10 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		}
 		if text := Render(a, wording()); !strings.Contains(text, want) {
 			t.Errorf("Render(%s) =\n%s\nwant it to hold %q", q, text, want)
+		}
+		if q == Report {
+			asked.Evidence = nil // report carries none
+			reachEveryItemByNarrowing(t, asked, a)
 		}
 	}
 	// rows of thousands of new files are cut from their own section: a section of a few rows before it stays whole
@@ -140,5 +149,62 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		!strings.Contains(Render(a, wording()), leftOutPhrase(a.Sections[1].Omitted)) {
 		t.Errorf("Fit(notes) = %d bytes, %d+%d notes; want at most %d bytes, 3000 notes counted in the text, the first kept",
 			len(encoded), len(a.Sections[1].Notes), a.Sections[1].Omitted, answerBytes)
+	}
+}
+
+// reachEveryMarkByNarrowing asks again, narrowed to the files of the marks the fitted answer left out, twenty files a
+// time, and wants each of those marks back.
+func reachEveryItemByNarrowing(t *testing.T, whole, fitted Answer) {
+	t.Helper()
+	type item struct {
+		key   string
+		paths []string
+	}
+	items := func(a Answer) []item {
+		var all []item
+		for _, m := range slices.Concat(a.Marks, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Acknowledged) {
+			switch len(m.Subject.Paths) {
+			case 0:
+			case 2: // a pair is asked for with both its files
+				all = append(all, item{"mark " + m.ID, m.Subject.Paths})
+			default:
+				all = append(all, item{"mark " + m.ID, m.Subject.Paths[:1]})
+			}
+		}
+		for _, p := range a.Radius.Paths {
+			all = append(all, item{"radius file " + p, []string{p}})
+		}
+		for _, section := range a.Sections {
+			for _, row := range section.Statistics {
+				if row.Subject != "" {
+					all = append(all, item{"row " + row.Name + " " + row.Subject, []string{row.Subject}})
+				}
+			}
+		}
+		return all
+	}
+	keys := func(a Answer) map[string]bool {
+		found := map[string]bool{}
+		for _, i := range items(a) {
+			found[i.key] = true
+		}
+		return found
+	}
+	kept := keys(fitted)
+	left := slices.DeleteFunc(items(whole), func(i item) bool { return kept[i.key] })
+	if len(left) < 15000 {
+		t.Fatalf("Fit(report) left out %d marks, radius files and rows with a path, want the thousands of the lists", len(left))
+	}
+	for chunk := range slices.Chunk(left, 20) {
+		var paths []string
+		for _, i := range chunk {
+			paths = append(paths, i.paths...)
+		}
+		found := keys(Fit(narrow(whole, paths), wording()))
+		for _, i := range chunk {
+			if !found[i.key] {
+				t.Fatalf("Fit(report narrowed to %q) leaves out %s", paths, i.key)
+			}
+		}
 	}
 }

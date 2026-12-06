@@ -351,7 +351,7 @@ type Functions struct {
 	Uncompared, Broken            int
 	BrokenIn                      []FileCount // the files of the Broken functions, the most first
 	Unread, Minified              []string
-	PerMeasure, Checks, Run       int // the rules' numbers an answer prints; Run is the tokens of one compared run
+	Checks, Run                   int // the rules' numbers an answer prints; Run is the tokens of one compared run
 	MinifiedLineBytes             int
 	HeaderLines                   int // the lines of a measured file that are read for another project's header
 	MovedShare, CopyShare         float64

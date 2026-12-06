@@ -140,7 +140,7 @@ type gone struct {
 func functionChanges(rules conventions.Rules, changes []Change, m measured, missing []string, atBase map[string]bool, now, before Tree,
 	nowContent, beforeContent map[string][]byte, nowReadings, beforeReadings map[string]reading) Functions {
 	fr := rules.FunctionRules
-	result := Functions{PerMeasure: fr.PerMeasure, Run: fr.Run, MovedShare: fr.MovedShare, CopyShare: fr.CopyShare, MinifiedLineBytes: fr.MinifiedLineBytes, HeaderLines: fr.HeaderLines,
+	result := Functions{Run: fr.Run, MovedShare: fr.MovedShare, CopyShare: fr.CopyShare, MinifiedLineBytes: fr.MinifiedLineBytes, HeaderLines: fr.HeaderLines,
 		Minified: m.minified, Checks: functionChecks}
 	candidates, pool := collect(rules, changes, m, missing, atBase, nowReadings, beforeReadings, &result)
 	if len(candidates) == 0 {
@@ -394,16 +394,13 @@ type copyChecks struct {
 	leaveOut   func(c candidate, reason LeftOutReason, source string)
 }
 
-// measure keeps, in rank order, the candidates no copy at the base explains, until PerMeasure are kept or its
-// functionChecks comparisons are spent.
+// measure keeps, in rank order, the candidates no copy at the base explains, until its functionChecks comparisons are
+// spent.
 func (cc *copyChecks) measure(list []candidate, rank func(a, b FunctionChange) int) (kept []FunctionChange) {
 	slices.SortFunc(list, func(a, b candidate) int { return rank(a.change, b.change) })
 	spent := 0
 	for i, c := range list {
 		key := placeOf(c.change)
-		if len(kept) == cc.rules.FunctionRules.PerMeasure {
-			break
-		}
 		if cc.copied[key] {
 			continue
 		}

@@ -34,7 +34,6 @@ type FunctionRules struct {
 	ExtractedShare, LikeBody          float64 // a new function with fewer added lines than this share is extracted; bodies this alike match
 	CopyFiles, LongNames              int     // files compared per copy search; long names searched for
 	LongNameLength, NameLength        int     // a long name has at least this many characters; a shorter function name is not searched
-	PerMeasure                        int     // items per measure and change
 	MinifiedLineBytes                 int     // a file whose lines are longer than this on average is minified
 	BenchmarkWords                    []string
 	SkippedFolders                    []string // folders whose functions are not measured, beside Additions.SkippedFolders
@@ -58,7 +57,7 @@ func defaultFunctionRules() FunctionRules {
 	return FunctionRules{
 		BlockStatements: 4, BlockTokens: 40, Run: 10,
 		MovedShare: 0.70, CopyShare: 0.70, ExtractedShare: 0.5, LikeBody: 0.6,
-		CopyFiles: 20, LongNames: 4, LongNameLength: 8, NameLength: 3, PerMeasure: NamesShown, MinifiedLineBytes: 110,
+		CopyFiles: 20, LongNames: 4, LongNameLength: 8, NameLength: 3, MinifiedLineBytes: 110,
 		BenchmarkWords: []string{"bench", "benches", "benchmark", "benchmarks"},
 		SkippedFolders: []string{"scripts", "docs"},
 		VendorFolders:  []string{"third_party", "third-party", "thirdparty", "3rdparty", "vendor", "external", "upstream"},
