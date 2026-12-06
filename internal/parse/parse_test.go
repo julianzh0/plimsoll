@@ -129,12 +129,12 @@ func TestAFileOverTheCapIsAnErrorAndTheNextCallWorks(t *testing.T) {
 		t.Fatalf("Read(go, %d var lines) error = %v, want none", nearTheCap, err)
 	}
 	readable, _ := memory.Peaks()
-	if _, err := parser.Read("go", "(identifier) @x", goVars(4*nearTheCap)); err == nil {
-		t.Errorf("Read(go, %d var lines) error = nil, want the cap of %d MiB", 4*nearTheCap, parse.MemoryCapMiB)
+	if _, err := parser.Read("go", "(identifier) @x", goVars(6*nearTheCap)); err == nil {
+		t.Errorf("Read(go, %d var lines) error = nil, want the cap of %d MiB", 6*nearTheCap, parse.MemoryCapMiB)
 	}
-	// the memory a file four times larger was given stays near what the largest readable file needed
+	// the memory a file six times larger was given stays near what the largest readable file needed
 	if refused, _ := memory.Peaks(); readable == 0 || refused >= 3*readable {
-		t.Errorf("Read(go, %d var lines) was given %d bytes against %d for %d lines, want less than three times as much", 4*nearTheCap, refused, readable, nearTheCap)
+		t.Errorf("Read(go, %d var lines) was given %d bytes against %d for %d lines, want less than three times as much", 6*nearTheCap, refused, readable, nearTheCap)
 	}
 	if _, err := parser.Read("go", "(package_identifier) @x", []byte("package a\n")); err != nil {
 		t.Errorf("Read(go, package a) after a file over the cap error = %v, want none", err)

@@ -79,6 +79,7 @@ runs: scan
 | `TestStatusAndReportCarryTheBlastRadiusAndHeadlineAndExplainLeavesThemOut` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestTheSamplesShowEveryRuleAndChange` | `internal/answer/samples_test.go` | unit | — | — |
 | `TestNoAnswerPrintsADeclaredValueOutsideItsForm` | `internal/answer/samples_test.go` | unit | — | G-2 |
+| `TestNoAnswerPrintsADeclaredValueOverItsLength` | `internal/answer/samples_test.go` | unit | — | G-2 |
 | `TestPairMarks` | `internal/cochange/cochange_test.go` | unit | — | — |
 | `TestTopPairsAndTheirCountAreStatistics` | `internal/cochange/cochange_test.go` | unit | — | — |
 | `TestHistoryWithoutAUsableCommitIsNotAnalysed` | `internal/cochange/cochange_test.go` | unit | — | — |

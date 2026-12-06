@@ -219,9 +219,10 @@ const TestPatterns = 100
 // importArrow joins the two folders of an import rule, as it is written and as an answer prints it.
 const importArrow = "->"
 
-// MarkIDLength is the longest mark identifier the acknowledged table may hold: a pair names two paths, and the
-// longest tracked path of the 193 local validation clones is 257 characters, so a pair identifier stays under 530.
-const MarkIDLength = 600
+// MarkIDLength is the longest mark identifier the acknowledged table may hold: an identifier has at most three parts
+// of free length (the detector and rule, and two paths or a path and a function name), each allowed one value's
+// length. derived: 3 x OwnValueLength; the longest pair identifier of the 193 local validation clones is under 530.
+const MarkIDLength = 3 * OwnValueLength
 
 // markID is a mark identifier as answers print it: a detector and a rule, each lower-case words joined by single
 // hyphens, and a subject of letters, digits and the punctuation paths, functions and pairs hold. A space or a quote

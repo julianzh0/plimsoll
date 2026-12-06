@@ -285,6 +285,65 @@ func TestNoAnswerPrintsADeclaredValueOutsideItsForm(t *testing.T) {
 	}
 	q, _ := questions(t, snapshottest.Files(tree("[layout]\ntest_folders = [\"zzmarker old\"]\n[tests]\nall = [\"**\"]\n'zzmarker\"0' = [\"x/**\"]\n"), tree(now)), nil)
 	q.Detectors = everyDetector()
+	if printed := printedIn(t, q, "zzmarker"); printed != "" {
+		t.Errorf("an answer holds a declared value outside its form:\n%s", printed)
+	}
+	report, err := q.Report(context.Background(), aRepository(), "main", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := q.Text(report)
+	for _, want := range []string{"`checks/`", "5 values are no plain paths from the root", "3 values are no plain file-name patterns",
+		"`planning_folders`: 1 value is no plain path from the root", "`planning_files`: 1 value is no plain file-name pattern",
+		"`base` is not the name of a branch, a remote branch or a tag", "2 values are no import rule", "1 value is no import rule",
+		"value 2 of `test_folders` matches no tracked folder", "value 6 of `test_folders` matches no tracked folder",
+		"value 1 of `planning_folders` matches no tracked folder", "value 1 of `never` matches no tracked folder",
+		"value 3 of `never` matches no tracked folder", "value 1 of `only` matches no tracked folder",
+		"`[tests]` `unit`: 4 values are no path patterns", "`[tests]`: 3 kind names are no plain names", "`[tests]` `e2e` is not a list of text",
+		"test lines of kind `unit`"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the report lacks %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestNoAnswerPrintsADeclaredValueOverItsLength(t *testing.T) {
+	// each form prints a plain value of ordinary length; the own file holds it in place of m, beside the tracked file
+	// it needs, which is no code file and is at the base too, so no answer names it for its own sake
+	forms := []struct {
+		name      string
+		own, file func(m string) string
+	}{
+		{"declared test folder", func(m string) string { return "[layout]\ntest_folders = [\"" + m + "\"]\n" }, func(m string) string { return m + "/h.txt" }},
+		{"file-name pattern", func(m string) string { return "[layout]\ntest_files = [\"" + m + "*.txt\"]\n" }, func(m string) string { return "src/" + m + "1.txt" }},
+		{"planning folder", func(m string) string { return "[layout]\nplanning_folders = [\"" + m + "\"]\n" }, func(m string) string { return m + "/a.txt" }},
+		{"base name", func(m string) string { return "[defaults]\nbase = \"" + m + "\"\n" }, func(string) string { return "src/b.txt" }},
+		{"folder of a never rule", func(m string) string { return "[imports]\nnever = [\"" + m + " -> src\"]\n" }, func(m string) string { return m + "/a.txt" }},
+		{"folder of an only rule", func(m string) string { return "[imports]\nonly = [\"" + m + " -> src\"]\n" }, func(m string) string { return m + "/a.txt" }},
+		{"kind name", func(m string) string { return "[tests]\n" + m + " = [\"checks/**\"]\n" }, func(string) string { return "src/b.txt" }},
+		{"kind pattern", func(m string) string { return "[tests]\nunit = [\"" + m + "/**\"]\n" }, func(m string) string { return m + "/a.txt" }},
+		{"unknown key", func(m string) string { return "[defaults]\n" + m + " = 1\n" }, func(string) string { return "src/b.txt" }},
+		{"unknown table", func(m string) string { return "[" + m + "]\n" }, func(string) string { return "src/b.txt" }},
+		{"acknowledged identifier", func(m string) string { return "[acknowledged]\n\"shape.file-size:" + m + "\" = \"x\"\n" }, func(string) string { return "src/b.txt" }},
+	}
+	ordinary, long := "zzmarker", "zzmarker"+strings.Repeat("a", 992)
+	for _, form := range forms {
+		for _, m := range []string{ordinary, long} {
+			base := map[string]string{"src/a.ts": "x\n", form.file(m): "x\n"}
+			now := map[string]string{"src/a.ts": "x\n", "checks/h.ts": "x\n", ".plimsoll.toml": form.own(m), form.file(m): "x\n"}
+			q, _ := questions(t, snapshottest.Files(base, now), nil)
+			q.Detectors = everyDetector()
+			if printed := printedIn(t, q, m) != ""; printed != (m == ordinary) {
+				t.Errorf("Report(%s, %d bytes) prints it: %v, want %v", form.name, len(m), printed, m == ordinary)
+			}
+		}
+	}
+}
+
+// printedIn returns the text of the first answer (status, report, or explain of any mark) whose text or structured
+// content holds marker, or "" when none does.
+func printedIn(t *testing.T, q answer.Questions, marker string) string {
+	t.Helper()
 	ctx := context.Background()
 	status, err := q.Status(ctx, aRepository(), "main")
 	if err != nil {
@@ -309,23 +368,11 @@ func TestNoAnswerPrintsADeclaredValueOutsideItsForm(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if text := q.Text(a); strings.Contains(text, "zzmarker") || strings.Contains(string(data), "zzmarker") {
-			t.Errorf("an answer holds a declared value outside its form:\n%s", text)
+		if text := q.Text(a); strings.Contains(text, marker) || strings.Contains(string(data), marker) {
+			return text
 		}
 	}
-	text := q.Text(report)
-	for _, want := range []string{"`checks/`", "5 values are no plain paths from the root", "3 values are no plain file-name patterns",
-		"`planning_folders`: 1 value is no plain path from the root", "`planning_files`: 1 value is no plain file-name pattern",
-		"`base` is not the name of a branch, a remote branch or a tag", "2 values are no import rule", "1 value is no import rule",
-		"value 2 of `test_folders` matches no tracked folder", "value 6 of `test_folders` matches no tracked folder",
-		"value 1 of `planning_folders` matches no tracked folder", "value 1 of `never` matches no tracked folder",
-		"value 3 of `never` matches no tracked folder", "value 1 of `only` matches no tracked folder",
-		"`[tests]` `unit`: 4 values are no path patterns", "`[tests]`: 3 kind names are no plain names", "`[tests]` `e2e` is not a list of text",
-		"test lines of kind `unit`"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("the report lacks %q:\n%s", want, text)
-		}
-	}
+	return ""
 }
 
 // ruled adds an own file that declares that code under src/domain imports none under src/adapters and only from
