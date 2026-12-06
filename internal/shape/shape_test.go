@@ -270,15 +270,19 @@ func TestAdditionMarks(t *testing.T) {
 		t.Errorf("no lockfile tracked: hint %q, want no lockfile remark", hint)
 	}
 	for _, tc := range []struct {
-		name, lock, want string
+		name, lock string
+		now        []string
+		want       string
 	}{
-		{"a lockfile without the new name", `{"packages": {"node_modules/a": {}}}`, " Not in the lockfile `package-lock.json`: `c`."},
-		{"a lockfile that holds it", `{"packages": {"node_modules/a": {}, "node_modules/c": {}}}`, ""},
-		{"a lockfile that holds a longer name only", `{"packages": {"node_modules/a": {}, "node_modules/cc": {}}}`, " Not in the lockfile `package-lock.json`: `c`."},
+		{"a lockfile without the new name", `{"packages": {"node_modules/a": {}}}`, []string{"a", "c"}, " Not in the lockfile `package-lock.json`: `c`."},
+		{"a lockfile that holds it", `{"packages": {"node_modules/a": {}, "node_modules/c": {}}}`, []string{"a", "c"}, ""},
+		{"a lockfile that holds a longer name only", `{"packages": {"node_modules/a": {}, "node_modules/cc": {}}}`, []string{"a", "c"}, " Not in the lockfile `package-lock.json`: `c`."},
+		{"six names the lockfile lacks", `{"packages": {"node_modules/a": {}}}`, []string{"a", "c", "d", "e", "f", "g", "h"},
+			" Not in the lockfile `package-lock.json`: `c`, `d`, `e`, `f`, `g` and 1 more."},
 	} {
 		locked := detect(t, snapshottest.Files(
 			map[string]string{"package.json": manifest("a", "b"), "package-lock.json": tc.lock},
-			map[string]string{"package.json": manifest("a", "c"), "package-lock.json": tc.lock},
+			map[string]string{"package.json": manifest(tc.now...), "package-lock.json": tc.lock},
 		), conventions.Default())
 		marks := marksOf(locked, "dependencies")
 		if len(marks) != 1 || !strings.HasSuffix(marks[0].Hint, "at the base and now. Gone since the base: `b`."+tc.want) {

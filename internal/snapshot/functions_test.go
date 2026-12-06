@@ -512,8 +512,8 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 		}
 		return got.Complex[0].CopyFiles
 	}
-	if fewer, more := compared(25), compared(50); more != fewer {
-		t.Errorf("Build(the name in 50 files) compared %d files, want as many as with 25 (%d)", more, fewer)
+	if fewer, more := compared(25), compared(50); more != fewer || fewer == 0 {
+		t.Errorf("Build(the name in 50 files) compared %d files, want as many as with 25 (%d), and some", more, fewer)
 	}
 	many := functionsIn(t, conventions.Default(), map[string]string{"src/lib.ts": ten.String()}, map[string]string{"src/lib.ts": ten.String(), "src/new.ts": tenAndFresh.String()})
 	// twenty copies spend the ten checks of each measure; fresh, ranked last in both, is never compared

@@ -113,6 +113,7 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	for i := 1; i <= 20; i++ {
 		ten.WriteString(fn(fmt.Sprintf("c%02d", i), 8, 0))
 	}
+	minified := strings.ReplaceAll(fn("seven", 7, 0), "\n", " ")
 	notAnalysed := []struct {
 		base, now map[string]string
 		want      string
@@ -129,6 +130,10 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		{nil, map[string]string{"src/min.ts": strings.ReplaceAll(fn("seven", 7, 0), "\n", " ")},
 			"1 changed file has more than 110 bytes a line on average, so its functions were not measured: `src/min.ts`"},
 		{nil, map[string]string{"big.go": big.String()}, "the parser could not read the functions of 1 changed file: `big.go`"},
+		{nil, map[string]string{"src/m1.ts": minified, "src/m2.ts": minified, "src/m3.ts": minified, "src/m4.ts": minified, "src/m5.ts": minified, "src/m6.ts": minified},
+			"6 changed files have more than 110 bytes a line on average, so its functions were not measured: `src/m1.ts`, `src/m2.ts`, `src/m3.ts`, `src/m4.ts`, `src/m5.ts` and 1 more"},
+		{nil, map[string]string{"b1.go": big.String(), "b2.go": big.String(), "b3.go": big.String(), "b4.go": big.String(), "b5.go": big.String(), "b6.go": big.String()},
+			"the parser could not read the functions of 6 changed files: `b1.go`, `b2.go`, `b3.go`, `b4.go`, `b5.go` and 1 more"},
 		{nil, map[string]string{"big.c": strings.ReplaceAll(strings.ReplaceAll(big.String(), "package main\n", ""), "var v", "int v")},
 			"the parser could not read the functions of 1 changed file: `big.c`"},
 		{map[string]string{"src/lib.ts": ten.String()}, map[string]string{"src/lib.ts": ten.String(), "src/new.ts": ten.String() + fn("fresh", 7, 0)},
