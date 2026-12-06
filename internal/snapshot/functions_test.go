@@ -493,8 +493,24 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 		}
 		yield("src/new.ts", f7)
 	}))
-	if len(far.Complex) != 1 || far.Complex[0].CopyFiles != 20 {
-		t.Errorf("Build(the name in 25 nearer files).Functions = %+v, want seven listed after 20 files compared", far)
+	if len(far.Complex) != 1 || far.Complex[0].CopyFiles != 20 || far.Complex[0].CopyHolders != 26 {
+		t.Errorf("Build(the name in 25 nearer files).Functions = %+v, want seven listed after 20 of 26 holders compared", far)
+	}
+	// twice the holders compare no more files
+	twiceAsMany := maps.Clone(names)
+	for i := 26; i <= 51; i++ {
+		twiceAsMany[fmt.Sprintf("src/m%02d.ts", i)] = "export const seven = 1;\n"
+	}
+	farther := functionsIn(t, conventions.Default(), twiceAsMany, maps.Collect(func(yield func(string, string) bool) {
+		for k, v := range twiceAsMany {
+			if !yield(k, v) {
+				return
+			}
+		}
+		yield("src/new.ts", f7)
+	}))
+	if len(farther.Complex) != 1 || len(far.Complex) != 1 || farther.Complex[0].CopyFiles != far.Complex[0].CopyFiles || farther.Complex[0].CopyHolders != 52 {
+		t.Errorf("Build(the name in 51 nearer files).Functions = %+v, want as many files compared as with 25 (%+v), of 52 holders", farther, far)
 	}
 	many := functionsIn(t, conventions.Default(), map[string]string{"src/lib.ts": ten.String()}, map[string]string{"src/lib.ts": ten.String(), "src/new.ts": tenAndFresh.String()})
 	// twenty copies spend the ten checks of each measure; fresh, ranked last in both, is never compared

@@ -17,7 +17,9 @@ const functionChecks = 10
 
 // copyCheck is the result of comparing one function with the code at the base.
 type copyCheck struct {
-	files        int     // base files compared
+	files        int     // base files that hold its name compared
+	holders      int     // base files that hold its name
+	ownBase      bool    // its own base file was compared too
 	source       string  // the first file that holds it as a copy, "" for none
 	closest      string  // the compared file that held the largest share of it
 	closestShare float64 // that share
@@ -25,7 +27,7 @@ type copyCheck struct {
 
 // copyAtBase compares a candidate with the base code files of its entry (sameEntry, all with content) that may hold it:
 // those that hold its name as a whole word, or every one of its long names (at least two), the nearest first, at most
-// CopyFiles; for a function that existed also its own base file, without its old body. A file holds it as a copy when
+// CopyFiles; for a function that existed also its own base file, apart and without its old body. A file holds it as a copy when
 // CopyShare or more of its counted tokens lie in runs of Run tokens found in that file. Each base file is read as a
 // stream of tokens; only the function's own runs are kept.
 func copyAtBase(rules conventions.Rules, c candidate, sameEntry []File, base map[string][]byte, nowContent []byte) copyCheck {
@@ -48,19 +50,20 @@ func copyAtBase(rules conventions.Rules, c candidate, sameEntry []File, base map
 	}
 	var candidates []File
 	for _, f := range sameEntry {
-		if holds(base[f.Path]) {
+		if f.Path != c.change.BasePath && holds(base[f.Path]) {
 			candidates = append(candidates, f)
 		}
 	}
 	files := nearest(candidates, c.change.Path, fr.CopyFiles)
-	if !c.change.New && !slices.Contains(files, c.change.BasePath) && base[c.change.BasePath] != nil {
+	result := copyCheck{files: len(files), holders: len(candidates)}
+	if !c.change.New && base[c.change.BasePath] != nil {
 		files = append(files, c.change.BasePath)
+		result.ownBase = true
 	}
 	starts := map[uint64][]int{} // the function's runs: hash -> where they start
 	for i, h := range windowHashes(c.tokens, fr.Run) {
 		starts[h] = append(starts[h], i)
 	}
-	result := copyCheck{files: len(files)}
 	for _, path := range files {
 		covered := make([]bool, len(c.tokens))
 		w := newWindows(fr.Run)

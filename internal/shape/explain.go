@@ -78,15 +78,24 @@ func functionEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 	lines = append(lines,
 		fmt.Sprintf("lines of it this change added: %d of %d", f.AddedLines, f.End-f.Start+1),
 		fmt.Sprintf("found in lines this change removed: %s of its tokens (%s or more counts as moved code)", percent(f.MovedShare), percent(fs.MovedShare)))
-	compared := answer.Agree(f.CopyFiles, "file at the base that holds", "files at the base that hold")
+	var compared []string
 	switch {
-	case f.CopyFiles == 0:
+	case f.CopyHolders > f.CopyFiles:
+		compared = append(compared, fmt.Sprintf("the nearest %d of %d files at the base that hold its name or its longest names", f.CopyFiles, f.CopyHolders))
+	case f.CopyFiles > 0:
+		compared = append(compared, answer.Agree(f.CopyFiles, "file at the base that holds", "files at the base that hold")+" its name or its longest names")
+	}
+	if f.CopyOwnBase {
+		compared = append(compared, "its own file at the base, without its old body")
+	}
+	switch {
+	case len(compared) == 0:
 		lines = append(lines, "no file at the base holds its name or its longest names")
 	case f.ClosestFile == "":
-		lines = append(lines, fmt.Sprintf("compared with %s its name or its longest names; none holds a run of %d of its tokens", compared, fs.Run))
+		lines = append(lines, fmt.Sprintf("compared with %s; none holds a run of %d of its tokens", strings.Join(compared, " and with "), fs.Run))
 	default:
-		lines = append(lines, fmt.Sprintf("compared with %s its name or its longest names; the closest, `%s`, holds %s of its tokens (%s or more counts as a copy)",
-			compared, f.ClosestFile, percent(f.ClosestShare), percent(fs.CopyShare)))
+		lines = append(lines, fmt.Sprintf("compared with %s; the closest, `%s`, holds %s of its tokens (%s or more counts as a copy)",
+			strings.Join(compared, " and with "), f.ClosestFile, percent(f.ClosestShare), percent(fs.CopyShare)))
 	}
 	header := fmt.Sprintf("its first %d lines name no other project", fs.HeaderLines)
 	if f.AddedWhole {

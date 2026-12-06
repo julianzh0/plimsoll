@@ -301,7 +301,9 @@ type FunctionChange struct {
 	Repeated           []LineRange // two ranges of a repeated block the change introduced; nil without one
 	AddedLines         int         // lines of the function the change added
 	MovedShare         float64     // the share of its tokens found in lines the change removed
-	CopyFiles          int         // base files compared for a copy
+	CopyFiles          int         // base files that hold its name compared for a copy, the nearest first
+	CopyHolders        int         // base files that hold its name; more than CopyFiles when only the nearest were compared
+	CopyOwnBase        bool        // its own base file, without its old body, was compared too
 	ClosestFile        string      // the compared file that held most of its tokens
 	ClosestShare       float64
 	AddedWhole         bool // its file is new in the change

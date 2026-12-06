@@ -424,7 +424,8 @@ func (cc *copyChecks) measure(list []candidate, rank func(a, b FunctionChange) i
 			cc.leaveOut(c, Copied, check.source)
 			continue
 		}
-		c.change.CopyFiles, c.change.ClosestFile, c.change.ClosestShare = check.files, check.closest, check.closestShare
+		c.change.CopyFiles, c.change.CopyHolders, c.change.CopyOwnBase = check.files, check.holders, check.ownBase
+		c.change.ClosestFile, c.change.ClosestShare = check.closest, check.closestShare
 		kept = append(kept, c.change)
 	}
 	return kept
