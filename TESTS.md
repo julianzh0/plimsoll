@@ -215,7 +215,7 @@ runs: scan
 | `TestImportRulesAreCheckedEachOnItsOwn` | `internal/links/rules_test.go` | unit | — | — |
 | `TestLinksWordingStandingAndEvidence` | `internal/links/wording_test.go` | unit | — | — |
 | `TestServeEndsWhenItsContextEnds` | `internal/mcpserver/server_test.go` | unit | — | — |
-| `TestAQuestionWaitsForAFreeAnswerSlot` | `internal/mcpserver/server_test.go` | unit | — | — |
+| `TestAQuestionWaitsForAFreeAnswerSlot` | `internal/mcpserver/server_test.go` | unit | — | G-12 |
 | `TestSchemaCheckerFindsAMissingMember` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryAnswerMatchesTheOutputSchema` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDescriptionsAndSchemasNameNoWorkflowMoment` | `internal/mcpserver/tools_test.go` | unit | — | — |
@@ -235,10 +235,10 @@ runs: scan
 | `TestReadRefusesWhatItDoesNotKnow` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestReadTakesAnyBytes` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestADeeplyNestedFileIsReadOrRefused` | `internal/parse/parse_test.go` | unit | — | — |
-| `TestAFileOverTheCapIsAnErrorAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | G-10 |
+| `TestAFileOverTheCapIsAnErrorAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | G-10, G-12 |
 | `TestAFileOverTheRecycleSizeIsReadAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestReadsFromManyGoroutinesAllSucceed` | `internal/parse/parse_test.go` | unit | — | — |
-| `TestOneFileIsReadAtATimeAcrossGrammars` | `internal/parse/parse_test.go` | unit | — | — |
+| `TestOneFileIsReadAtATimeAcrossGrammars` | `internal/parse/parse_test.go` | unit | — | G-12 |
 | `TestClosingOneParserLeavesAnotherWorking` | `internal/parse/parse_test.go` | unit | — | G-9 |
 | `TestPlanningFileMarks` | `internal/process/process_test.go` | unit | — | — |
 | `TestADeclaredPlanningFolderMarksItsFiles` | `internal/process/process_test.go` | unit | — | G-2 |
@@ -291,7 +291,7 @@ runs: scan
 | `TestBuildListsAFileTheParserCannotRead` | `internal/snapshot/build_test.go` | unit | — | G-10 |
 | `TestBuildMeasuresEachDeclaredTestKind` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestQuestionsWithOppositeKindOrdersKeepTheirOwnKinds` | `internal/snapshot/build_test.go` | unit | — | — |
-| `TestCompareLinesFindsWhatWasAddedAndRemoved` | `internal/snapshot/compare_internal_test.go` | unit | — | — |
+| `TestCompareLinesFindsWhatWasAddedAndRemoved` | `internal/snapshot/compare_internal_test.go` | unit | — | G-12 |
 | `TestAlikeIsTwiceTheSharedLinesOverAll` | `internal/snapshot/compare_internal_test.go` | unit | — | — |
 | `TestBuildReadsSettingNamesNeverValues` | `internal/snapshot/facts_test.go` | unit | — | G-2 |
 | `TestBuildReadsRuntimeDependencies` | `internal/snapshot/facts_test.go` | unit | — | — |
@@ -367,7 +367,7 @@ runs: scan
 | `TestTheOwnFileTakesWidenedValuesThatNameTrackedPaths` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |
 | `TestAReadingTheParserCouldNotStartIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
-| `TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
+| `TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds` | `internal/snapshot/readings_internal_test.go` | unit | — | G-12 |
 | `TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestPrintsAreKeptPerGrammar` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestWhatAnUnfinishedReadingGaveIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |

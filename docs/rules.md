@@ -159,7 +159,8 @@ an end of an import rule or an acknowledged identifier may hold a space or a let
 backtick, no control or invisible character): it is then used only when it names a tracked path, or, for an
 identifier, an item of the answer, written exactly as git and the answer write it (no other Unicode normalisation and
 no other case). One that names nothing is not used and never printed: the answer names its key and its position, or,
-for the acknowledged table, counts it.
+for the acknowledged table, counts it. A name, a value, a pattern and each folder of an import rule hold at most 200
+bytes, an acknowledged identifier at most 600; a longer one is not applied and never printed.
 
 The file is read as TOML, in any of its spellings (tables, dotted keys, inline tables, multi-line strings). A file that
 is no valid TOML, a key set twice among them, applies nothing: the answer names the file and the line, first under "not

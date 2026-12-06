@@ -152,7 +152,9 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
   identifiers in their strict form (letters, digits and the punctuation of paths, functions, pairs and import rules;
   never a space or a quote); a folder or identifier with other characters only when it equals a tracked path or an item
-  the answer holds, and otherwise only its key and position or a count; never a TOML decoder's message; never the reason
+  the answer holds, and otherwise only its key and position or a count; never a name, a value, a pattern or an
+  identifier of that file over its length bound (for an import rule, either of its two folders): of such a one, at most
+  its key and position, a note that does not repeat it, or a count; never a TOML decoder's message; never the reason
   of an acknowledged entry; and function names. Documentation and configuration files are read for their words alone, to
   see whether they name code a change added, and root licence files for the names of their copyright holders. Code files
   are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
@@ -181,6 +183,13 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   default base is refused, and its sentence names `.plimsoll.toml`. Every refusal is one plain sentence without
   structured content. A malformed request, an unknown method or an unknown tool is a JSON-RPC error with its standard
   code.
+- **ownership**: G-12. the memory plimsoll answers with stays bounded however many questions a client sends at once: at
+  most eight questions are answered at the same time and the others wait, holding only their request; the grammars
+  parse one file at a time, each file within its own memory cap; a question that ends with more file readings kept than
+  a bound drops those last used by a question that began before it; and comparing two versions of a file takes memory
+  that grows with their length, never with its square. It promises nothing about the size of a repository, whose tree
+  and history are held whole, or the number of repositories one server is asked about, each of which keeps its two
+  latest histories.
 
 ## What plimsoll does not read
 
