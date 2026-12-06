@@ -7,12 +7,14 @@
 <p align="center"><strong>Catch what your coding agent's changes do to your code: new dependencies, tangled imports, functions grown too complex.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/julianzh0/plimsoll/releases/latest"><img src="https://img.shields.io/github/v/release/julianzh0/plimsoll" alt="Release"></a>
-  <a href="https://github.com/julianzh0/plimsoll/actions/workflows/ci.yml"><img src="https://github.com/julianzh0/plimsoll/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/julianzh0/plimsoll" alt="Go"></a>
-  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-blue" alt="MCP server"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://glama.ai/mcp/servers/julianzh0/plimsoll"><img src="https://glama.ai/mcp/servers/julianzh0/plimsoll/badges/score.svg" alt="plimsoll MCP server – quality and maintenance score on Glama"></a>
+
+[![Release](https://img.shields.io/github/v/release/julianzh0/plimsoll)](https://github.com/julianzh0/plimsoll/releases/latest)
+[![CI](https://github.com/julianzh0/plimsoll/actions/workflows/ci.yml/badge.svg)](https://github.com/julianzh0/plimsoll/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/julianzh0/plimsoll)](go.mod)
+[![MCP server](https://img.shields.io/badge/MCP-server-blue)](https://modelcontextprotocol.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![julianzh0/plimsoll MCP server](https://glama.ai/mcp/servers/julianzh0/plimsoll/badges/score.svg)](https://glama.ai/mcp/servers/julianzh0/plimsoll)
+
 </p>
 
 <p align="center"><img src=".github/how-it-works.svg" alt="Your agent changes code, asks plimsoll, and gets a few measured findings back, each with a way to check it" width="900"></p>
