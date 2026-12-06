@@ -68,8 +68,10 @@ linters:
         - pattern: ^log\.(Print|Fatal|Panic)(f|ln)?$
         - pattern: ^os\.(Stdout|Stderr)$
           msg: process-streams, write to the writer the caller passes
-        - pattern: ^os\.(Getenv|LookupEnv|Environ|ExpandEnv)$
+        - pattern: ^os\.(Getenv|LookupEnv|ExpandEnv)$
           msg: environment, read it in cmd and pass the value on
+        - pattern: ^os\.Environ$
+          msg: environ, read it in cmd and pass it on
         - pattern: ^signal\.(Notify|NotifyContext|Ignore|Reset|Stop)$
           msg: outside-cmd, handle signals in cmd
         - pattern: ^net\.Listen(TCP|Unix|Packet)?$
@@ -101,12 +103,16 @@ linters:
     rules:
       - linters:
           - forbidigo
-        path: ^cmd/
-        text: '"(outside-cmd|environment),'
+        path: ^cmd/plimsoll/main\.go$
+        text: '"(outside-cmd|environ),' # the composition root handles signals and passes the environment on
+      - linters:
+          - forbidigo
+        path: ^cmd/plimsoll/(main_e2e|exchange)_test\.go$
+        text: '"(environment|environ),' # the test runs the program with the build and environment it is given
       - linters:
           - forbidigo
         path: ^internal/gitrepo/.*_integration_test\.go$
-        text: '"environment,' # the real git runs with the user's environment, as the program does
+        text: '"environ,' # the real git runs with the user's environment, as the program does
       - linters:
           - forbidigo
         path: ^cmd/plimsoll/main\.go$
@@ -138,6 +144,7 @@ linters:
       - linters:
           - gochecknoglobals
         path: ^internal/parse/memory_windows\.go$
+        text: ^(kernel32|virtualAlloc|virtualFree) is a global variable$ # Windows' allocator, loaded once
       - linters:
           - gosec
         path: _test\.go$

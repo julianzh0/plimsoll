@@ -158,6 +158,7 @@ type Section struct {
 	Detector   string      `json:"detector"`
 	Statistics []Statistic `json:"statistics"`
 	Notes      []string    `json:"notes"`
+	Omitted    int         `json:"omitted,omitempty"` // rows and notes left out to keep the answer within its size
 }
 
 // Statistic is one number of the report, with its value at the base.

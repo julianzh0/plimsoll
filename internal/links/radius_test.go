@@ -350,7 +350,7 @@ func TestAModuleDeclarationAloneMakesNoImporterOrUser(t *testing.T) {
 // A Swift target's files are each changed file's peers; the links of every file that imports the target reach all of
 // them. Indexing those links once per imported folder keeps a large target fast: indexing per file and link took
 // about 45 s for these 1,000 files and 100 importers.
-func TestALargeSwiftTargetWithManyImportersIsQuick(t *testing.T) {
+func TestALargeSwiftTargetCountsTheImportersThatCallAChangedFunction(t *testing.T) {
 	const files, importers = 1000, 100
 	base := map[string]string{"Package.swift": "let package = Package(name: \"app\", targets: [\n" +
 		"    .target(name: \"Core\", path: \"Sources/Core\"),\n    .target(name: \"App\", path: \"Sources/App\"),\n])\n"}

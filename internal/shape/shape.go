@@ -355,7 +355,7 @@ func dependencyMark(manifest, previous snapshot.Manifest, existed bool) []answer
 	}
 	hint := fmt.Sprintf("compare the runtime dependencies in `%s` at the base and now.", manifest.Path) + gone(previous.Dependencies, manifest.Dependencies)
 	if unlocked := slices.DeleteFunc(slices.Clone(added), func(name string) bool { return !slices.Contains(manifest.Unlocked, name) }); len(unlocked) > 0 {
-		hint += fmt.Sprintf(" Not in the lockfile %s: %s.", strings.Join(answer.Quoted(manifest.Lockfiles), " or "), strings.Join(answer.Quoted(unlocked), ", "))
+		hint += fmt.Sprintf(" Not in the lockfile %s: %s.", strings.Join(answer.Quoted(manifest.Lockfiles), " or "), answer.Named(unlocked))
 	}
 	return []answer.Mark{additionMark(ruleDependencies, manifest.Path, added, len(manifest.Dependencies), len(previous.Dependencies), existed,
 		"runtime dependencies", hint)}
@@ -380,7 +380,7 @@ func gone(before, now []string) string {
 	if len(removed) == 0 {
 		return ""
 	}
-	return " Gone since the base: " + answer.Named(removed, 0) + "."
+	return " Gone since the base: " + answer.Named(removed) + "."
 }
 
 func additionMark(rule, path string, added []string, now, before int, existed bool, unit, hint string) answer.Mark {

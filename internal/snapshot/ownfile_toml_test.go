@@ -72,7 +72,7 @@ func TestBuildReadsADeeplyNestedOwnFile(t *testing.T) {
 // One content reads the same in every TOML spelling: tables, dotted keys, inline tables, quoted keys, multi-line
 // strings and numbers with underscores.
 func TestTheOwnFileReadsTheSameInEveryTOMLSpelling(t *testing.T) {
-	random := rand.New(rand.NewPCG(1, 2))
+	random := rand.New(rand.NewPCG(1, 2)) // a fixed seed: a failing case repeats
 	readings := snapshottest.Readings(t)
 	for range 50 {
 		folders := make([]string, 1+random.IntN(3))

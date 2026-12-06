@@ -164,6 +164,18 @@ func TestEveryAnswerMatchesTheOutputSchema(t *testing.T) {
 			}
 			answers = append(answers, explained)
 		}
+		for _, a := range []answer.Answer{status, report} { // as fit leaves an answer too long for a client
+			rows, limit := answer.Section{Detector: "rows", Notes: []string{}}, 1000.0
+			for i := range 3000 {
+				path := fmt.Sprintf("src/s%04d.ts", i)
+				a.Standing = append(slices.Clone(a.Standing), answer.Mark{ID: answer.ID("shape", "file-size", path), Change: answer.Standing,
+					Confidence: answer.Exact, Measured: answer.Measured{Value: 1600, Limit: &limit, Unit: "lines"},
+					Subject: answer.Subject{Kind: "file", Paths: []string{path, path + "x", path + "y", path + "z"}}})
+				rows.Statistics = append(rows.Statistics, answer.Statistic{Name: "row", Subject: path})
+			}
+			a.Sections = append(slices.Clone(a.Sections), rows)
+			answers = append(answers, answer.Fit(a, q.Wording()))
+		}
 		if name == "every detector" && (!kinds["files"] || !kinds["setting"] || !kinds["file"] || !kinds["folders"]) {
 			t.Errorf("every detector: mark kinds %v, want file, files and setting", kinds)
 		}

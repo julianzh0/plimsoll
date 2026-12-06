@@ -130,6 +130,8 @@ func leftOutNote(list []snapshot.LeftOutFunction) string {
 			parts = append(parts, fmt.Sprintf("%d split out of code that existed", n))
 		case reason == snapshot.Moved:
 			parts = append(parts, fmt.Sprintf("%d moved within the change", n))
+		case reason == snapshot.Copied && n > len(copies):
+			parts = append(parts, fmt.Sprintf("%d found at the base (%s and %d more)", n, strings.Join(copies, ", "), n-len(copies)))
 		case reason == snapshot.Copied:
 			parts = append(parts, fmt.Sprintf("%d found at the base (%s)", n, strings.Join(copies, ", ")))
 		}
@@ -170,10 +172,10 @@ func functionsNotAnalysed(fs snapshot.Functions) []string {
 	}
 	if len(fs.Minified) > 0 {
 		found = append(found, fmt.Sprintf("%s more than %d bytes a line on average, so its functions were not measured: %s",
-			answer.Agree(len(fs.Minified), "changed file has", "changed files have"), fs.MinifiedLineBytes, answer.QuotedList(fs.Minified)))
+			answer.Agree(len(fs.Minified), "changed file has", "changed files have"), fs.MinifiedLineBytes, answer.Named(fs.Minified)))
 	}
 	if len(fs.Unread) > 0 {
-		found = append(found, fmt.Sprintf("the parser could not read the functions of %s: %s", answer.Plural(len(fs.Unread), "changed file"), answer.QuotedList(fs.Unread)))
+		found = append(found, fmt.Sprintf("the parser could not read the functions of %s: %s", answer.Plural(len(fs.Unread), "changed file"), answer.Named(fs.Unread)))
 	}
 	if fs.Uncompared > 0 {
 		pronoun := "they are"

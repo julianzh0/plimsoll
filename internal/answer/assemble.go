@@ -201,12 +201,12 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 	}
 	if len(s.Missing) > 0 {
 		add(fmt.Sprintf("content not in this partial clone, so its lines, history, links and blast radius are not counted: %s (%s)",
-			Plural(len(s.Missing), "file"), QuotedList(s.Missing)))
+			Plural(len(s.Missing), "file"), Named(s.Missing)))
 	}
 	if len(s.Unparsed) > 0 {
 		add(fmt.Sprintf("the parser could not read %s, so their imports, test code and settings reads are not counted "+
 			"(a file may need at most %d MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
-			QuotedList(s.Unparsed)))
+			Named(s.Unparsed)))
 	}
 	if len(s.SyntaxErrors) > 0 {
 		verb := "hold"
@@ -214,7 +214,7 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 			verb = "holds"
 		}
 		add(fmt.Sprintf("%s %s a syntax error, so an import after the error may be missed: %s",
-			Plural(len(s.SyntaxErrors), "changed file"), verb, QuotedList(s.SyntaxErrors)))
+			Plural(len(s.SyntaxErrors), "changed file"), verb, Named(s.SyntaxErrors)))
 	}
 	return entries
 }
@@ -238,11 +238,10 @@ func Quoted(names []string) []string {
 // QuotedList is names each in backticks, joined by commas: "`a`, `b`".
 func QuotedList(names []string) string { return strings.Join(Quoted(names), ", ") }
 
-// Named lists the first snapshot.NamesShown names in backticks and counts the rest, with the left names the list no
-// longer holds: "`a`, `b`, `c` and 2 more".
-func Named(names []string, left int) string {
+// Named lists the first snapshot.NamesShown names in backticks and counts the rest: "`a`, `b`, `c` and 2 more".
+func Named(names []string) string {
 	text := QuotedList(names[:min(len(names), snapshot.NamesShown)])
-	if more := len(names) - min(len(names), snapshot.NamesShown) + left; more > 0 {
+	if more := len(names) - min(len(names), snapshot.NamesShown); more > 0 {
 		text += fmt.Sprintf(" and %d more", more)
 	}
 	return text

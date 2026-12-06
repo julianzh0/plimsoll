@@ -170,7 +170,7 @@ func (Detector) Standing(items []answer.Mark) string {
 		fragments[len(fragments)-1] += fmt.Sprintf(" grew, `%s` the most (+%s)", grownPath, answer.Count(grownMost))
 	}
 	if manifests > 0 {
-		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies, 0)))
+		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies)))
 	}
 	if settings > 0 {
 		fragments = append(fragments, answer.Plural(settings, "setting")+" added")

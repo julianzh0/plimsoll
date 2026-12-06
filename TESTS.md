@@ -110,7 +110,7 @@ runs: scan
 | `TestNoteWordFindsWorkingNoteNames` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestPathPatternsMatchWholePathsFromTheRoot` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestPathPatternsMatchTheirOwnPaths` | `internal/conventions/rules_test.go` | unit | — | — |
-| `TestPathPatternMatchingStaysBoundedOnDeepMisses` | `internal/conventions/rules_test.go` | unit | — | — |
+| `TestPathPatternMatchingStaysBoundedOnDeepMisses` | `internal/conventions/rules_test.go` | unit | — | G-13 |
 | `FuzzPathPattern` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestOnlyALanguageWhoseQueryCapturesTestHoldsTestCode` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestExcludingNamesAFolderWithoutContentOnce` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
@@ -183,7 +183,7 @@ runs: scan
 | `TestTheStateOfAChangedFileFollowsWhatItsDeclarationsDid` | `internal/links/radius_test.go` | unit | — | — |
 | `TestTheBlastRadiusAddsNoNameItReadFromCode` | `internal/links/radius_test.go` | unit | — | G-2 |
 | `TestAModuleDeclarationAloneMakesNoImporterOrUser` | `internal/links/radius_test.go` | unit | — | — |
-| `TestALargeSwiftTargetWithManyImportersIsQuick` | `internal/links/radius_test.go` | unit | — | — |
+| `TestALargeSwiftTargetCountsTheImportersThatCallAChangedFunction` | `internal/links/radius_test.go` | unit | — | G-13 |
 | `TestAChangeWithoutCodeHasARadiusOfZero` | `internal/links/radius_test.go` | unit | — | — |
 | `TestAnIncompleteZeroSaysSoAndTheRustRuleOnlyWithRust` | `internal/links/radius_test.go` | unit | — | — |
 | `TestNamesOfAnyLetterReachTheirUsers` | `internal/links/radius_test.go` | unit | — | — |

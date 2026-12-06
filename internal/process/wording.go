@@ -38,15 +38,16 @@ func (Detector) Wording(m answer.Mark) string {
 		if m.Subject.Unnamed > 0 {
 			unnamed = fmt.Sprintf(" and %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1])
 		}
-		switch added := m.Subject.Names; {
-		case len(added) > snapshot.NamesShown:
-			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(added[:snapshot.NamesShown]), len(added)-snapshot.NamesShown+m.Subject.Unnamed))
+		added, named := m.Subject.Names, len(m.Subject.Names)+m.Subject.Left // Left: the names the answer left out
+		switch shown := added[:min(len(added), snapshot.NamesShown)]; {
+		case named > len(shown):
+			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(shown), named-len(shown)+m.Subject.Unnamed))
 		case len(added) > 0:
 			parts = append(parts, "added "+answer.QuotedList(added)+unnamed)
 		case m.Subject.Unnamed > 0:
 			parts = append(parts, fmt.Sprintf("added %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1]))
 		}
-		if removed := before + len(m.Subject.Names) + m.Subject.Unnamed - now; removed > 0 {
+		if removed := before + named + m.Subject.Unnamed - now; removed > 0 {
 			parts = append(parts, fmt.Sprintf("removed %d", removed))
 		}
 		what := ""

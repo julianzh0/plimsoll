@@ -20,7 +20,7 @@ make hooks
 
 | Command | What it does |
 |---|---|
-| `make qa` | Runs the tool-version, formatting, vet, lint, tidy, `go fix`, agent-file and test-map checks, `make cover` and the vulnerability check, stopping at the first failure |
+| `make qa` | Runs the tool-version, formatting, vet and lint checks (also for Windows), the tidy, `go fix`, agent-file, test-map and limits checks, `make cover` and the vulnerability check, stopping at the first failure |
 | `make fix` | Formats the code, applies lint and `go fix` rewrites, tidies `go.mod` |
 | `make unit` | Unit tests |
 | `make integration` | Tests against real git in temporary repositories |
@@ -34,7 +34,7 @@ make hooks
 | `make grammars` | Builds the grammar modules from the sources `internal/parse/grammars/pins.txt` names, with zig 0.17.1, and records their hashes |
 | `make grammars-check` | Rebuilds the grammar modules and fails when one differs from its pin or from the committed file |
 
-Tests run with `-race` and `-shuffle=on`, and record coverage in `bin/cover/`. CI shows the coverage table in each run's summary. `make qa` also checks formatting, `go vet`, `go mod tidy`, `go fix`, agent files, the test map and known vulnerabilities, so it needs network access. It fails when a tracked (or, when the project is not its own Git top level, present) `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/` or `.vscode/tasks.json` file is not listed in `AGENT_FILES_ALLOWED` in the `Makefile`. The shipped `CLAUDE.md` is listed.
+Tests run with `-race` and `-shuffle=on`, and record coverage in `bin/cover/`. CI shows the coverage table in each run's summary. `make qa` also checks formatting, `go vet` and lint for Linux and Windows, `go mod tidy`, `go fix`, agent files, the test map, the counts of limits and workarounds (`workarounds`) and known vulnerabilities, so it needs network access. It fails when a tracked (or, when the project is not its own Git top level, present) `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/` or `.vscode/tasks.json` file is not listed in `AGENT_FILES_ALLOWED` in the `Makefile`. The shipped `CLAUDE.md` is listed.
 
 ### Structure
 

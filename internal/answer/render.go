@@ -161,6 +161,9 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		for _, note := range section.Notes {
 			text.WriteString("  " + note + "\n")
 		}
+		if section.Omitted > 0 {
+			text.WriteString("  " + leftOutPhrase(section.Omitted) + "\n")
+		}
 		text.WriteString("\n")
 	}
 	if len(a.Standing) == 0 {

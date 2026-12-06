@@ -337,7 +337,7 @@ func TestBuildReadsTheTestsTableOfTheOwnFile(t *testing.T) {
 // Property: a tests table written in any of TOML's ways (quoted or bare names, either quote, lists over lines, comments)
 // reads back as the kinds it was written from, in order.
 func TestTheTestsTableReadsBackWhatWasWritten(t *testing.T) {
-	random := rand.New(rand.NewPCG(70, 7))
+	random := rand.New(rand.NewPCG(70, 7)) // a fixed seed: a failing case repeats
 	word := func(alphabet string) string {
 		b := make([]byte, 1+random.IntN(8))
 		for i := range b {

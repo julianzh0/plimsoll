@@ -46,15 +46,29 @@ func Items(groups []Group) int {
 
 // Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: the radius
 // paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
-// counts, what was resolved, the evidence, what was not analysed, the paths and names of each mark left (a cycle of
-// hundreds of files is one mark), and the marks last. A list of marks loses items of the rule with most items left,
-// keeping each rule's first, so every rule stays in view; other lists keep their first item and lose their last; a
-// mark keeps the paths and names a sentence names (a pair's two files, the first of a cycle).
+// counts, what was resolved, the evidence, what was not analysed, each detector's notes and rows, the paths and names
+// of each mark left (a cycle of hundreds of files is one mark), and the numbered marks last. A list of marks loses
+// items of the rule with most items left, keeping each rule's first, so every rule stays in view; the numbered marks,
+// ordered by weight, and other lists keep their first item and lose their last; a mark keeps the paths and names a
+// sentence names (a pair's two files, the first of a cycle). What it keeps is bounded by the rules, not by the
+// repository: an answer that needs more than answerBytes for it is sent whole.
 // Status counts its report-only, touched and standing items in lines written first, in the detectors' words w.
 func Fit(a Answer, w Wording) Answer {
 	if a.Question == Status {
 		c := counted(a, w)
 		a.Counted = &c
+	}
+	// Fit shortens copies: the lists, the marks it shortens and the radius and evidence stay whole for the caller.
+	a.Marks, a.Acknowledged, a.Standing = slices.Clone(a.Marks), slices.Clone(a.Acknowledged), slices.Clone(a.Standing)
+	a.Touched, a.ReportOnly, a.Resolved = slices.Clone(a.Touched), slices.Clone(a.ReportOnly), slices.Clone(a.Resolved)
+	a.Sections = slices.Clone(a.Sections)
+	if a.Radius != nil {
+		r := *a.Radius
+		a.Radius = &r
+	}
+	if a.Evidence != nil {
+		e := *a.Evidence
+		a.Evidence = &e
 	}
 	lists := []struct {
 		items *[]Mark
@@ -74,6 +88,11 @@ func Fit(a Answer, w Wording) Answer {
 			over = cut(&a.Evidence.Lines, &a.Evidence.Omitted, over, 1)
 		}
 		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over, 1)
+		for i := range a.Sections {
+			s := &a.Sections[i]
+			over = cut(&s.Notes, &s.Omitted, over, 0)
+			over = cut(&s.Statistics, &s.Omitted, over, 1)
+		}
 		for _, marks := range [][]Mark{a.Acknowledged, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Marks} {
 			for i := len(marks) - 1; i >= 0; i-- {
 				s := &marks[i].Subject
@@ -100,24 +119,37 @@ func ruleKey(m Mark) string {
 }
 
 // cutByRule drops marks until about over bytes are gone, each the last of the rule with the most marks kept (of
-// equal ones, the rule listed last), keeping one of each rule, and says how many bytes are still over.
+// equal ones, the rule whose last kept mark comes later), keeping one of each rule, and says how many bytes are still
+// over.
 func cutByRule(items *[]Mark, over int) int {
+	byRule := map[string][]int{} // the places of each rule's kept marks
+	for i, m := range *items {
+		byRule[ruleKey(m)] = append(byRule[ruleKey(m)], i)
+	}
+	dropped := map[int]bool{}
 	for over > 0 {
-		kept := map[string]int{}
-		for _, m := range *items {
-			kept[ruleKey(m)]++
-		}
-		most, drop := 1, -1
-		for i, m := range *items {
-			if n := kept[ruleKey(m)]; n > 1 && n >= most {
-				most, drop = n, i
+		rule, at := "", []int(nil)
+		for key, places := range byRule {
+			if len(places) > 1 && (len(places) > len(at) || len(places) == len(at) && places[len(places)-1] > at[len(at)-1]) {
+				rule, at = key, places
 			}
 		}
-		if drop < 0 {
-			return over
+		if at == nil {
+			break
 		}
-		over -= size((*items)[drop]) + len(",")
-		*items = slices.Concat((*items)[:drop], (*items)[drop+1:]) // a new list: the caller's stays whole
+		last := at[len(at)-1]
+		over -= size((*items)[last]) + len(",")
+		dropped[last] = true
+		byRule[rule] = at[:len(at)-1]
+	}
+	if len(dropped) > 0 {
+		kept := make([]Mark, 0, len(*items)-len(dropped))
+		for i, m := range *items {
+			if !dropped[i] {
+				kept = append(kept, m)
+			}
+		}
+		*items = kept
 	}
 	return over
 }

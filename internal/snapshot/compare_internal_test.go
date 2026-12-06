@@ -38,7 +38,7 @@ func TestCompareLinesFindsWhatWasAddedAndRemoved(t *testing.T) {
 		{"a\nb\n", "a\r\nb\r\n", nil, nil}, // a checkout with other line endings changes no line
 		{"a\nb\n", "a\r\nx\r\n", []LineRange{{2, 2}}, []LineRange{{2, 2}}},
 	}
-	rng := rand.New(rand.NewPCG(7, 11))
+	rng := rand.New(rand.NewPCG(7, 11)) // a fixed seed: a failing case repeats
 	random := func() string {
 		var b strings.Builder
 		for range rng.IntN(40) {

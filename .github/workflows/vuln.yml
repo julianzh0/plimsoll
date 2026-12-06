@@ -13,8 +13,9 @@ permissions:
 jobs:
   govulncheck:
     runs-on: ubuntu-24.04
-    # measured: 2026-11-30, 45 s at most (the scheduled runs of 2026-11-16, -23 and -30 took 41 to 45 s).
-    timeout-minutes: 10
+    # measured: 2026-11-30, 45 s at most (the scheduled runs of 2026-11-16, -23 and -30 took 41 to 45 s); the bound is
+    # about twice that, rounded up to a minute, for a cold cache or a slower runner.
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: govulncheck on the newest patch release

@@ -328,7 +328,7 @@ func TestPathPatternsMatchWholePathsFromTheRoot(t *testing.T) {
 // Property: a path always matches itself, and under any folder of it a pattern of "**/" and its rest; replacing a
 // segment by "*" keeps the match, and a different last segment loses it.
 func TestPathPatternsMatchTheirOwnPaths(t *testing.T) {
-	random := rand.New(rand.NewPCG(7, 70))
+	random := rand.New(rand.NewPCG(7, 70)) // a fixed seed: a failing case repeats
 	alphabet := "abcXY09._+-"
 	segment := func() string {
 		b := make([]byte, 1+random.IntN(6))

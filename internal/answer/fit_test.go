@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
 // A repository with thousands of standing items, as one with a planning record per story has, and a change that
@@ -39,8 +41,36 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		f.Radius.Paths = append(f.Radius.Paths, fmt.Sprintf("src/user/u%04d.ts", i))
 	}
 	f.Statistics = []Statistic{{Name: RadiusRow, Note: "3,000 files"}}
+	s := sample()
+	s.Missing, s.Unverified, s.Untracked = nil, nil, 0 // what the partial clone misses is the entry kept
+	s.ReportOnly, s.OwnFile = []string{"shape.test-ratio"}, ".plimsoll.toml"
+	s.Acknowledged = snapshot.Acknowledged{Table: "acknowledged"}
+	for i := range 3000 { // a partial clone without thousands of files, rows of thousands of new files, and thousands
+		// of marks status only counts and of items the repository acknowledges
+		s.Missing = append(s.Missing, fmt.Sprintf("data/blob%04d.bin", i))
+		f.Statistics = append(f.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("src/n%04d.ts", i)})
+		only := fileMark(fmt.Sprintf("src/only%04d.ts", i), New)
+		only.ID = ID("shape", "test-ratio", only.Subject.Paths[0])
+		acknowledged := fileMark(fmt.Sprintf("docs/ack/a%04d.md", i), Standing)
+		f.Marks = append(f.Marks, only, acknowledged)
+		s.Acknowledged.IDs = append(s.Acknowledged.IDs, acknowledged.ID)
+	}
 	for _, q := range []Question{Status, Report} {
-		a := Fit(Assemble(q, "0.1.0", sample(), []Result{{"shape", f}}), wording())
+		asked := Assemble(q, "0.1.0", s, []Result{{"shape", f}})
+		a := Fit(asked, wording())
+		rows := func(a Answer) (kept, omitted int) {
+			for _, section := range a.Sections {
+				kept, omitted = kept+len(section.Statistics), omitted+section.Omitted
+			}
+			return kept, omitted
+		}
+		given, _ := rows(asked)
+		if len(asked.Radius.Paths) != 3000 || len(asked.Marks[0].Subject.Paths) != 3001 {
+			t.Errorf("Fit(%s) shortened the answer it was given: %d radius paths, %d cycle paths", q, len(asked.Radius.Paths), len(asked.Marks[0].Subject.Paths))
+		}
+		if kept, omitted := rows(a); kept+omitted != given || len(a.Sections) > 0 && a.Sections[0].Statistics[0].Name != RadiusRow {
+			t.Errorf("Fit(%s) rows = %d + %d omitted; want %d counted, the radius row kept", q, kept, omitted, given)
+		}
 		encoded, err := json.Marshal(a)
 		if err != nil {
 			t.Fatal(err)
@@ -53,8 +83,12 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		}
 		left := Items(a.Left.Standing) // report lists the items of each rule, then counts those left out by folder
 		want := fmt.Sprintf("id: %s\n- %s more `shape.file-size` items, in `docs/plans/` %d\n- ", a.Standing[len(a.Standing)-2].ID, Count(float64(left)), left)
-		if q == Status {
-			want = "Standing (already at the base, not grown): 3002 standing." // status counts every item
+		if q == Status { // status counts every item
+			want = "; 3000 more in `report` only\n"
+			if text := Render(a, wording()); !strings.Contains(text, "Standing (already at the base, not grown): 3002 standing.") ||
+				!strings.Contains(text, "3,000 standing items acknowledged in `.plimsoll.toml`") {
+				t.Errorf("Render(status) =\n%s\nwant 3002 standing and 3,000 acknowledged", text)
+			}
 		}
 		if len(a.Radius.Paths)+a.Radius.Omitted != 3000 || a.Radius.Omitted == 0 {
 			t.Errorf("Fit(%s) radius = %d paths + %d omitted, want 3000 with some omitted", q, len(a.Radius.Paths), a.Radius.Omitted)

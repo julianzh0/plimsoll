@@ -47,8 +47,10 @@ type FunctionRules struct {
 }
 
 // NamesShown is how many items one sentence or row of an answer names before it counts the rest ("a, b, c and 2
-// more"), and how many functions it lists per measure. The answer's size bound drops whole items, never part of a
-// sentence, so a sentence bounds its own length; the mark's subject holds every name, and explain lists them.
+// more"), and how many functions it lists per measure. A limit, kept for G-14: the answer's size bound drops whole
+// items, never part of a sentence, so a sentence bounds its own length; without it a line naming every file a partial
+// clone misses grows with the repository past the bound (TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows).
+// The mark's subject holds every name, and explain lists them.
 const NamesShown = 3
 
 func defaultFunctionRules() FunctionRules {
