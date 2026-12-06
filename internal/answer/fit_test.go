@@ -20,6 +20,9 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		cycle.Subject.Paths = append(cycle.Subject.Paths, fmt.Sprintf("src/cycle/a%04d.ts", i))
 	}
 	f.Marks = append([]Mark{cycle}, f.Marks...)
+	pair := fileMark("docs/plans/a.md", Standing) // a sentence names both files of a pair
+	pair.Subject.Paths = append(pair.Subject.Paths, "docs/plans/b.md")
+	f.Marks = append(f.Marks, pair)
 	for i := range 3000 {
 		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("docs/plans/2026/story-%04d/record.md", i), Standing))
 	}
@@ -33,9 +36,9 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(encoded) > answerBytes || len(a.Marks)+a.More+a.Left.Marks != 13 ||
-			len(a.Marks[0].Subject.Paths)+a.Marks[0].Subject.Left != 3001 || len(a.Standing)+a.Left.Standing != 3000 ||
+			len(a.Marks[0].Subject.Paths)+a.Marks[0].Subject.Left != 3001 || len(a.Standing)+a.Left.Standing != 3001 || len(a.Standing[0].Subject.Paths) != 2 ||
 			len(a.Resolved)+a.Left.Resolved != 3000 {
-			t.Errorf("Fit(%s) = %d bytes, %d+%d marks, %d+%d standing; want at most %d bytes, 13 marks and 3000 standing counted",
+			t.Errorf("Fit(%s) = %d bytes, %d+%d marks, %d+%d standing; want at most %d bytes, 13 marks and 3001 standing counted, the pair first with both files",
 				q, len(encoded), len(a.Marks), a.More, len(a.Standing), a.Left.Standing, answerBytes)
 		}
 		if text := Render(a, wording()); !strings.Contains(text, fmt.Sprintf("%d more left out", a.Left.Standing)) {

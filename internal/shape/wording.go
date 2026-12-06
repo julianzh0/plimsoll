@@ -105,7 +105,7 @@ func growth(before, now float64) string {
 }
 
 func additionSentence(m answer.Mark, singular, plural string) string {
-	added := len(m.Subject.Names) + m.Subject.Left // its one path is never left out
+	added := len(m.Subject.Names) + m.Subject.Left // its one path is never left out, its first names stay
 	what := fmt.Sprintf("%d %s that were not there", added, plural)
 	if added == 1 {
 		what = fmt.Sprintf("1 %s that was not there", singular)

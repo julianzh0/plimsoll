@@ -124,7 +124,7 @@ type Subject struct {
 	Names []string `json:"names,omitempty"` // settings or dependencies the mark names, sorted; for a rule, the imports it names, in order
 	// Unnamed counts further names the mark counts but does not print: values of the own file that are no plain names.
 	Unnamed int `json:"unnamed,omitempty"`
-	// Left counts the paths and names left out to keep the answer within its size; the first of each stays.
+	// Left counts the paths and names left out to keep the answer within its size; the first three of each stay.
 	Left int `json:"left,omitempty"`
 }
 

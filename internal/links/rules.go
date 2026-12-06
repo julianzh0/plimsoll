@@ -280,6 +280,9 @@ func ruleWording(m answer.Mark) string {
 		for _, p := range m.Subject.Paths {
 			allowed = append(allowed, answer.Folder(p))
 		}
+		if m.Subject.Left > 0 { // left out to keep the answer within its size
+			allowed = append(allowed, fmt.Sprintf("%d more", m.Subject.Left))
+		}
 		what = "of code outside " + joined(allowed, "and")
 	}
 	count, atBase := int(m.Measured.Value), int(*m.Measured.Before)

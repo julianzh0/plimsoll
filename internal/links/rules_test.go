@@ -352,6 +352,11 @@ func TestImportRuleWordingStandingEvidenceAndReport(t *testing.T) {
 			"`[imports]` `never` of `.plimsoll.toml` allows none."},
 		{mark(ruleNever, answer.Standing, 3, 3), "Code under `src/domain/` has 3 imports of code under `src/adapters/`, 3 at the base; `[imports]` `never` of `.plimsoll.toml` allows none."},
 		{mark(ruleOnly, answer.Resolved, 0, 3), "Code under `src/domain/` has no import of code outside `src/domain/` and `src/adapters/` now; it had 3 at the base."},
+		{func() answer.Mark { // allowed folders left out to keep the answer within its size
+			m := mark(ruleOnly, answer.Resolved, 0, 3)
+			m.Subject.Left = 2
+			return m
+		}(), "Code under `src/domain/` has no import of code outside `src/domain/`, `src/adapters/` and 2 more now; it had 3 at the base."},
 	} {
 		if got := (Detector{}).Wording(tc.m); got != tc.want {
 			t.Errorf("Wording(%s) = %q\nwant %q", tc.m.Change, got, tc.want)

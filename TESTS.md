@@ -210,7 +210,7 @@ runs: scan
 | `TestImportRuleMarksInEachLanguage` | `internal/links/rules_test.go` | unit | — | — |
 | `TestImportRulesCompareWithTheBase` | `internal/links/rules_test.go` | unit | — | — |
 | `TestImportRulesSayWhatTheyCannotCheck` | `internal/links/rules_test.go` | unit | — | G-2 |
-| `TestImportRuleWordingStandingEvidenceAndReport` | `internal/links/rules_test.go` | unit | — | — |
+| `TestImportRuleWordingStandingEvidenceAndReport` | `internal/links/rules_test.go` | unit | — | G-14 |
 | `TestImportRulesAreCheckedEachOnItsOwn` | `internal/links/rules_test.go` | unit | — | — |
 | `TestLinksWordingStandingAndEvidence` | `internal/links/wording_test.go` | unit | — | — |
 | `TestServeEndsWhenItsContextEnds` | `internal/mcpserver/server_test.go` | unit | — | — |
