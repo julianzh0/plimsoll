@@ -156,9 +156,9 @@ func holdsCode(tree snapshot.Tree, folder string, productOnly bool) bool {
 func named(what []string) string {
 	slices.Sort(what)
 	what = slices.Compact(what)
-	shown := answer.QuotedList(what[:min(len(what), 3)])
+	shown := answer.QuotedList(what[:min(len(what), snapshot.NamesShown)])
 	if len(what) > 3 {
-		shown += fmt.Sprintf(" and %d more", len(what)-3)
+		shown += fmt.Sprintf(" and %d more", len(what)-snapshot.NamesShown)
 	}
 	return shown
 }
@@ -224,7 +224,7 @@ func breaks(r snapshot.ImportRule, allowed []string, link snapshot.Link) bool {
 func ruleMark(s snapshot.Snapshot, r snapshot.ImportRule, nowImports []snapshot.Link, atBase int) (answer.Mark, bool) {
 	var clauses []string
 	for _, link := range nowImports {
-		if link.Added && len(clauses) < closingShown {
+		if link.Added && len(clauses) < snapshot.NamesShown {
 			clauses = append(clauses, clause(link))
 		}
 	}
@@ -301,7 +301,7 @@ func ruleWording(m answer.Mark) string {
 		if len(m.Subject.Names) == count {
 			lead = ": "
 		}
-		sentence += lead + strings.Join(m.Subject.Names, " and ") + addedSuffix
+		sentence += lead + joined(m.Subject.Names, "and") + addedSuffix
 	case answer.Touched:
 		sentence += "; this change added none of them"
 	case answer.Resolved, answer.Standing:

@@ -26,9 +26,6 @@ const (
 // churnWindow is how many of the newest non-merge commits the churn statistic covers, so months stay comparable.
 const churnWindow = 150
 
-// largestShown is how many of the largest files the report names.
-const largestShown = 3
-
 // additionSource is the rule of a mark that fires on any addition.
 const additionSource = "any addition"
 
@@ -273,7 +270,7 @@ func largest(s snapshot.Snapshot, files []snapshot.File, statName string) []answ
 		return cmp.Or(cmp.Compare(b.Lines, a.Lines), strings.Compare(a.Path, b.Path))
 	})
 	var rows []answer.Statistic
-	for _, file := range sorted[:min(len(sorted), largestShown)] {
+	for _, file := range sorted[:min(len(sorted), snapshot.NamesShown)] {
 		previous, existed := baseFile(s, file.Path)
 		rows = append(rows, stat(statName, file.Path, float64(file.Lines), float64(previous.Lines), existed, "lines"))
 	}
@@ -383,15 +380,12 @@ func gone(before, now []string) string {
 	if len(removed) == 0 {
 		return ""
 	}
-	shown := answer.QuotedList(removed[:min(len(removed), goneShown)])
-	if len(removed) > goneShown {
-		shown += fmt.Sprintf(" and %d more", len(removed)-goneShown)
+	shown := answer.QuotedList(removed[:min(len(removed), snapshot.NamesShown)])
+	if len(removed) > snapshot.NamesShown {
+		shown += fmt.Sprintf(" and %d more", len(removed)-snapshot.NamesShown)
 	}
 	return " Gone since the base: " + shown + "."
 }
-
-// goneShown is how many removed names an addition names before it counts the rest.
-const goneShown = 5
 
 func additionMark(rule, path string, added []string, now, before int, existed bool, unit, hint string) answer.Mark {
 	m := answer.Mark{

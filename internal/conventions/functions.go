@@ -46,11 +46,16 @@ type FunctionRules struct {
 	HolderStopWords                   []string
 }
 
+// NamesShown is how many items an answer names in one list before it counts the rest ("a, b, c and 2 more"), and how
+// many functions it lists per measure. choice: owner, 2026-12-06, one value for every list an answer shortens; seven
+// of the thirteen lists already named three.
+const NamesShown = 3
+
 func defaultFunctionRules() FunctionRules {
 	return FunctionRules{
 		BlockStatements: 4, BlockTokens: 40, Run: 10,
 		MovedShare: 0.70, CopyShare: 0.70, ExtractedShare: 0.5, LikeBody: 0.6,
-		CopyFiles: 20, LongNames: 4, LongNameLength: 8, NameLength: 3, PerMeasure: 3, MinifiedLineBytes: 110,
+		CopyFiles: 20, LongNames: 4, LongNameLength: 8, NameLength: 3, PerMeasure: NamesShown, MinifiedLineBytes: 110,
 		BenchmarkWords: []string{"bench", "benches", "benchmark", "benchmarks"},
 		SkippedFolders: []string{"scripts", "docs"},
 		VendorFolders:  []string{"third_party", "third-party", "thirdparty", "3rdparty", "vendor", "external", "upstream"},

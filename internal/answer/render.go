@@ -7,6 +7,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
 // Caps of the status text (requirements, N-04).
@@ -15,12 +17,11 @@ const (
 	statusNotAnalysed = 5
 )
 
-// Caps of the report's standing list: items of one rule listed before the rest are counted, and folders named in
-// that count. A rule can stand for hundreds of files (664 planning records on one repository), which would bury the
-// other items.
+// Caps of the report's standing list: items of one rule listed before the rest are counted (folders named in that
+// count: snapshot.NamesShown). A rule can stand for hundreds of files (664 planning records on one repository),
+// which would bury the other items.
 const (
 	reportStanding = 5
-	reportFolders  = 3
 	groupLevels    = 2
 )
 
@@ -373,7 +374,7 @@ func Folders(paths []string) (named []FolderCount, others int) {
 	folders := slices.SortedFunc(maps.Keys(counts), func(a, b string) int { return cmp.Or(cmp.Compare(counts[b], counts[a]), strings.Compare(a, b)) })
 	named = []FolderCount{}
 	for i, folder := range folders {
-		if i < reportFolders {
+		if i < snapshot.NamesShown {
 			named = append(named, FolderCount{Folder: folder, Files: counts[folder]})
 		} else {
 			others += counts[folder]

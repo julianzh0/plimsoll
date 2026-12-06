@@ -132,7 +132,7 @@ func TestAnAddedWorkingNoteNameIsACandidate(t *testing.T) {
 	for _, n := range []string{"a", "b", "c", "d", "e", "f"} {
 		many[n+"_SUMMARY.md"] = "x\n"
 	}
-	want = "added files matched by name (candidates): `a_SUMMARY.md`, `b_SUMMARY.md`, `c_SUMMARY.md`, `d_SUMMARY.md`, `e_SUMMARY.md` and 1 more"
+	want = "added files matched by name (candidates): `a_SUMMARY.md`, `b_SUMMARY.md`, `c_SUMMARY.md` and 3 more"
 	if _, f := detect(t, snapshottest.Files(base, many)); !slices.Contains(f.Notes, want) {
 		t.Errorf("notes with six name marks = %q, want %q", f.Notes, want)
 	}
@@ -264,11 +264,11 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		{"the default base changed", ruleDeclarationChange, "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n",
 			[]string{"This change altered the default base declared in `.plimsoll.toml`: added `develop`, removed 1; 1 declared now, 1 at the base."}},
 		{"not read at the base", ruleDeclarationChange, layout("test_folders = 3\n"), layout("test_folders = [\"checks\"]\n"), nil},
-		{"six ignored files, five named", ruleDeclarationChange, "", "[ignore]\nfiles = [\"a.x\", \"b.x\", \"c.x\", \"d.x\", \"e.x\", \"f.x\"]\n",
-			[]string{"This change altered the ignored files declared in `.plimsoll.toml`: added `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more; 6 declared now, 0 at the base."}},
-		{"seven acknowledged items, five named", ruleDeclarationChange, "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
+		{"six ignored files, three named", ruleDeclarationChange, "", "[ignore]\nfiles = [\"a.x\", \"b.x\", \"c.x\", \"d.x\", \"e.x\", \"f.x\"]\n",
+			[]string{"This change altered the ignored files declared in `.plimsoll.toml`: added `a.x`, `b.x`, `c.x` and 3 more; 6 declared now, 0 at the base."}},
+		{"seven acknowledged items, three named", ruleDeclarationChange, "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
 			"[acknowledged]\n" + acknowledgedLines("a", "b", "c", "d", "e", "f", "g"),
-			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: added `links.cycle:a`, `links.cycle:b`, `links.cycle:c`, `links.cycle:d`, `links.cycle:e` and 2 more, removed 1; 7 declared now, 1 at the base."}},
+			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: added `links.cycle:a`, `links.cycle:b`, `links.cycle:c` and 4 more, removed 1; 7 declared now, 1 at the base."}},
 		{"a table added", ruleDeclarationChange, "", "[acknowledged]\n" + acknowledgedLines("a"),
 			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: added `links.cycle:a`; 1 declared now, 0 at the base."}},
 		{"an import rule loosened", ruleDeclarationChange, "[imports]\nnever = [\"src/domain -> src/adapters\"]\n", "[imports]\nnever = [\"./src/domain/ -> src/web\"]\n",

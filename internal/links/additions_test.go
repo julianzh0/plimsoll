@@ -26,7 +26,7 @@ func TestAddedCodeRowsGroupNamesByFileAndReason(t *testing.T) {
 	}
 	want := []string{
 		"`delta` (function), `Gamma` (type); no use in the repository's code files",
-		"`epsilon` (function); no use in the repository's code files, named only in `docs/guide.md` and 1 more document",
+		"`epsilon` (function); no use in the repository's code files, named only in `docs/guide.md`, `docs/other.md`",
 		"`alpha`, `beta` (functions); used only by tests",
 	}
 	if !slices.Equal(notes, want) {

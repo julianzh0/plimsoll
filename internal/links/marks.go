@@ -127,9 +127,6 @@ func added(links []snapshot.Link) bool {
 	return slices.ContainsFunc(links, func(l snapshot.Link) bool { return l.Added })
 }
 
-// closingShown is how many imports the change added a ring mark names before it counts the rest.
-const closingShown = 2
-
 // withClosingImports starts the hint of each new or grown ring with the imports between its members the change added:
 // those that closed a new ring, or those it grew through.
 func withClosingImports(marks []answer.Mark, now graph) []answer.Mark {
@@ -146,9 +143,9 @@ func withClosingImports(marks []answer.Mark, now graph) []answer.Mark {
 		if len(closing) == 0 {
 			continue
 		}
-		named := strings.Join(closing[:min(len(closing), closingShown)], " and ")
-		if len(closing) > closingShown {
-			named += fmt.Sprintf(" and %d more", len(closing)-closingShown)
+		named := joined(closing, "and")
+		if len(closing) > snapshot.NamesShown {
+			named = strings.Join(closing[:snapshot.NamesShown], ", ") + fmt.Sprintf(" and %d more", len(closing)-snapshot.NamesShown)
 		}
 		verb := "closed by "
 		if m.Change == answer.Grown {

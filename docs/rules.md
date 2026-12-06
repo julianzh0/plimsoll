@@ -186,7 +186,7 @@ architecture test: outside packages and everything that is not an import stay in
 - Rules are checked each on its own, and each has one mark. `only = ["a -> s"]` with `never = ["a -> s/internal"]`
   allows `s` except `s/internal`. A `never` whose target the same folder's `only` rule already leaves out repeats it,
   and one import then gives two marks.
-- An import counts once per importing file and target, type-only imports included. The mark names up to two imports
+- An import counts once per importing file and target, type-only imports included. The mark names up to three imports
   the change added, by file and line.
 - A break already at the base is standing, also when the rule was declared in this change. A break made only by
   moving a file into the folder, or by an import that only became readable, is touched. A file renamed inside the

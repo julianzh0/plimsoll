@@ -129,7 +129,7 @@ root:
 - `only = ["a -> b", "a -> c"]`: product code under `a` imports code only under `a` itself and the folders named; a
   folder created later is outside until an entry names it.
 
-A change that writes an import breaking a rule gets a mark naming up to two such imports by file and line; a break
+A change that writes an import breaking a rule gets a mark naming up to three such imports by file and line; a break
 already at the base is standing. A broken rule is information, never a gate or an exit code. What a rule cannot see
 in each language, and how invalid values are handled: [rules](docs/rules.md#your-own-limits-and-layout).
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/julianzh0/plimsoll/internal/answer"
+	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
 // Wording is the sentence for one of the detector's marks, from the mark's fields alone.
@@ -38,8 +39,8 @@ func (Detector) Wording(m answer.Mark) string {
 			unnamed = fmt.Sprintf(" and %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1])
 		}
 		switch added := m.Subject.Names; {
-		case len(added) > declaredNamed:
-			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(added[:declaredNamed]), len(added)-declaredNamed+m.Subject.Unnamed))
+		case len(added) > snapshot.NamesShown:
+			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(added[:snapshot.NamesShown]), len(added)-snapshot.NamesShown+m.Subject.Unnamed))
 		case len(added) > 0:
 			parts = append(parts, "added "+answer.QuotedList(added)+unnamed)
 		case m.Subject.Unnamed > 0:

@@ -15,7 +15,6 @@ import (
 const (
 	name     = "co-change"
 	rulePair = "pair"
-	shown    = 3
 )
 
 // Detector is the changed-together detector.
@@ -90,7 +89,7 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 		}},
 		Notes: []string{"pairs: two code files tracked now, at least one product code, neither a file that defines tests, not both in one folder where a language imports folders; planning, review and measurement paths left out"},
 	}
-	for _, p := range atLimit[:min(shown, len(atLimit))] {
+	for _, p := range atLimit[:min(snapshot.NamesShown, len(atLimit))] {
 		value, before := float64(p.shared), float64(p.atBase)
 		f.Statistics = append(f.Statistics, answer.Statistic{
 			Name: "pair", Subject: p.subject(), Value: &value, Before: &before, Unit: "shared commits",

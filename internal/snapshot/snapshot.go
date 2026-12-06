@@ -10,6 +10,9 @@ import (
 // ParserCapMiB is the memory the parser may use to read one file; a file that needs more is listed in Unparsed.
 const ParserCapMiB = parse.MemoryCapMiB
 
+// NamesShown is how many items an answer names in one list before it counts the rest.
+const NamesShown = conventions.NamesShown
+
 // Snapshot is the common model every detector reads.
 type Snapshot struct {
 	AskedBase  string

@@ -109,16 +109,13 @@ func listedNote(listed, crossed, cap int) string {
 	return fmt.Sprintf("%d listed (%s)", listed, perMeasure(cap))
 }
 
-// leftOutShown is how many copies the left-out row names.
-const leftOutShown = 5
-
 // leftOutNote counts the functions left out by reason, and names the copies with the file each was found in.
 func leftOutNote(list []snapshot.LeftOutFunction) string {
 	byReason := map[snapshot.LeftOutReason]int{}
 	var copies []string
 	for _, l := range list {
 		byReason[l.Reason]++
-		if l.Reason == snapshot.Copied && len(copies) < leftOutShown {
+		if l.Reason == snapshot.Copied && len(copies) < snapshot.NamesShown {
 			copies = append(copies, fmt.Sprintf("`%s` `%s` in `%s`", l.Path, l.Name, l.Source))
 		}
 	}
@@ -134,7 +131,11 @@ func leftOutNote(list []snapshot.LeftOutFunction) string {
 		case reason == snapshot.Moved:
 			parts = append(parts, fmt.Sprintf("%d moved within the change", n))
 		case reason == snapshot.Copied:
-			parts = append(parts, fmt.Sprintf("%d found at the base (%s)", n, strings.Join(copies, ", ")))
+			named := strings.Join(copies, ", ")
+			if n > len(copies) {
+				named += fmt.Sprintf(" and %d more", n-len(copies))
+			}
+			parts = append(parts, fmt.Sprintf("%d found at the base (%s)", n, named))
 		}
 	}
 	return fmt.Sprintf("%d: %s", len(list), strings.Join(parts, "; "))

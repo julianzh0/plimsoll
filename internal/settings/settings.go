@@ -23,9 +23,6 @@ const (
 	composeOnlySource  = "the three lists agree"
 )
 
-// namedShown is how many files or names a hint or an entry names before it counts the rest.
-const namedShown = 3
-
 // Detector is the settings audit.
 type Detector struct{}
 
@@ -176,9 +173,9 @@ func mark(rule, settingName string, change answer.Change, value float64, source,
 
 // named lists up to three names in backticks, then counts the rest.
 func named(items []string) string {
-	text := answer.QuotedList(items[:min(len(items), namedShown)])
-	if len(items) > namedShown {
-		text += fmt.Sprintf(" and %d more", len(items)-namedShown)
+	text := answer.QuotedList(items[:min(len(items), snapshot.NamesShown)])
+	if len(items) > snapshot.NamesShown {
+		text += fmt.Sprintf(" and %d more", len(items)-snapshot.NamesShown)
 	}
 	return text
 }
