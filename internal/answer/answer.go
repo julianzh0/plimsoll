@@ -60,6 +60,7 @@ type Answer struct {
 	Radius         *Radius       `json:"radius,omitempty"`   // status and report: the blast radius of the change
 	Sections       []Section     `json:"sections,omitempty"` // report: one per detector
 	Evidence       *Evidence     `json:"evidence,omitempty"` // explain
+	Left           Left          `json:"left"`               // the items each list leaves out to keep the answer within answerBytes
 }
 
 // Base is the revision compared with.
@@ -167,8 +168,8 @@ type Evidence struct {
 
 // Radius is the blast radius of a change: the files the change did not touch that use a name it altered or removed,
 // or that use a changed file counted as a whole. State says whether the number is counted, a lower bound, or not
-// analysed; Paths are the first of those files, product files first and each part in path order, and Omitted counts
-// the rest. Changed are the changed code files by state; Direct and Total the untouched files that import a changed
+// analysed; Paths are those files, product files first and each part in path order, and Omitted counts those the
+// answer leaves out to stay within its size. Changed are the changed code files by state; Direct and Total the untouched files that import a changed
 // code file directly and at any distance, of the languages whose imports are read, with Folders of the total, the
 // count in OtherFolders, and ProductCodeFiles of those languages, the share's denominator.
 type Radius struct {

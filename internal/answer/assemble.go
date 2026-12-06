@@ -8,18 +8,13 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// StatusMarks is how many marks status shows. choice: the owner's requirement N-04, "at most five marks", so that
-// status stays cheap enough to ask after every commit.
+// StatusMarks is how many marks status shows: status is the short answer an agent asks after every commit, and its
+// tool description promises the agent at most this many (mcpserver's description test reads it); report has them all.
 const StatusMarks = 5
 
-// evidenceLines is how many evidence lines explain shows. choice: the owner's requirement N-04, "explain is at most
-// 200 lines", less the header, the item and the truncation line.
-const evidenceLines = 180
-
-// NewEvidence caps the evidence of a mark and counts what was cut.
+// NewEvidence is the evidence of a mark; the answer's size bound shortens it (fit).
 func NewEvidence(mark string, lines []string) Evidence {
-	shown := nonNil(lines[:min(len(lines), evidenceLines)])
-	return Evidence{Mark: mark, Lines: shown, Omitted: len(lines) - len(shown)}
+	return Evidence{Mark: mark, Lines: nonNil(lines)}
 }
 
 // repositoryEntry names what no detector owns under "not analysed".

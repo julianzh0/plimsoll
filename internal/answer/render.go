@@ -11,20 +11,8 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// Caps of the status text. choice: the owner's requirement N-04, status in at most 40 lines; three resolved marks
-// and five lines of what was not analysed fit beside the five marks.
-const (
-	statusResolved    = 3
-	statusNotAnalysed = 5
-)
-
-// Caps of the report's standing list: items of one rule listed before the rest are counted (folders named in that
-// count: snapshot.NamesShown). A rule can stand for hundreds of files (664 planning records on one repository),
-// which would bury the other items. choice: reportStanding, plimsoll's design of 2026-11, as many as status shows marks.
-const (
-	reportStanding = 5
-	groupLevels    = 2
-)
+// groupLevels is how many folders deep paths are counted together: two keep a tree of records per story as one count.
+const groupLevels = 2
 
 // commitShown is how many characters of a commit name the text shows; git's own abbreviation depends on the
 // object count and could differ between two clones.
@@ -103,8 +91,10 @@ func marks(text *strings.Builder, a Answer, w Wording) {
 	for i, m := range a.Marks {
 		fmt.Fprintf(text, "%d. [%s, %s] %s\n   verify: %s id: %s\n", i+1, m.Change, m.Confidence, sentence(w, m), m.Hint, m.ID)
 	}
-	if a.More > 0 {
+	if a.More > 0 && a.Question == Status {
 		fmt.Fprintf(text, "%d more: `report` lists them.\n", a.More)
+	} else if a.More > 0 {
+		text.WriteString(leftOut(a.More))
 	}
 	text.WriteString("\n")
 }
@@ -115,18 +105,18 @@ func status(text *strings.Builder, a Answer, w Wording) {
 		for _, m := range a.Resolved {
 			ids = append(ids, m.ID)
 		}
-		fmt.Fprintf(text, "Resolved: %s.\n", capped(ids, statusResolved))
+		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), inline(a.Left.Resolved))
 	}
 	if len(a.ReportOnly) > 0 {
-		fmt.Fprintf(text, "In `report` only (not counted here): %s.\n", byDetector(a.ReportOnly, a, w, "; "))
+		fmt.Fprintf(text, "In `report` only (not counted here): %s%s.\n", byDetector(a.ReportOnly, a, w, "; "), inline(a.Left.ReportOnly))
 	}
 	if len(a.Touched) > 0 {
-		fmt.Fprintf(text, "Touched but not created by this change (`report` lists them): %s.\n", byDetector(a.Touched, a, w, "; "))
+		fmt.Fprintf(text, "Touched but not created by this change (`report` lists them): %s%s.\n", byDetector(a.Touched, a, w, "; "), inline(a.Left.Touched))
 	}
 	for _, summary := range a.Summaries {
 		text.WriteString(summary + "\n")
 	}
-	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", standingLine(a, w))
+	fmt.Fprintf(text, "Standing (already at the base, not grown): %s%s.\n", standingLine(a, w), inline(a.Left.Standing))
 	if len(a.Acknowledged) > 0 {
 		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged), "standing item"), a.AcknowledgedIn)
 	}
@@ -139,7 +129,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("Not analysed: none.\n")
 		return
 	}
-	fmt.Fprintf(text, "Not analysed: %s.\n", capped(whats, statusNotAnalysed))
+	fmt.Fprintf(text, "Not analysed: %s%s.\n", strings.Join(whats, "; "), inline(a.Left.NotAnalysed))
 }
 
 func report(text *strings.Builder, a Answer, w Wording) {
@@ -150,12 +140,14 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		for _, m := range a.Resolved {
 			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
 		}
+		text.WriteString(leftOut(a.Left.Resolved))
 	}
 	if len(a.ReportOnly) > 0 {
 		text.WriteString("In `report` only (not counted in `status`):\n")
 		for _, m := range a.ReportOnly {
 			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
 		}
+		text.WriteString(leftOut(a.Left.ReportOnly))
 	}
 	if len(a.Touched) == 0 {
 		text.WriteString("Touched but not created by this change: none.\n")
@@ -164,6 +156,11 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		for _, m := range a.Touched {
 			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
 		}
+		text.WriteString(leftOut(a.Left.Touched))
+	}
+	if a.Radius != nil && len(a.Radius.Paths) > 0 {
+		fmt.Fprintf(text, "Blast radius files: %s.\n", QuotedList(a.Radius.Paths))
+		text.WriteString(leftOut(a.Radius.Omitted))
 	}
 	text.WriteString("\n")
 	for _, section := range a.Sections {
@@ -180,14 +177,17 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("Standing (already at the base, not grown): none.\n")
 	} else {
 		text.WriteString("Standing (already at the base, not grown):\n")
-		standingList(text, a.Standing, w)
+		for _, m := range a.Standing {
+			fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
+		}
+		text.WriteString(leftOut(a.Left.Standing))
 	}
 	if len(a.Acknowledged) > 0 {
-		// listed in full: the repository's own file bounds the list
 		fmt.Fprintf(text, "Acknowledged in `%s` (standing, not listed above):\n", a.AcknowledgedIn)
 		for _, m := range a.Acknowledged {
 			fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
 		}
+		text.WriteString(leftOut(a.Left.Acknowledged))
 	}
 	trailer(text, a)
 	if len(a.NotAnalysed) == 0 {
@@ -198,6 +198,7 @@ func report(text *strings.Builder, a Answer, w Wording) {
 	for _, entry := range a.NotAnalysed {
 		fmt.Fprintf(text, "- %s: %s\n", entry.Detector, entry.What)
 	}
+	text.WriteString(leftOut(a.Left.NotAnalysed))
 }
 
 func explain(text *strings.Builder, a Answer, w Wording) {
@@ -311,53 +312,20 @@ func Short(commit string) string {
 	return commit[:min(len(commit), commitShown)]
 }
 
-// capped joins at most limit items and names the rest.
-func capped(items []string, limit int) string {
-	if len(items) <= limit {
-		return strings.Join(items, "; ")
-	}
-	return fmt.Sprintf("%s and %d more in `report`", strings.Join(items[:limit], "; "), len(items)-limit)
-}
-
-// standingList writes the standing items, up to reportStanding of one rule; the rest of that rule become one line,
-// counted by folder, after its last listed item. The answer itself keeps every mark.
-func standingList(text *strings.Builder, standing []Mark, w Wording) {
-	ruleOf := func(m Mark) string { prefix, _, _ := strings.Cut(m.ID, ":"); return prefix }
-	listed, rest := map[string]int{}, map[string][]Mark{}
-	for _, m := range standing {
-		if rule := ruleOf(m); listed[rule] < reportStanding {
-			listed[rule]++
-		} else {
-			rest[rule] = append(rest[rule], m)
-		}
-	}
-	written := map[string]int{}
-	for _, m := range standing {
-		rule := ruleOf(m)
-		if written[rule] == reportStanding {
-			continue
-		}
-		written[rule]++
-		fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
-		if written[rule] == reportStanding && len(rest[rule]) > 0 {
-			fmt.Fprintf(text, "- %d more `%s` items%s\n", len(rest[rule]), rule, inFolders(rest[rule]))
-		}
-	}
-}
-
-// inFolders counts items by the first two folders of their first path, the largest first: ", in `src/` 3,
-// `docs/plans/` 1"; "" when they have no path.
-func inFolders(items []Mark) string {
-	var paths []string
-	for _, m := range items {
-		if len(m.Subject.Paths) > 0 {
-			paths = append(paths, m.Subject.Paths[0])
-		}
-	}
-	if len(paths) == 0 {
+// leftOut is the line that counts a list's items the answer leaves out to stay within its size; "" when none is.
+func leftOut(n int) string {
+	if n == 0 {
 		return ""
 	}
-	return ", in " + InFolders(paths)
+	return fmt.Sprintf("- %d more left out: the answer is kept within the size an agent's client shows.\n", n)
+}
+
+// inline counts a one-line list's items left out the same way; "" when none is.
+func inline(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(", and %d more left out to keep the answer within the size an agent's client shows", n)
 }
 
 // Folders counts paths by their first two folders ("" for the root), the largest first: the first three, and how many

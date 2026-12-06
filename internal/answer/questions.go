@@ -46,7 +46,8 @@ func NotText(name string) *Refusal {
 
 // Status answers with at most five new or grown marks since the base.
 func (q Questions) Status(ctx context.Context, repository, base string) (Answer, error) {
-	return q.answer(ctx, Status, repository, base)
+	_, a, err := q.measure(ctx, Status, repository, base, nil)
+	return fit(a), err
 }
 
 // Report answers with everything measured against the base. files names tracked paths whose importers the answer
@@ -57,7 +58,7 @@ func (q Questions) Report(ctx context.Context, repository, base string, files []
 		return Answer{}, &Refusal{Sentence: "Every entry of `files` must be a path relative to the repository's top folder."}
 	}
 	_, a, err := q.measure(ctx, Report, repository, base, named)
-	return a, err
+	return fit(a), err
 }
 
 // Text renders an answer with the detectors' wording.
@@ -86,7 +87,7 @@ func (q Questions) Explain(ctx context.Context, repository, base, mark string) (
 	}
 	evidence := NewEvidence(mark, q.Detectors[index].Explain(s, items[0]))
 	explained.Evidence = &evidence
-	return explained, nil
+	return fit(explained), nil
 }
 
 // only keeps the item with the identifier, as a non-nil list.
@@ -98,11 +99,6 @@ func only(marks []Mark, id string) []Mark {
 		}
 	}
 	return kept
-}
-
-func (q Questions) answer(ctx context.Context, question Question, repository, base string) (Answer, error) {
-	_, a, err := q.measure(ctx, question, repository, base, nil)
-	return a, err
 }
 
 // measure takes the snapshot, runs every detector in order and assembles the answer.

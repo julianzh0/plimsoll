@@ -46,9 +46,9 @@ type FunctionRules struct {
 	HolderStopWords                   []string
 }
 
-// NamesShown is how many items an answer names in one list before it counts the rest ("a, b, c and 2 more"), and how
-// many functions it lists per measure. choice: owner, 2026-12-06, one value for every list an answer shortens; seven
-// of the thirteen lists already named three.
+// NamesShown is how many items one sentence or row of an answer names before it counts the rest ("a, b, c and 2
+// more"), and how many functions it lists per measure. The answer's size bound drops whole items, never part of a
+// sentence, so a sentence bounds its own length; the mark's subject holds every name, and explain lists them.
 const NamesShown = 3
 
 func defaultFunctionRules() FunctionRules {

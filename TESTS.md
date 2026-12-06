@@ -43,8 +43,6 @@ runs: scan
 | `TestStatusWithMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnswerWithoutMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestReportListsEverythingInAFixedLayout` | `internal/answer/assemble_test.go` | unit | — | — |
-| `TestReportGroupsALongRunOfStandingItems` | `internal/answer/assemble_test.go` | unit | — | — |
-| `TestStatusShowsFiveMarksAndStaysInsideFortyLines` | `internal/answer/assemble_test.go` | unit | — | G-5 |
 | `TestStandingLeavesOutASubjectShownAsAMark` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTextIsTheSameWhenRenderedFromItsOwnJSON` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestMergeBaseAndSingularsAreSaid` | `internal/answer/assemble_test.go` | unit | — | — |
@@ -58,6 +56,7 @@ runs: scan
 | `TestAcknowledgedStandingItemsAreListedApartAndStaleEntriesNamed` | `internal/answer/assemble_test.go` | unit | — | G-2 |
 | `TestAcknowledgedItemsAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius` | `internal/answer/assemble_test.go` | unit | — | — |
+| `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | G-14 |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | G-3 |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestTheHeadlineListsEveryFailingMarkBeforeStatusCutsThemToFive` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
@@ -72,7 +71,7 @@ runs: scan
 | `TestNoAnswerUsesForbiddenWords` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestSampleAnswersAreTheSameFromTheirOwnJSON` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainAnswersForOneItem` | `internal/answer/questions_test.go` | unit | — | — |
-| `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/answer/questions_test.go` | unit | — | — |
+| `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/answer/questions_test.go` | unit | — | G-14 |
 | `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestExplainSaysAnItemIsAcknowledged` | `internal/answer/questions_test.go` | unit | — | — |
@@ -178,7 +177,7 @@ runs: scan
 | `TestTheBlastRadiusCarriesNamesAndCountsWholeFilesWhereNamesCannotBeRead` | `internal/links/radius_test.go` | unit | — | — |
 | `TestTheBlastRadiusAsksTheFilesThatNeedNoImport` | `internal/links/radius_test.go` | unit | — | — |
 | `TestTheBlastRadiusIsNotAnalysedOrALowerBoundWhereChangedFilesCannotBeCounted` | `internal/links/radius_test.go` | unit | — | — |
-| `TestTheBlastRadiusListsItsFilesUpToTheCap` | `internal/links/radius_test.go` | unit | — | — |
+| `TestTheBlastRadiusListsItsFilesProductFirst` | `internal/links/radius_test.go` | unit | — | — |
 | `TestAChangedFileWhoseContentIsMissingLeavesTheRadiusNotAnalysed` | `internal/links/radius_test.go` | unit | — | — |
 | `TestTheStateOfAChangedFileFollowsWhatItsDeclarationsDid` | `internal/links/radius_test.go` | unit | — | — |
 | `TestTheBlastRadiusAddsNoNameItReadFromCode` | `internal/links/radius_test.go` | unit | — | G-2 |

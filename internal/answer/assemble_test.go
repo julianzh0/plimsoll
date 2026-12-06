@@ -68,7 +68,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts` and 1 more in `report`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -169,68 +169,6 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 	}
 }
 
-func TestReportGroupsALongRunOfStandingItems(t *testing.T) {
-	var f Findings
-	for _, path := range []string{"docs/a/x1.md", "docs/a/x2.md", "docs/b/y.md", "s1.ts", "src/s2.ts", "src/s3.ts", "src/s4.ts", "docs/b/deep/z.md", "src/s5.ts"} {
-		f.Marks = append(f.Marks, fileMark(path, Standing))
-	}
-	f.Marks = append(f.Marks, Mark{ID: "shape.test-ratio:repository", Change: Standing, Confidence: Exact, Subject: Subject{Kind: "repository"}, Hint: "h."})
-	for i := range 7 {
-		name := fmt.Sprintf("S%d", i)
-		f.Marks = append(f.Marks, Mark{ID: ID("shape", "named", name), Change: Standing, Confidence: Candidate, Subject: Subject{Kind: "setting", Names: []string{name}}, Hint: "h."})
-	}
-	report := Render(Assemble(Report, "0.1.0", sample(), []Result{{"shape", f}}), wording())
-	start := strings.Index(report, "Standing (already at the base, not grown):\n")
-	end := strings.Index(report, "History:")
-	want := "Standing (already at the base, not grown):\n" +
-		"- sentence of shape.file-size:docs/a/x1.md id: shape.file-size:docs/a/x1.md\n" +
-		"- sentence of shape.file-size:docs/a/x2.md id: shape.file-size:docs/a/x2.md\n" +
-		"- sentence of shape.file-size:docs/b/y.md id: shape.file-size:docs/b/y.md\n" +
-		"- sentence of shape.file-size:s1.ts id: shape.file-size:s1.ts\n" +
-		"- sentence of shape.file-size:src/s2.ts id: shape.file-size:src/s2.ts\n" +
-		"- 4 more `shape.file-size` items, in `src/` 3, `docs/b/` 1\n" +
-		"- sentence of shape.test-ratio:repository id: shape.test-ratio:repository\n" +
-		"- sentence of shape.named:S0 id: shape.named:S0\n" +
-		"- sentence of shape.named:S1 id: shape.named:S1\n" +
-		"- sentence of shape.named:S2 id: shape.named:S2\n" +
-		"- sentence of shape.named:S3 id: shape.named:S3\n" +
-		"- sentence of shape.named:S4 id: shape.named:S4\n" +
-		"- 2 more `shape.named` items\n"
-	if start < 0 || end < start || report[start:end] != want {
-		t.Fatalf("Render(report) standing =\n%s\nwant\n%s", report[max(start, 0):max(end, 0)], want)
-	}
-	if a := Assemble(Report, "0.1.0", sample(), []Result{{"shape", f}}); len(a.Standing) != 17 {
-		t.Errorf("Assemble kept %d standing marks, want all 17", len(a.Standing))
-	}
-}
-
-func TestStatusShowsFiveMarksAndStaysInsideFortyLines(t *testing.T) {
-	var f Findings
-	for i := range 12 {
-		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("src/new%02d.ts", i), New))
-	}
-	for i := range 10 {
-		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("src/gone%02d.ts", i), Resolved), fileMark(fmt.Sprintf("src/old%02d.ts", i), Standing))
-	}
-	for i := range 30 {
-		f.NotAnalysed = append(f.NotAnalysed, fmt.Sprintf("entry %d", i))
-	}
-	f.Radius = &Radius{State: RadiusAtLeast, Files: 50, Product: 25, Tests: 25, Paths: []string{}, Folders: []FolderCount{}}
-	a := Assemble(Status, "0.1.0", sample(), []Result{{"shape", f}})
-	if len(a.Marks) != 5 || a.More != 7 || a.Counts != (Counts{New: 12, Resolved: 10}) {
-		t.Fatalf("Assemble(status) = %d marks, %d more, counts %+v; want 5, 7, {12 0 10}", len(a.Marks), a.More, a.Counts)
-	}
-	text := Render(a, wording())
-	if lines := strings.Count(text, "\n"); lines > 40 {
-		t.Errorf("Render(status) has %d lines, want at most 40", lines)
-	}
-	for _, want := range []string{"7 more: `report` lists them.", "and 7 more in `report`", "and 30 more in `report`", "\nAreas: ", "\nBlast radius: at least 50 files"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("Render(status) lacks %q:\n%s", want, text)
-		}
-	}
-}
-
 func TestStandingLeavesOutASubjectShownAsAMark(t *testing.T) {
 	subject := Subject{Kind: "repository"}
 	f := Findings{Marks: []Mark{
@@ -327,7 +265,8 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 		}
 		results = append(results, Result{detector, f})
 	}
-	moreLine := regexp.MustCompile("(?m)^- (\\d+) more `[^`]+` items")
+	leftLine := regexp.MustCompile(`(?m)^- (\d+) more left out`)
+	leftInline := regexp.MustCompile(` and (\d+) more left out`)
 	counted := func(text string, re *regexp.Regexp) int {
 		n := 0
 		for _, m := range re.FindAllStringSubmatch(text, -1) {
@@ -343,7 +282,7 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 	}
 	report := Render(reportAnswer, w)
 	standingListed := strings.Count(report[strings.Index(report, "Standing (already"):], "- sentence of ")
-	if got := standingListed + counted(report, moreLine); got != total[Standing] {
+	if got := standingListed + counted(report, leftLine); got != total[Standing] {
 		t.Errorf("report text: %d standing listed + counted, want %d", got, total[Standing])
 	}
 	for _, m := range append(slices.Clone(reportAnswer.Marks), reportAnswer.Resolved...) {
@@ -359,14 +298,15 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 	}
 	resolvedLine := status[strings.Index(status, "Resolved: "):]
 	resolvedLine = resolvedLine[:strings.Index(resolvedLine, "\n")]
-	if got := strings.Count(resolvedLine, "; ") + 1 + counted(resolvedLine, regexp.MustCompile(` and (\d+) more in`)); got != total[Resolved] {
+	if got := strings.Count(resolvedLine, "; ") + 1 + counted(resolvedLine, leftInline); got != total[Resolved] {
 		t.Errorf("status resolved line %q counts %d, want %d", resolvedLine, got, total[Resolved])
 	}
 	if got := counted(status, regexp.MustCompile(`(\d+) standing of`)); got != total[Standing] {
 		t.Errorf("status standing line counts %d, want %d", got, total[Standing])
 	}
 	gaps := status[strings.Index(status, "Not analysed: "):]
-	if got := strings.Count(gaps, "gap ") + counted(gaps, regexp.MustCompile(` and (\d+) more in`)); got != len(statusAnswer.NotAnalysed) {
+	gaps = gaps[:strings.Index(gaps, "\n")]
+	if got := strings.Count(gaps, "; ") + 1 + counted(gaps, leftInline); got != len(statusAnswer.NotAnalysed) {
 		t.Errorf("status not-analysed line counts %d, want %d", got, len(statusAnswer.NotAnalysed))
 	}
 }

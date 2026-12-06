@@ -181,17 +181,16 @@ func TestExplainAnswersForOneItem(t *testing.T) {
 
 func TestExplainOfALongMarkEndsWithATruncationLine(t *testing.T) {
 	files := map[string]string{"src/a.ts": snapshottest.Lines(10)}
-	for i := range 300 {
+	for i := range 3000 {
 		files[fmt.Sprintf("tests/t%03d.ts", i)] = "x\n"
 	}
 	q, _ := questions(t, snapshottest.Files(nil, files), nil)
 	a, err := q.Explain(context.Background(), aRepository(), "main", "shape.test-ratio:repository")
-	if err != nil || len(a.Evidence.Lines) != 180 || a.Evidence.Omitted == 0 {
-		t.Fatalf("Explain(ratio with 300 test files) = %+v, %v; want 180 lines and some omitted", a.Evidence, err)
+	if err != nil || a.Evidence.Omitted == 0 {
+		t.Fatalf("Explain(ratio with 3000 test files) = %d lines, %d omitted, %v; want some omitted", len(a.Evidence.Lines), a.Evidence.Omitted, err)
 	}
-	text := q.Text(a)
-	if lines := strings.Count(text, "\n"); lines > 200 || !strings.HasSuffix(text, fmt.Sprintf("... %d more evidence lines not shown.\n", a.Evidence.Omitted)) {
-		t.Errorf("Text(explain) has %d lines and ends %q; want at most 200 and the truncation line", lines, text[len(text)-60:])
+	if text := q.Text(a); !strings.HasSuffix(text, fmt.Sprintf("... %d more evidence lines not shown.\n", a.Evidence.Omitted)) {
+		t.Errorf("Text(explain) ends %q; want the truncation line", text[len(text)-60:])
 	}
 }
 

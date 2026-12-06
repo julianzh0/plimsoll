@@ -52,7 +52,7 @@ func blastRadius(s snapshot.Snapshot, used []snapshot.LanguageImports, now graph
 	}
 	if radius.Changed.All > 0 && radius.Changed.NotCounted == radius.Changed.All {
 		radius.State = answer.RadiusNotAnalysed
-		return radius, radiusRows(radius, nil), notAnalysed
+		return radius, radiusRows(radius), notAnalysed
 	}
 	var users []usage
 	gated := false
@@ -69,7 +69,6 @@ func blastRadius(s snapshot.Snapshot, used []snapshot.LanguageImports, now graph
 	// Product files first, then tests, then the rest, each in path order: the reader checks product code first.
 	slices.SortStableFunc(users, func(a, b usage) int { return roleOf(a) - roleOf(b) })
 	radius.Files = len(users)
-	var omitted answer.Radius // the parts of the files left out of the list
 	for _, u := range users {
 		if u.byName {
 			radius.ByName++
@@ -77,12 +76,7 @@ func blastRadius(s snapshot.Snapshot, used []snapshot.LanguageImports, now graph
 			radius.AsWhole++
 		}
 		addRole(radius, u)
-		if len(radius.Paths) < int(s.Limits.RadiusPaths.Value) {
-			radius.Paths = append(radius.Paths, u.path)
-		} else {
-			radius.Omitted++
-			addRole(&omitted, u)
-		}
+		radius.Paths = append(radius.Paths, u.path)
 	}
 	for _, u := range r.Touched {
 		if _, fromUsed := usageOf(u); fromUsed && now.analysed(u.Path) {
@@ -99,7 +93,7 @@ func blastRadius(s snapshot.Snapshot, used []snapshot.LanguageImports, now graph
 	if radius.Changed.NotCounted > 0 || missing || gated {
 		radius.State = answer.RadiusAtLeast
 	}
-	return radius, radiusRows(radius, &omitted), notAnalysed
+	return radius, radiusRows(radius), notAnalysed
 }
 
 // addState counts a changed code file under its state.
@@ -161,9 +155,9 @@ func altered(r *answer.Radius) bool {
 	return r.Changed.ByName+r.Changed.AsWhole+r.Changed.Deleted > 0
 }
 
-// radiusRows are the report rows of the radius: its number with its parts, and the files it lists. omitted holds the
-// parts of the files left out of the list.
-func radiusRows(r, omitted *answer.Radius) []answer.Statistic {
+// radiusRows are the report rows of the radius: its number with its parts. The report lists its files beside the
+// radius line.
+func radiusRows(r *answer.Radius) []answer.Statistic {
 	if r.Changed.All == 0 {
 		note := "0 files; no code file changed"
 		if r.State == answer.RadiusAtLeast { // a code file's content is missing now
@@ -203,13 +197,5 @@ func radiusRows(r, omitted *answer.Radius) []answer.Statistic {
 	if r.InChange > 0 {
 		parts = append(parts, answer.Agree(r.InChange, "more user is a file", "more users are files")+" the change touched")
 	}
-	rows := []answer.Statistic{{Name: "blast radius", Note: strings.Join(parts, "; ")}}
-	if r.Files > 0 {
-		listed := answer.QuotedList(r.Paths)
-		if r.Omitted > 0 {
-			listed += " and " + count(r.Omitted) + " more (" + omitted.Split() + ")"
-		}
-		rows = append(rows, answer.Statistic{Name: "blast radius files", Note: listed})
-	}
-	return rows
+	return []answer.Statistic{{Name: "blast radius", Note: strings.Join(parts, "; ")}}
 }

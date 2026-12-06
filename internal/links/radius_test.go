@@ -219,7 +219,7 @@ func TestTheBlastRadiusIsNotAnalysedOrALowerBoundWhereChangedFilesCannotBeCounte
 	}
 }
 
-func TestTheBlastRadiusListsItsFilesUpToTheCap(t *testing.T) {
+func TestTheBlastRadiusListsItsFilesProductFirst(t *testing.T) {
 	c := languageCases()["typescript"]
 	k := codeOf("typescript")
 	a := c.product("a")
@@ -232,19 +232,15 @@ func TestTheBlastRadiusListsItsFilesUpToTheCap(t *testing.T) {
 	}
 	for _, test := range []string{"__tests__/t0.ts", "__tests__/t1.ts"} { // before the product files in path order
 		base[test] = c.importing(test, []string{a}) + k.use("Run")
+		want = append(want, test)
 	}
 	base = c.tree(base)
 	now := maps.Clone(base)
 	now[a] = k.declare("Run", 2)
 	f := detect(t, snapshottest.Files(base, now))
 	r := f.Radius
-	limit := int(conventions.Default().Limits.RadiusPaths.Value)
-	if r == nil || r.Files != 34 || !slices.Equal(r.Paths, want[:limit]) || r.Omitted != 34-limit || r.ByName != 34 || r.Product != 32 || r.Tests != 2 {
-		t.Fatalf("radius = %+v, want 34 by name, the first %d product paths and the rest omitted", r, limit)
-	}
-	rows, _ := statisticNamed(f, "blast radius files")
-	if !strings.HasSuffix(rows.Note, fmt.Sprintf(" and %d more (%d product, 2 test)", 34-limit, 32-limit)) || strings.Count(rows.Note, "`")/2 != limit {
-		t.Errorf("blast radius files = %q, want %d product paths and the rest", rows.Note, limit)
+	if r == nil || r.Files != 34 || !slices.Equal(r.Paths, want) || r.Omitted != 0 || r.ByName != 34 || r.Product != 32 || r.Tests != 2 {
+		t.Fatalf("radius = %+v, want 34 by name, the product paths before the tests", r)
 	}
 	if row, _ := statisticNamed(f, "blast radius"); !strings.HasPrefix(row.Note, "34 files (32 product, 2 test); ") {
 		t.Errorf("blast radius row = %+v, want 34 files", row)

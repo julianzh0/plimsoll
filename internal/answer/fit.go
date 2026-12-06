@@ -1,0 +1,67 @@
+package answer
+
+import "encoding/json"
+
+// answerBytes is the most bytes an answer's JSON may take: Claude Code warns when one tool's output passes 10,000
+// tokens (code.claude.com/docs/en/mcp, "MCP output limits and warnings"), and shows the agent the JSON. derived: the
+// densest answers measured with Claude's tokenizer, status and report on this repository, took 2.33 to 2.38 bytes per
+// token, so 10,000 tokens hold at least 23,300 bytes; 22,000 leaves about 5% for an answer denser than those.
+const answerBytes = 22_000
+
+// Left counts the items of each list an answer leaves out to stay within answerBytes; marks, radius paths and
+// evidence lines count theirs in More, Radius.Omitted and Evidence.Omitted.
+type Left struct {
+	Resolved     int `json:"resolved,omitempty"`
+	ReportOnly   int `json:"reportOnly,omitempty"`
+	Touched      int `json:"touched,omitempty"`
+	Standing     int `json:"standing,omitempty"`
+	Acknowledged int `json:"acknowledged,omitempty"`
+	NotAnalysed  int `json:"notAnalysed,omitempty"`
+}
+
+// fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: what the
+// repository acknowledges, then what stood at the base, what the change touched, what only report counts, the radius
+// paths, the evidence, what was resolved, what was not analysed, and the marks last. Each list keeps its order and
+// loses its last items.
+func fit(a Answer) Answer {
+	for over := size(a) - answerBytes; over > 0; {
+		over = cut(&a.Acknowledged, &a.Left.Acknowledged, over)
+		over = cut(&a.Standing, &a.Left.Standing, over)
+		over = cut(&a.Touched, &a.Left.Touched, over)
+		over = cut(&a.ReportOnly, &a.Left.ReportOnly, over)
+		if a.Radius != nil {
+			over = cut(&a.Radius.Paths, &a.Radius.Omitted, over)
+		}
+		if a.Evidence != nil {
+			over = cut(&a.Evidence.Lines, &a.Evidence.Omitted, over)
+		}
+		over = cut(&a.Resolved, &a.Left.Resolved, over)
+		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over)
+		over = cut(&a.Marks, &a.More, over)
+		if over > 0 {
+			return a // every list is empty: what is left has no list to shorten
+		}
+		over = size(a) - answerBytes // the counts just set take a few bytes of their own
+	}
+	return a
+}
+
+// cut drops the last items of a list until about over bytes are gone, counting them in left, and says how many
+// bytes are still over.
+func cut[T any](items *[]T, left *int, over int) int {
+	for over > 0 && len(*items) > 0 {
+		last := len(*items) - 1
+		over -= size((*items)[last]) + len(",")
+		*items = (*items)[:last]
+		*left++
+	}
+	return over
+}
+
+func size(v any) int {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return 0 // nothing to shorten: the server meets the same error when it encodes the answer, and returns it
+	}
+	return len(encoded)
+}
