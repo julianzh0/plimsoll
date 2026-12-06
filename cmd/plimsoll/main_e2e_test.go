@@ -5,8 +5,6 @@ package main
 import (
 	"bufio"
 	"bytes"
-	"context"
-	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -14,7 +12,6 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/julianzh0/plimsoll/internal/gitrepo/gitrepotest"
 )
@@ -22,7 +19,6 @@ import (
 const (
 	binaryKey     = "E2E_BINARY"
 	buildErrorKey = "E2E_BUILD_ERROR"
-	runBound      = 15 * time.Second
 )
 
 // TestMain builds the binary once and publishes its path, or the build failure, to the tests.
@@ -57,30 +53,20 @@ func builtBinary(t *testing.T) string {
 	return os.Getenv(binaryKey)
 }
 
-// runBinary runs the program with the given input and arguments, bounded to 15 seconds.
+// runBinary runs the program with the given input and arguments to its end.
 func runBinary(t *testing.T, stdin string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), runBound)
-	t.Cleanup(cancel)
-	command := exec.CommandContext(ctx, builtBinary(t), args...)
-	command.Stdin = strings.NewReader(stdin)
+	p := runCommand(t, args...)
+	p.Stdin = strings.NewReader(stdin)
 	var out, errOut bytes.Buffer
-	command.Stdout, command.Stderr = &out, &errOut
-	err := command.Run()
-	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
-		return out.String(), errOut.String(), exit.ExitCode()
-	}
-	if err != nil {
-		t.Fatalf("running plimsoll: %v", err)
-	}
-	return out.String(), errOut.String(), 0
+	p.Stdout, p.Stderr = &out, &errOut
+	code = p.exitCode(t, p.Run())
+	return out.String(), errOut.String(), code
 }
 
 func TestE2EProgramAnswersAndEndsOnASignal(t *testing.T) {
 	repo := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: map[string]string{"src/a.ts": "a\n"}})
-	ctx, cancel := context.WithTimeout(context.Background(), runBound)
-	t.Cleanup(cancel)
-	command := exec.CommandContext(ctx, builtBinary(t))
+	command := runCommand(t)
 	stdin, err := command.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -105,8 +91,8 @@ func TestE2EProgramAnswersAndEndsOnASignal(t *testing.T) {
 	if err := command.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
-	if err := command.Wait(); err != nil {
-		t.Errorf("the program ended with %v after SIGTERM, want exit 0", err)
+	if code := command.exitCode(t, command.Wait()); code != 0 {
+		t.Errorf("the program ended with exit code %d after SIGTERM, want 0", code)
 	}
 }
 
@@ -148,14 +134,12 @@ func TestE2EATerminalAsInputGetsAHintAndStillServes(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = devNull.Close() })
-	ctx, cancel := context.WithTimeout(context.Background(), runBound)
-	t.Cleanup(cancel)
-	command := exec.CommandContext(ctx, builtBinary(t))
+	command := runCommand(t)
 	command.Stdin = devNull
 	var out, errOut bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errOut
-	if err := command.Run(); err != nil || out.String() != "" || !strings.Contains(errOut.String(), "waiting for an MCP client") {
-		t.Errorf("plimsoll with a terminal as input = %v, %q, %q; want 0, no output and the hint on errors", err, out.String(), errOut.String())
+	if code := command.exitCode(t, command.Run()); code != 0 || out.String() != "" || !strings.Contains(errOut.String(), "waiting for an MCP client") {
+		t.Errorf("plimsoll with a terminal as input = %d, %q, %q; want 0, no output and the hint on errors", code, out.String(), errOut.String())
 	}
 	_, stderr, _ := runBinary(t, "")
 	if strings.Contains(stderr, "waiting for an MCP client") {
