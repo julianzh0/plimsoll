@@ -41,7 +41,7 @@ func functionsIn(t *testing.T, rules conventions.Rules, base, now map[string]str
 func TestBuildListsFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	fn := snapshottest.Function
 	one := func(content string) map[string]string { return map[string]string{"src/a.ts": content} }
-	four := fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1)
+	six := fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1) + "\n" + fn("e", 7, 2) + "\n" + fn("f", 7, 3)
 	cases := []struct {
 		name            string
 		base, now       map[string]string
@@ -57,9 +57,9 @@ func TestBuildListsFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		{"nesting 3 to 4", one(fn("walk", 3, 0)), one(fn("walk", 4, 0)), nil, nil, []string{"src/a.ts walk c=6→10 n=3→4@5"}, [2]int{0, 1}},
 		{"nesting 4 to 5", one(fn("walk", 4, 0)), one(fn("walk", 5, 0)), nil, nil, []string{"src/a.ts walk c=10→15 n=4→5@6"}, [2]int{0, 1}},
 		{"nesting 4 to 4", one(fn("walk", 4, 0)), one(fn("walk", 4, 1)), nil, nil, nil, [2]int{0, 0}},
-		{"four over the limit", nil, map[string]string{"src/four.ts": four}, nil,
-			[]string{"src/four.ts c c=45 n=9@48", "src/four.ts b c=36 n=8@27", "src/four.ts d c=29 n=7@68", "src/four.ts a c=28 n=7@8"},
-			nil, [2]int{4, 0}},
+		{"six over the limit", nil, map[string]string{"src/six.ts": six}, nil,
+			[]string{"src/six.ts c c=45 n=9@48", "src/six.ts b c=36 n=8@27", "src/six.ts f c=31 n=7@107", "src/six.ts e c=30 n=7@87", "src/six.ts d c=29 n=7@68"},
+			[]string{"src/six.ts a c=28 n=7@8"}, [2]int{6, 1}},
 		{"a renamed file", map[string]string{"old/a.ts": fn("grow", 5, 4)}, one(fn("grow", 6, 6)),
 			[]snapshot.Change{{Path: "src/a.ts", From: "old/a.ts"}}, []string{"src/a.ts grow c=19→27 n=5→6@7"}, nil, [2]int{1, 0}},
 		{"a test file", nil, map[string]string{"tests/a.test.ts": fn("seven", 7, 0)}, nil, nil, nil, [2]int{0, 0}},
@@ -521,14 +521,14 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 		t.Errorf("Build(twenty copies before one of its own).Functions = complex %q, %d left out, uncompared %d, crossed %d and %d, deeper %q; want none, 20, 1, 1, 1, none",
 			shown(many.Complex), len(many.LeftOut), many.Uncompared, many.ComplexCrossed, many.DeeperCrossed, shown(many.Deeper))
 	}
-	var nine strings.Builder
-	for _, name := range []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine"} {
-		nine.WriteString(fn(name, 7, 0))
+	var eleven strings.Builder
+	for _, name := range []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"} {
+		eleven.WriteString(fn(name, 7, 0))
 	}
 	// past the five listed per measure, a function counts as crossing, not as not compared: the checks were not spent
-	full := functionsIn(t, conventions.Default(), nil, map[string]string{"src/new.ts": nine.String()})
-	if len(full.Complex) != 5 || len(full.Deeper) != 4 || full.ComplexCrossed != 9 || full.Uncompared != 0 {
-		t.Errorf("Build(nine new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 5 and 4 listed, 9 crossed, 0 uncompared",
+	full := functionsIn(t, conventions.Default(), nil, map[string]string{"src/new.ts": eleven.String()})
+	if len(full.Complex) != 5 || len(full.Deeper) != 5 || full.ComplexCrossed != 11 || full.Uncompared != 0 {
+		t.Errorf("Build(eleven new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 5 and 5 listed, 11 crossed, 0 uncompared",
 			shown(full.Complex), shown(full.Deeper), full.ComplexCrossed, full.Uncompared)
 	}
 }

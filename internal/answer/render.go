@@ -367,7 +367,7 @@ func inline(n int) string {
 	return ", and " + leftOutPhrase(n)
 }
 
-// Folders counts paths by their first two folders ("" for the root), the largest first: the first three, and how many
+// Folders counts paths by their first two folders ("" for the root), the largest first: the first snapshot.NamesShown, and how many
 // lie in other folders. Two levels keep a tree of records per story as one count.
 func Folders(paths []string) (named []FolderCount, others int) {
 	counts := map[string]int{}

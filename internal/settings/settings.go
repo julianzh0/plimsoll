@@ -145,9 +145,9 @@ func composeOnlyMarks(now, before map[string][]string) []answer.Mark {
 		if !found {
 			continue
 		}
-		where := named(files)
+		where := answer.Named(files)
 		if !holdsNow {
-			where = named(before[key]) + " at the base"
+			where = answer.Named(before[key]) + " at the base"
 		}
 		m := mark(ruleComposeOnly, key, change, float64(len(files)), composeOnlySource, "compose files that set the name",
 			fmt.Sprintf("set under `environment` in %s; `%s` has no line for it.", where, snapshot.SettingsFile))
@@ -169,11 +169,6 @@ func mark(rule, settingName string, change answer.Change, value float64, source,
 		Measured:   answer.Measured{Value: value, LimitSource: source, Unit: unit},
 		Hint:       hint,
 	}
-}
-
-// named lists up to three names in backticks, then counts the rest.
-func named(items []string) string {
-	return answer.Named(items)
 }
 
 func sortedNames[V any](now, before map[string]V) []string {

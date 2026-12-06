@@ -16,6 +16,7 @@ func TestAddedCodeRowsGroupNamesByFileAndReason(t *testing.T) {
 		"tests/x.test.ts": "alpha();\nbeta();\n",
 		"docs/guide.md":   "Call epsilon. TOPSECRET\n",
 		"docs/other.md":   "epsilon\n",
+		"docs/n1.md":      "epsilon\n", "docs/n2.md": "epsilon\n", "docs/n3.md": "epsilon\n", "docs/n4.md": "epsilon\n",
 	}
 	f := detect(t, snapshottest.Files(nil, now))
 	var notes []string
@@ -26,7 +27,7 @@ func TestAddedCodeRowsGroupNamesByFileAndReason(t *testing.T) {
 	}
 	want := []string{
 		"`delta` (function), `Gamma` (type); no use in the repository's code files",
-		"`epsilon` (function); no use in the repository's code files, named only in `docs/guide.md`, `docs/other.md`",
+		"`epsilon` (function); no use in the repository's code files, named only in `docs/guide.md`, `docs/n1.md`, `docs/n2.md`, `docs/n3.md`, `docs/n4.md` and 1 more document",
 		"`alpha`, `beta` (functions); used only by tests",
 	}
 	if !slices.Equal(notes, want) {

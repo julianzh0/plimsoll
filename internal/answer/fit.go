@@ -52,7 +52,8 @@ func Items(groups []Group) int {
 // left, keeping each rule's first, so every rule stays in view; the numbered marks, ordered by weight, and other lists
 // keep their first item and lose their last; a mark keeps the paths and names a sentence names (a pair's two files,
 // the first of a cycle). What it keeps is bounded by the rules, not by the repository: an answer that needs more than
-// answerBytes for it is sent whole.
+// answerBytes for it is sent whole. a is an answer as Assemble gives it: the counts of an answer fitted before are
+// not carried over.
 // Status counts its report-only, touched and standing items in lines written first, in the detectors' words w.
 func Fit(a Answer, w Wording) Answer {
 	if a.Question == Status {
@@ -90,14 +91,14 @@ func Fit(a Answer, w Wording) Answer {
 		}
 		over = cutRows(a.Sections, over)
 		for i := range a.Sections {
-			over = cut(&a.Sections[i].Notes, &a.Sections[i].Omitted, over, 0)
+			over = cut(&a.Sections[i].Notes, &a.Sections[i].Omitted, over, 1)
 		}
 		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over, 1)
 		for _, marks := range [][]Mark{a.Acknowledged, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Marks} {
 			for i := len(marks) - 1; i >= 0; i-- {
 				s := &marks[i].Subject
-				over = cut(&s.Paths, &s.Left, over, snapshot.NamesShown)
-				over = cut(&s.Names, &s.Left, over, snapshot.NamesShown)
+				over = cut(&s.Paths, &s.PathsLeft, over, snapshot.NamesShown)
+				over = cut(&s.Names, &s.NamesLeft, over, snapshot.NamesShown)
 			}
 		}
 		over = cut(&a.Marks, &a.Left.Marks, over, 1)

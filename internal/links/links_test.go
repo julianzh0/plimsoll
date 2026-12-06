@@ -424,6 +424,11 @@ func TestCycleMarks(t *testing.T) {
 	if want := "closed by `src/c.ts` line 1 importing `src/a.ts`, added by this change; " + hint; newRing.Hint != want {
 		t.Errorf("a new ring's hint = %q, want %q", newRing.Hint, want)
 	}
+	six := marksOf(detect(t, snapshottest.Files(ring("a>b"), ring("a>b", "b>c", "c>d", "d>e", "e>f", "f>g", "g>a"))), ruleCycle)[0]
+	if want := "closed by `src/b.ts` line 1 importing `src/c.ts`, `src/c.ts` line 1 importing `src/d.ts`, `src/d.ts` line 1 importing `src/e.ts`, " +
+		"`src/e.ts` line 1 importing `src/f.ts`, `src/f.ts` line 1 importing `src/g.ts` and 1 more, added by this change; " + hint; six.Hint != want {
+		t.Errorf("a ring closed by six imports: hint = %q, want five named and 1 more", six.Hint)
+	}
 
 	renamed := snapshottest.Files(ring("a>b", "b>a"), ring("z>b", "b>z"))
 	renamed.Changes = []snapshot.Change{{Path: "src/b.ts", Added: 1, Removed: 1}, {Path: "src/z.ts", From: "src/a.ts"}}
@@ -600,7 +605,7 @@ func TestImportersOfTheChangeCountDirectAndAtAnyDistance(t *testing.T) {
 			}
 		}
 		changedMany := clone(base)
-		for _, target := range []string{"pa", "pb", "pc", "pd"} {
+		for _, target := range []string{"pa", "pb", "pc", "pd", "pe", "pf"} {
 			changedMany[c.product(target)] += alteration
 		}
 		var rows []string
@@ -615,8 +620,8 @@ func TestImportersOfTheChangeCountDirectAndAtAnyDistance(t *testing.T) {
 			}
 			return file
 		}
-		if want := []string{subject(c.product("pa")), subject(c.product("pb")), subject(c.product("pc")), subject(c.product("pd"))}; !slices.Equal(rows, want) {
-			t.Errorf("four changed files with one importer each: most direct importers = %q, want %q", rows, want)
+		if want := []string{subject(c.product("pa")), subject(c.product("pb")), subject(c.product("pc")), subject(c.product("pd")), subject(c.product("pe"))}; !slices.Equal(rows, want) {
+			t.Errorf("six changed files with one importer each: most direct importers = %q, want %q", rows, want)
 		}
 	})
 }
@@ -624,8 +629,10 @@ func TestImportersOfTheChangeCountDirectAndAtAnyDistance(t *testing.T) {
 func TestMostImportsRanksByDistinctOwnTargets(t *testing.T) {
 	eachLanguage(t, func(t *testing.T, name string, c languageCase) {
 		a, b, cc, d := c.product("a"), c.product("b"), c.product("c"), c.product("d")
+		e, ff, g := c.product("e"), c.product("f"), c.product("g") // three more files of one target: six rows, five shown
 		files := c.tree(map[string]string{
 			a: c.importing(a, []string{b, cc, d}), b: c.importing(b, []string{cc, d}), cc: c.importing(cc, []string{d}), d: c.importing(d, nil),
+			e: c.importing(e, []string{d}), ff: c.importing(ff, []string{d}), g: c.importing(g, []string{d}),
 		})
 		if name == "typescript" {
 			files[a] += `import type { B } from "./b.ts";` + "\n"
@@ -638,8 +645,8 @@ func TestMostImportsRanksByDistinctOwnTargets(t *testing.T) {
 			{Name: "most imports", Subject: b, Value: &two, Before: &two, Unit: "own targets"},
 			{Name: "most imports", Subject: cc, Value: &one, Before: &one, Unit: "own targets"},
 		}
-		if len(rows) != 3 {
-			t.Fatalf("most imports = %+v, want three rows", rows)
+		if len(rows) != 5 {
+			t.Fatalf("most imports = %+v, want five rows", rows)
 		}
 		for i := range want {
 			if !sameStatistic(rows[i], want[i]) {

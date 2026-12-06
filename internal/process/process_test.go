@@ -306,7 +306,7 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 				got = append(got, Detector{}.Wording(m))
 				fitted := m // as the answer's fit leaves it: the names a sentence names, the rest counted
 				fitted.Subject.Names = m.Subject.Names[:min(len(m.Subject.Names), snapshot.NamesShown)]
-				fitted.Subject.Left += len(m.Subject.Names) - len(fitted.Subject.Names)
+				fitted.Subject.NamesLeft += len(m.Subject.Names) - len(fitted.Subject.Names)
 				if sentence := (Detector{}).Wording(fitted); sentence != got[len(got)-1] {
 					t.Errorf("%s: fitted sentence %q, want %q", tc.name, sentence, got[len(got)-1])
 				}

@@ -133,8 +133,10 @@ type Subject struct {
 	Names []string `json:"names,omitempty"` // settings or dependencies the mark names, sorted; for a rule, the imports it names, in order
 	// Unnamed counts further names the mark counts but does not print: values of the own file that are no plain names.
 	Unnamed int `json:"unnamed,omitempty"`
-	// Left counts the paths and names left out to keep the answer within its size; the first three of each stay.
-	Left int `json:"left,omitempty"`
+	// PathsLeft and NamesLeft count the paths and the names left out to keep the answer within its size; the first
+	// snapshot.NamesShown of each stay.
+	PathsLeft int `json:"pathsLeft,omitempty"`
+	NamesLeft int `json:"namesLeft,omitempty"`
 }
 
 // Measured is the measurement behind a mark.

@@ -152,7 +152,7 @@ func holdsCode(tree snapshot.Tree, folder string, productOnly bool) bool {
 	})
 }
 
-// named lists what cannot be checked, sorted, each once and in backticks; past three, the rest are counted.
+// named lists what cannot be checked, sorted, each once and in backticks; past five, the rest are counted.
 func named(what []string) string {
 	slices.Sort(what)
 	what = slices.Compact(what)
@@ -280,8 +280,8 @@ func ruleWording(m answer.Mark) string {
 		for _, p := range m.Subject.Paths {
 			allowed = append(allowed, answer.Folder(p))
 		}
-		if m.Subject.Left > 0 { // left out to keep the answer within its size
-			allowed = append(allowed, fmt.Sprintf("%d more", m.Subject.Left))
+		if m.Subject.PathsLeft > 0 { // left out to keep the answer within its size
+			allowed = append(allowed, fmt.Sprintf("%d more", m.Subject.PathsLeft))
 		}
 		what = "of code outside " + joined(allowed, "and")
 	}

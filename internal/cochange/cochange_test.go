@@ -141,19 +141,19 @@ func rowsNamed(f answer.Findings, name string) []answer.Statistic {
 }
 
 func TestTopPairsAndTheirCountAreStatistics(t *testing.T) {
-	c, d, e := "src/c.ts", "src/d.ts", "src/e.ts"
-	history := slices.Concat(times(9, a, b), times(3, a), times(7, d, e), times(7, c, d), times(5, c, e))
-	f := Detector{}.Detect(sample{files: files(c, d, e), base: history}.build(t))
+	c, d, e, g, h := "src/c.ts", "src/d.ts", "src/e.ts", "src/g.ts", "src/h.ts"
+	history := slices.Concat(times(9, a, b), times(3, a), times(7, d, e), times(7, c, d), times(6, g, h), times(5, c, e), times(5, h, e))
+	f := Detector{}.Detect(sample{files: files(c, d, e, g, h), base: history}.build(t))
 	count := rowsNamed(f, "pairs with at least 5 shared commits")
-	if len(count) != 1 || *count[0].Value != 4 || *count[0].Before != 4 || count[0].Unit != "pairs" {
-		t.Errorf("count rows = %+v, want one with 4 pairs", count)
+	if len(count) != 1 || *count[0].Value != 6 || *count[0].Before != 6 || count[0].Unit != "pairs" {
+		t.Errorf("count rows = %+v, want one with 6 pairs", count)
 	}
 	pairs := rowsNamed(f, "pair")
 	subjects := []string{}
 	for _, p := range pairs {
 		subjects = append(subjects, p.Subject)
 	}
-	if want := []string{"src/a.ts + tests/fakes/b.ts", "src/c.ts + src/d.ts", "src/d.ts + src/e.ts", "src/c.ts + src/e.ts"}; !slices.Equal(subjects, want) {
+	if want := []string{"src/a.ts + tests/fakes/b.ts", "src/c.ts + src/d.ts", "src/d.ts + src/e.ts", "src/g.ts + src/h.ts", "src/c.ts + src/e.ts"}; !slices.Equal(subjects, want) {
 		t.Errorf("pair rows = %q, want %q", subjects, want)
 	}
 	if first := pairs[0]; *first.Value != 9 || *first.Before != 9 || first.Unit != "shared commits" || first.Note != "of the 12 that touched either" {

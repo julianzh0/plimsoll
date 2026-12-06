@@ -105,7 +105,7 @@ func growth(before, now float64) string {
 }
 
 func additionSentence(m answer.Mark, singular, plural string) string {
-	added := len(m.Subject.Names) + m.Subject.Left // its one path is never left out, its first names stay
+	added := len(m.Subject.Names) + m.Subject.NamesLeft // its one path is never left out, its first names stay
 	what := fmt.Sprintf("%d %s that were not there", added, plural)
 	if added == 1 {
 		what = fmt.Sprintf("1 %s that was not there", singular)
@@ -115,8 +115,8 @@ func additionSentence(m answer.Mark, singular, plural string) string {
 		counts = fmt.Sprintf("%s now, %s at the base", answer.Count(m.Measured.Value), answer.Count(*m.Measured.Before))
 	}
 	names := answer.QuotedList(m.Subject.Names) // every name the answer keeps: they are what the agent decides on
-	if m.Subject.Left > 0 {
-		names += fmt.Sprintf(" and %d more", m.Subject.Left)
+	if m.Subject.NamesLeft > 0 {
+		names += fmt.Sprintf(" and %d more", m.Subject.NamesLeft)
 	}
 	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, names, counts)
 }

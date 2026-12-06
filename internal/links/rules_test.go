@@ -91,14 +91,14 @@ func TestImportRuleMarksInEachLanguage(t *testing.T) {
 			}
 			c.clauseOf(t, m.Subject.Names[0], "domain/x", "adapters/y")
 		}
-		marks = check("four imports", parts, []string{"domain/x>adapters/y", "domain/x>adapters/z", "domain/w>adapters/y", "domain/v>adapters/y", "shared/s", "other/o"}, 4, 4)
-		if names := marks[0].Subject.Names; len(names) != 4 {
-			t.Errorf("four imports: names %q, want four", names)
+		marks = check("six imports", parts, []string{"domain/x>adapters/y", "domain/x>adapters/z", "domain/w>adapters/y", "domain/v>adapters/y",
+			"domain/q>adapters/y", "domain/p>adapters/y", "shared/s", "other/o"}, 6, 6)
+		if names := marks[0].Subject.Names; len(names) != 5 {
+			t.Errorf("six imports: names %q, want the first five", names)
 		} else {
-			c.clauseOf(t, names[0], "domain/v", "adapters/y")
-			c.clauseOf(t, names[1], "domain/w", "adapters/y")
-			c.clauseOf(t, names[2], "domain/x", "adapters/y")
-			c.clauseOf(t, names[3], "domain/x", "adapters/z")
+			for i, from := range []string{"domain/p", "domain/q", "domain/v", "domain/w", "domain/x"} {
+				c.clauseOf(t, names[i], from, "adapters/y")
+			}
 		}
 		check("inside the folder and allowed", parts, []string{"domain/x>domain/z", "domain/x>shared/s", "adapters/y", "other/o"}, 0, 0)
 		check("a folder made later", parts, []string{"domain/x>fresh/n", "adapters/y", "shared/s", "other/o"}, 0, 1)
@@ -355,7 +355,7 @@ func TestImportRuleWordingStandingEvidenceAndReport(t *testing.T) {
 		{mark(ruleOnly, answer.Resolved, 0, 3), "Code under `src/domain/` has no import of code outside `src/domain/` and `src/adapters/` now; it had 3 at the base."},
 		{func() answer.Mark { // allowed folders left out to keep the answer within its size
 			m := mark(ruleOnly, answer.Resolved, 0, 3)
-			m.Subject.Left = 2
+			m.Subject.PathsLeft = 2
 			return m
 		}(), "Code under `src/domain/` has no import of code outside `src/domain/`, `src/adapters/` and 2 more now; it had 3 at the base."},
 	} {

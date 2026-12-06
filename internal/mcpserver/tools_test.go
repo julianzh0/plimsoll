@@ -166,14 +166,18 @@ func TestEveryAnswerMatchesTheOutputSchema(t *testing.T) {
 		}
 		for _, a := range []answer.Answer{status, report} { // as fit leaves an answer too long for a client
 			rows, limit := answer.Section{Detector: "rows", Notes: []string{}}, 1000.0
+			cycle := answer.Mark{ID: "links.cycle:s", Change: answer.New, Confidence: answer.Exact, Measured: answer.Measured{Value: 3000, Unit: "files"},
+				Subject: answer.Subject{Kind: "files"}} // its paths and names are cut too
+			a.Standing = slices.Clone(a.Standing)
 			for i := range 3000 {
 				path := fmt.Sprintf("src/s%04d.ts", i)
-				a.Standing = append(slices.Clone(a.Standing), answer.Mark{ID: answer.ID("shape", "file-size", path), Change: answer.Standing,
+				a.Standing = append(a.Standing, answer.Mark{ID: answer.ID("shape", "file-size", path), Change: answer.Standing,
 					Confidence: answer.Exact, Measured: answer.Measured{Value: 1600, Limit: &limit, Unit: "lines"},
-					Subject: answer.Subject{Kind: "file", Paths: []string{path, path + "x", path + "y", path + "z"}}})
+					Subject: answer.Subject{Kind: "file", Paths: []string{path}}})
 				rows.Statistics = append(rows.Statistics, answer.Statistic{Name: "row", Subject: path})
+				cycle.Subject.Paths, cycle.Subject.Names = append(cycle.Subject.Paths, path), append(cycle.Subject.Names, path)
 			}
-			a.Sections = append(slices.Clone(a.Sections), rows)
+			a.Sections, a.Marks = append(slices.Clone(a.Sections), rows), append([]answer.Mark{cycle}, a.Marks...)
 			answers = append(answers, answer.Fit(a, q.Wording()))
 		}
 		if name == "every detector" && (!kinds["files"] || !kinds["setting"] || !kinds["file"] || !kinds["folders"]) {

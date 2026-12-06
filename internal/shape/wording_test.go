@@ -29,7 +29,7 @@ func addition(rule, path string, names []string, now float64, before *float64) a
 
 // fitted is a mark whose subject lost left names to keep the answer within its size.
 func fitted(m answer.Mark, left int) answer.Mark {
-	m.Subject.Left = left
+	m.Subject.NamesLeft = left
 	return m
 }
 

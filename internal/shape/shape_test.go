@@ -64,33 +64,33 @@ func TestDetectOnEachLanguageSample(t *testing.T) {
 		dependencies         map[string]string
 		notAnalysed          []string
 	}{
-		{"typescript", 10, 17, 3, 1.7, []string{"tests/store.test.ts", "src/store.ts", "src/util.spec.ts"},
+		{"typescript", 10, 17, 3, 1.7, []string{"tests/store.test.ts", "src/store.ts", "src/util.spec.ts", "tests/fakes/clock.ts", "src/index.ts"},
 			map[string]string{"package.json": "express, pg"}, nil},
-		{"go", 11, 12, 0, 1.1, []string{"internal/store/store_test.go", "internal/store/store.go", "cmd/app/main.go"},
+		{"go", 11, 12, 0, 1.1, []string{"internal/store/store_test.go", "internal/store/store.go", "cmd/app/main.go", "internal/store/helpers_test.go"},
 			map[string]string{"go.mod": "github.com/a/b"}, []string{"no `.env.example`, so no settings were counted or compared"}},
-		{"python", 13, 10, 3, 0.8, []string{"src/app/store.py", "tests/test_store.py", "src/app/config.py"},
+		{"python", 13, 10, 3, 0.8, []string{"src/app/store.py", "tests/test_store.py", "src/app/config.py", "scripts/seed.py", "tests/conftest.py"},
 			map[string]string{"pyproject.toml": "httpx, pydantic-settings"}, nil},
-		{"dart", 33, 19, 0, 0.6, []string{"integration_test/app_test.dart", "lib/src/app.dart", "test/store_test.dart"}, map[string]string{"pubspec.yaml": "flutter, http, provider"}, nil},
-		{"java", 43, 31, 0, 0.7, []string{"src/main/java/com/acme/notes/store/NoteStore.java", "src/main/java/com/acme/notes/App.java", "src/test/java/com/acme/notes/AppTest.java"},
+		{"dart", 33, 19, 0, 0.6, []string{"integration_test/app_test.dart", "lib/src/app.dart", "test/store_test.dart", "lib/src/store.dart", "lib/src/note.dart"}, map[string]string{"pubspec.yaml": "flutter, http, provider"}, nil},
+		{"java", 43, 31, 0, 0.7, []string{"src/main/java/com/acme/notes/store/NoteStore.java", "src/main/java/com/acme/notes/App.java", "src/test/java/com/acme/notes/AppTest.java", "src/test/java/com/acme/notes/store/NoteStoreTest.java", "src/main/java/com/acme/notes/model/Note.java"},
 			map[string]string{"pom.xml": "com.fasterxml.jackson.core:jackson-databind, org.postgresql:postgresql"}, []string{"no `.env.example`, so no settings were counted or compared"}},
-		{"kotlin", 57, 32, 0, 0.6, []string{"build.gradle.kts", "src/androidTest/kotlin/com/acme/tasks/MainScreenTest.kt", "src/main/kotlin/com/acme/tasks/Main.kt"},
+		{"kotlin", 57, 32, 0, 0.6, []string{"build.gradle.kts", "src/androidTest/kotlin/com/acme/tasks/MainScreenTest.kt", "src/main/kotlin/com/acme/tasks/Main.kt", "src/test/kotlin/com/acme/tasks/data/TestTaskDao.kt", "src/test/kotlin/com/acme/tasks/data/TaskRepositoryTest.kt"},
 			map[string]string{"build.gradle.kts": "io.ktor:ktor-bom, io.ktor:ktor-client-core, org.jetbrains.kotlinx:kotlinx-coroutines-core, org.slf4j:slf4j-simple"},
 			[]string{"no `.env.example`, so no settings were counted or compared"}},
-		{"csharp", 48, 26, 0, 0.5, []string{"Acme.Notes/Store/NoteStore.cs", "Acme.Notes.Tests/NoteStoreTests.cs", "Acme.Notes.Tests/Support/FixedClock.cs"},
+		{"csharp", 48, 26, 0, 0.5, []string{"Acme.Notes/Store/NoteStore.cs", "Acme.Notes.Tests/NoteStoreTests.cs", "Acme.Notes.Tests/Support/FixedClock.cs", "Acme.Notes/Program.cs", "Acme.Notes/Store/Clock.cs"},
 			map[string]string{"Acme.Notes/Acme.Notes.csproj": "Microsoft.Extensions.Configuration, Npgsql, System.Text.Json"},
 			[]string{"no `.env.example`, so no settings were counted or compared"}},
-		{"c", 45, 9, 0, 0.2, []string{"src/tally.c", "src/buffer.c", "tests/test_tally.c"}, nil, []string{
+		{"c", 45, 9, 0, 0.2, []string{"src/tally.c", "src/buffer.c", "tests/test_tally.c", "src/buffer.h", "include/tally.h"}, nil, []string{
 			"no `.env.example`, so no settings were counted or compared", "no known dependency manifest outside test and other code, so no dependency count",
 		}},
-		{"cpp", 66, 15, 0, 0.2, []string{"src/store.cc", "include/notes/store.hpp", "src/main.cpp"},
+		{"cpp", 66, 15, 0, 0.2, []string{"src/store.cc", "include/notes/store.hpp", "src/main.cpp", "tests/store_test.cc", "include/notes/note.h"},
 			map[string]string{"vcpkg.json": "fmt, sqlite3"}, []string{"no `.env.example`, so no settings were counted or compared"}},
-		{"swift", 56, 11, 0, 0.2, []string{"Package.swift", "Sources/NotesCore/Store.swift", "Sources/notes/main.swift"},
+		{"swift", 56, 11, 0, 0.2, []string{"Package.swift", "Sources/NotesCore/Store.swift", "Sources/notes/main.swift", "Sources/NotesCore/Config.swift", "Tests/NotesCoreTests/StoreTests.swift"},
 			map[string]string{"Package.swift": "swift-argument-parser, swift-log"}, []string{"no `.env.example`, so no settings were counted or compared"}},
-		{"rust", 86, 41, 0, 0.5, []string{"src/store/memory.rs", "src/model.rs", "src/lib.rs"},
+		{"rust", 86, 41, 0, 0.5, []string{"src/store/memory.rs", "src/model.rs", "src/lib.rs", "src/main.rs", "src/store/mod.rs"},
 			map[string]string{"Cargo.toml": "anyhow, clap, libc, log, notes-store, serde"}, []string{"no `.env.example`, so no settings were counted or compared"}},
-		{"mixed", 8, 10, 0, 1.3, []string{"service/main_test.go", "service/main.go", "web/src/app.test.ts"},
+		{"mixed", 8, 10, 0, 1.3, []string{"service/main_test.go", "service/main.go", "web/src/app.test.ts", "web/src/app.ts"},
 			map[string]string{"go.mod": "", "package.json": ""}, []string{"no `.env.example`, so no settings were counted or compared"}},
-		{"python-declared", 11, 10, 0, 0.9, []string{"checks/test_flow.py", "src/app/service.py", "tests/test_service.py"},
+		{"python-declared", 11, 10, 0, 0.9, []string{"checks/test_flow.py", "src/app/service.py", "tests/test_service.py", "checks/helpers.py", "lib/core/model.py"},
 			map[string]string{"pyproject.toml": ""}, []string{"no `.env.example`, so no settings were counted or compared"}},
 		{"unproven", 4, 3, 0, 0.8, []string{"bin/run.sh", "tests/check.sh"}, nil, []string{
 			"no `.env.example`, so no settings were counted or compared", "no known dependency manifest outside test and other code, so no dependency count",
@@ -114,7 +114,7 @@ func TestDetectOnEachLanguageSample(t *testing.T) {
 					largest = append(largest, s.Subject)
 				}
 			}
-			if len(largest) > snapshot.NamesShown || !slices.Equal(largest[:min(len(largest), len(tc.largest))], tc.largest) {
+			if !slices.Equal(largest, tc.largest) {
 				t.Errorf("Detect(%s) largest code files = %v, want %v", tc.name, largest, tc.largest)
 			}
 			for manifest, names := range tc.dependencies {

@@ -203,7 +203,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   resolved or acknowledged marks keeps the first item of each rule and counts the items of a rule it leaves out by
   folder; a list of names in one line names five and counts the rest; status counts every report-only, touched and standing item before any is left out; the
   headline counts each area's marks rather than listing them. What each list keeps (its first item, each rule's
-  first mark, the first row of each detector) is sent whole, even past 22,000 bytes.
+  first mark and the count of the others, the first row and note of each detector) is sent whole, even past 22,000
+  bytes.
 
 ## What plimsoll does not read
 
@@ -316,7 +317,7 @@ Or let your agent do all of this: see [Let your agent set it up](#let-your-agent
 
 Without `base`, a question compares with the default base the repository declares in `.plimsoll.toml`, and the
 answer's first line says so. Every result carries the text in `content` and the same answer as `structuredContent`. An answer may shorten, never
-hide: what it leaves out it counts ("3 more: `report` lists them"), and `structuredContent` holds and counts the same
+hide: what it leaves out it counts ("and 3 more"), and `structuredContent` holds and counts the same
 items as the text.
 
 ## Learn more

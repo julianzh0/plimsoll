@@ -38,7 +38,7 @@ func (Detector) Wording(m answer.Mark) string {
 		if m.Subject.Unnamed > 0 {
 			unnamed = fmt.Sprintf(" and %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1])
 		}
-		added, named := m.Subject.Names, len(m.Subject.Names)+m.Subject.Left // Left: the names the answer left out
+		added, named := m.Subject.Names, len(m.Subject.Names)+m.Subject.NamesLeft
 		switch shown := added[:min(len(added), snapshot.NamesShown)]; {
 		case named > len(shown):
 			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(shown), named-len(shown)+m.Subject.Unnamed))

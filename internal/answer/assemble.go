@@ -162,12 +162,12 @@ func footprint(f snapshot.Footprint) *Footprint {
 // when Subject gains a field this does not compare.
 func (s Subject) equal(o Subject) bool {
 	_ = struct {
-		Kind          string
-		Paths, Names  []string
-		Unnamed, Left int
+		Kind                          string
+		Paths, Names                  []string
+		Unnamed, PathsLeft, NamesLeft int
 	}(s)
 	sameList := func(a, b []string) bool { return (a == nil) == (b == nil) && slices.Equal(a, b) }
-	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && s.Left == o.Left && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
+	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && s.PathsLeft == o.PathsLeft && s.NamesLeft == o.NamesLeft && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
 }
 
 func shownAsMark(marks []Mark, subject Subject) bool {

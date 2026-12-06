@@ -91,8 +91,8 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	if s, _ := statistic(copied, "functions left out as code that existed before", ""); s.Note != "1: 1 found at the base (`src/new.ts` `seven` in `src/old.ts`)" {
 		t.Errorf("Detect(a copy) left-out row = %+v, want the copy named", s)
 	}
-	five := fn("alpha", 7, 0) + "\n" + fn("bravo", 8, 0) + "\n" + fn("charlie", 9, 0) + "\n" + fn("delta", 10, 0) + "\n" + fn("echo", 11, 0) + "\n" + fn("foxtrot", 12, 0) + "\n" + fn("golf", 13, 0)
-	copies := detect(t, snapshottest.Files(map[string]string{"src/old.ts": five}, map[string]string{"src/old.ts": five, "src/new.ts": five}), rules)
+	seven := fn("alpha", 7, 0) + "\n" + fn("bravo", 8, 0) + "\n" + fn("charlie", 9, 0) + "\n" + fn("delta", 10, 0) + "\n" + fn("echo", 11, 0) + "\n" + fn("foxtrot", 12, 0) + "\n" + fn("golf", 13, 0)
+	copies := detect(t, snapshottest.Files(map[string]string{"src/old.ts": seven}, map[string]string{"src/old.ts": seven, "src/new.ts": seven}), rules)
 	if s, _ := statistic(copies, "functions left out as code that existed before", ""); !strings.HasPrefix(s.Note, "7: 7 found at the base (") ||
 		strings.Count(s.Note, " in `src/old.ts`") != 5 || !strings.HasSuffix(s.Note, " and 2 more)") {
 		t.Errorf("Detect(seven copies) left-out row = %+v, want the 7 counted, five named and 2 more", s)

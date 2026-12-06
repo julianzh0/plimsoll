@@ -22,6 +22,7 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	cycle := fileMark("src/cycle/a0000.ts", New) // a cycle of 3,000 files is one mark
 	for i := range 3000 {
 		cycle.Subject.Paths = append(cycle.Subject.Paths, fmt.Sprintf("src/cycle/a%04d.ts", i))
+		cycle.Subject.Names = append(cycle.Subject.Names, fmt.Sprintf("name%04d", i)) // each list counts its own
 	}
 	f.Marks = append([]Mark{cycle}, f.Marks...)
 	pair := fileMark("docs/plans/a.md", Standing) // a sentence names both files of a pair
@@ -69,15 +70,15 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if len(asked.Radius.Paths) != 3000 || len(asked.Marks[0].Subject.Paths) != 3001 {
 			t.Errorf("Fit(%s) shortened the answer it was given: %d radius paths, %d cycle paths", q, len(asked.Radius.Paths), len(asked.Marks[0].Subject.Paths))
 		}
-		if kept, omitted := rows(a); kept+omitted != given || len(a.Sections) > 0 && a.Sections[1].Statistics[0].Name != RadiusRow {
-			t.Errorf("Fit(%s) rows and notes = %d + %d omitted; want %d counted, the radius row kept", q, kept, omitted, given)
+		if kept, omitted := rows(a); kept+omitted != given || q == Report && (len(a.Sections) != 2 || a.Sections[1].Statistics[0].Name != RadiusRow || len(a.Sections[0].Notes) != 1) {
+			t.Errorf("Fit(%s) rows and notes = %d + %d omitted; want %d counted, the radius row and the first note kept", q, kept, omitted, given)
 		}
 		encoded, err := json.Marshal(a)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if len(encoded) > answerBytes || len(a.Marks)+a.More+a.Left.Marks != 13 ||
-			len(a.Marks[0].Subject.Paths)+a.Marks[0].Subject.Left != 3001 || len(a.Standing)+Items(a.Left.Standing) != 3002 || len(a.Standing[0].Subject.Paths) != 2 ||
+			len(a.Marks[0].Subject.Paths)+a.Marks[0].Subject.PathsLeft != 3001 || len(a.Marks[0].Subject.Names)+a.Marks[0].Subject.NamesLeft != 3000 || len(a.Standing)+Items(a.Left.Standing) != 3002 || len(a.Standing[0].Subject.Paths) != 2 ||
 			len(a.Resolved)+Items(a.Left.Resolved) != 3000 {
 			t.Errorf("Fit(%s) = %d bytes, %d+%d marks, %d+%d standing; want at most %d bytes, 13 marks and 3002 standing counted, the pair first with both files",
 				q, len(encoded), len(a.Marks), a.More, len(a.Standing), Items(a.Left.Standing), answerBytes)
@@ -112,8 +113,9 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	asked := Assemble(Report, "0.1.0", sample(), []Result{{"process", small}, {"links", rows}})
 	a := Fit(asked, wording())
 	if encoded, _ := json.Marshal(a); len(encoded) > answerBytes || len(a.Sections[0].Statistics) != 2 || len(a.Sections[0].Notes) != 1 ||
-		len(a.Sections[1].Statistics)+a.Sections[1].Omitted != 3000 || len(a.NotAnalysed) != len(asked.NotAnalysed) || len(asked.NotAnalysed) < 2 {
-		t.Errorf("Fit(rows) = %d bytes, sections %+v, %d+%d rows, %d of %d not analysed; want the small section whole, 3000 rows counted, every not-analysed entry",
+		len(a.Sections[1].Statistics)+a.Sections[1].Omitted != 3000 || len(a.NotAnalysed) != len(asked.NotAnalysed) || len(asked.NotAnalysed) < 2 ||
+		!strings.Contains(Render(a, wording()), leftOutPhrase(a.Sections[1].Omitted)) {
+		t.Errorf("Fit(rows) = %d bytes, sections %+v, %d+%d rows, %d of %d not analysed; want the small section whole, 3000 rows counted in the text, every not-analysed entry",
 			len(encoded), a.Sections[0], len(a.Sections[1].Statistics), a.Sections[1].Omitted, len(a.NotAnalysed), len(asked.NotAnalysed))
 	}
 }

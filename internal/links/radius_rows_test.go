@@ -132,6 +132,8 @@ func TestTheImportersOfTheChangeInExactWords(t *testing.T) {
 		"internal/b/b_test.go": pkg("b", "internal/z", "var t = z.Zed()"),
 		"examples/e/e.go":      pkg("e", "internal/z", "var E = z.Zed()"),
 		"internal/y/y.go":      pkg("y", "internal/a", "var Y = a.Run()"),
+		"internal/x/x.go":      pkg("x", "internal/a", "var X = a.Run()"),
+		"internal/w/w.go":      pkg("w", "internal/a", "var W = a.Run()"),
 		"main.go":              pkg("main", "internal/b", "func main() { _ = b.B }"),
 	}
 	now := maps.Clone(base)
@@ -145,10 +147,10 @@ func TestTheImportersOfTheChangeInExactWords(t *testing.T) {
 		}
 	}
 	want := []string{
-		"importers of the change : 4 files directly (2 product, 1 test, 1 other), 5 at any distance (3 product, 1 test, 1 other); " +
-			"in `internal/b/` 2, the root 1, `examples/e/` 1, `internal/y/` 1; 3 of 5 product code files",
+		"importers of the change : 6 files directly (4 product, 1 test, 1 other), 7 at any distance (5 product, 1 test, 1 other); " +
+			"in `internal/b/` 2, the root 1, `examples/e/` 1, `internal/w/` 1, `internal/x/` 1, 1 in other folders; 5 of 7 product code files",
+		"direct importers of internal/a/: 3 files; 3 product, 0 test",
 		"direct importers of internal/z/: 3 files; 1 product, 1 test, 1 other",
-		"direct importers of internal/a/: 1 file; 1 product, 0 test",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("rows =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

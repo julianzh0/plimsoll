@@ -10,4 +10,5 @@ time and the others wait their turn. Questions that need the same history share 
 parse one file at a time, so memory stays bounded however many questions a client sends at once (G-12 states exactly
 what is bounded).
 An analysed repository cannot make one question cost more than its size (G-13), and an answer's JSON stays within
-what Claude Code shows the agent whole, its lists ending early with what they leave out counted (G-14).
+what Claude Code shows the agent whole, its lists ending early with what they leave out counted; only what each list
+keeps whole can pass it (G-14).
