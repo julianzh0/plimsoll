@@ -59,7 +59,7 @@ runs: scan
 | `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | G-14 |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | G-3 |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
-| `TestTheHeadlineListsEveryFailingMarkBeforeStatusCutsThemToFive` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
+| `TestTheHeadlineCountsEveryFailingMarkBeforeStatusCutsThemToFive` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
 | `TestLayoutSaysWhatIsDeclaredAndWhatIsNotUsed` | `internal/answer/layout_test.go` | unit | — | — |
 | `TestLayoutLinesHoldNoValueFromOutsideTheRepository` | `internal/answer/layout_test.go` | unit | — | G-2 |
 | `TestCompareDerivesTheChange` | `internal/answer/mark_test.go` | unit | — | — |
@@ -71,7 +71,7 @@ runs: scan
 | `TestNoAnswerUsesForbiddenWords` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestSampleAnswersAreTheSameFromTheirOwnJSON` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainAnswersForOneItem` | `internal/answer/questions_test.go` | unit | — | — |
-| `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/answer/questions_test.go` | unit | — | G-14 |
+| `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/mcpserver/tools_test.go` | unit | — | G-14 |
 | `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestExplainSaysAnItemIsAcknowledged` | `internal/answer/questions_test.go` | unit | — | — |

@@ -57,7 +57,7 @@ func header(text *strings.Builder, a Answer) {
 	if a.Question != Explain {
 		counts := fmt.Sprintf("%d new, %d grown, %d resolved", a.Counts.New, a.Counts.Grown, a.Counts.Resolved)
 		if len(a.ReportOnly) > 0 {
-			counts += fmt.Sprintf("; %d more in `report` only", len(a.ReportOnly))
+			counts += fmt.Sprintf("; %d more in `report` only", len(a.ReportOnly)+a.Left.ReportOnly)
 		}
 		text.WriteString(counts + "\n")
 	}
@@ -91,11 +91,10 @@ func marks(text *strings.Builder, a Answer, w Wording) {
 	for i, m := range a.Marks {
 		fmt.Fprintf(text, "%d. [%s, %s] %s\n   verify: %s id: %s\n", i+1, m.Change, m.Confidence, sentence(w, m), m.Hint, m.ID)
 	}
-	if a.More > 0 && a.Question == Status {
+	if a.More > 0 {
 		fmt.Fprintf(text, "%d more: `report` lists them.\n", a.More)
-	} else if a.More > 0 {
-		text.WriteString(leftOut(a.More))
 	}
+	text.WriteString(leftOut(a.Left.Marks))
 	text.WriteString("\n")
 }
 
@@ -118,7 +117,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	}
 	fmt.Fprintf(text, "Standing (already at the base, not grown): %s%s.\n", standingLine(a, w), inline(a.Left.Standing))
 	if len(a.Acknowledged) > 0 {
-		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged), "standing item"), a.AcknowledgedIn)
+		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged)+a.Left.Acknowledged, "standing item"), a.AcknowledgedIn)
 	}
 	trailer(text, a)
 	whats := make([]string, 0, len(a.NotAnalysed))
@@ -137,26 +136,17 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("Resolved: none.\n")
 	} else {
 		text.WriteString("Resolved:\n")
-		for _, m := range a.Resolved {
-			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
-		}
-		text.WriteString(leftOut(a.Left.Resolved))
+		list(text, a.Resolved, a.Left.Resolved, w, true)
 	}
 	if len(a.ReportOnly) > 0 {
 		text.WriteString("In `report` only (not counted in `status`):\n")
-		for _, m := range a.ReportOnly {
-			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
-		}
-		text.WriteString(leftOut(a.Left.ReportOnly))
+		list(text, a.ReportOnly, a.Left.ReportOnly, w, true)
 	}
 	if len(a.Touched) == 0 {
 		text.WriteString("Touched but not created by this change: none.\n")
 	} else {
 		text.WriteString("Touched but not created by this change:\n")
-		for _, m := range a.Touched {
-			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
-		}
-		text.WriteString(leftOut(a.Left.Touched))
+		list(text, a.Touched, a.Left.Touched, w, true)
 	}
 	if a.Radius != nil && len(a.Radius.Paths) > 0 {
 		fmt.Fprintf(text, "Blast radius files: %s.\n", QuotedList(a.Radius.Paths))
@@ -177,17 +167,11 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("Standing (already at the base, not grown): none.\n")
 	} else {
 		text.WriteString("Standing (already at the base, not grown):\n")
-		for _, m := range a.Standing {
-			fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
-		}
-		text.WriteString(leftOut(a.Left.Standing))
+		list(text, a.Standing, a.Left.Standing, w, false)
 	}
 	if len(a.Acknowledged) > 0 {
 		fmt.Fprintf(text, "Acknowledged in `%s` (standing, not listed above):\n", a.AcknowledgedIn)
-		for _, m := range a.Acknowledged {
-			fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
-		}
-		text.WriteString(leftOut(a.Left.Acknowledged))
+		list(text, a.Acknowledged, a.Left.Acknowledged, w, false)
 	}
 	trailer(text, a)
 	if len(a.NotAnalysed) == 0 {
@@ -312,20 +296,37 @@ func Short(commit string) string {
 	return commit[:min(len(commit), commitShown)]
 }
 
-// leftOut is the line that counts a list's items the answer leaves out to stay within its size; "" when none is.
+// list writes one line per mark, with how to verify it when verify is set, and counts the left marks after them.
+func list(text *strings.Builder, marks []Mark, left int, w Wording, verify bool) {
+	for _, m := range marks {
+		if verify {
+			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
+		} else {
+			fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
+		}
+	}
+	text.WriteString(leftOut(left))
+}
+
+// leftOutPhrase counts the items a list leaves out to keep the answer within its size.
+func leftOutPhrase(n int) string {
+	return fmt.Sprintf("%d more left out to keep the answer within the size an agent's client shows", n)
+}
+
+// leftOut is the line of leftOutPhrase after a list; "" when nothing is left out.
 func leftOut(n int) string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf("- %d more left out: the answer is kept within the size an agent's client shows.\n", n)
+	return "- " + leftOutPhrase(n) + ".\n"
 }
 
-// inline counts a one-line list's items left out the same way; "" when none is.
+// inline is leftOutPhrase at the end of a one-line list; "" when nothing is left out.
 func inline(n int) string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf(", and %d more left out to keep the answer within the size an agent's client shows", n)
+	return ", and " + leftOutPhrase(n)
 }
 
 // Folders counts paths by their first two folders ("" for the root), the largest first: the first three, and how many
@@ -368,11 +369,6 @@ func FoldersText(named []FolderCount, others int) string {
 	return strings.Join(parts, ", ")
 }
 
-// InFolders counts paths by their first two folders, the largest first, the first three named and the rest counted.
-func InFolders(paths []string) string {
-	return FoldersText(Folders(paths))
-}
-
 // headlineBlock writes the areas and the blast radius right after the first line (R-30): the areas that got worse
 // with their number of marks (the numbered marks below carry the identifiers), those better and those not analysed.
 func headlineBlock(text *strings.Builder, h *Headline, r *Radius) {
@@ -381,7 +377,7 @@ func headlineBlock(text *strings.Builder, h *Headline, r *Radius) {
 		for _, area := range h.Areas {
 			switch {
 			case area.State == AreaFail:
-				worse = append(worse, fmt.Sprintf("%s %d", area.Name, len(area.Marks)))
+				worse = append(worse, fmt.Sprintf("%s %d", area.Name, area.Marks))
 			case area.State == AreaNotAnalysed:
 				notAnalysed = append(notAnalysed, area.Name)
 			case area.Better():

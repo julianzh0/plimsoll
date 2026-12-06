@@ -380,11 +380,7 @@ func gone(before, now []string) string {
 	if len(removed) == 0 {
 		return ""
 	}
-	shown := answer.QuotedList(removed[:min(len(removed), snapshot.NamesShown)])
-	if len(removed) > snapshot.NamesShown {
-		shown += fmt.Sprintf(" and %d more", len(removed)-snapshot.NamesShown)
-	}
-	return " Gone since the base: " + shown + "."
+	return " Gone since the base: " + answer.Named(removed) + "."
 }
 
 func additionMark(rule, path string, added []string, now, before int, existed bool, unit, hint string) answer.Mark {

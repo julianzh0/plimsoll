@@ -60,11 +60,7 @@ linters:
     forbidigo:
       analyze-types: true
       forbid:
-        - pattern: ^http\.ListenAndServe(TLS)?$
-          msg: outside-cmd, serve only from cmd
-        - pattern: ^http\.Serve(TLS)?$
-          msg: outside-cmd, serve only from cmd
-        - pattern: ^http\.Server$
+        - pattern: ^http\.(ListenAndServe(TLS)?|Serve(TLS)?|Server)$
           msg: outside-cmd, serve only from cmd
         - pattern: ^testing\.(T|B|F)\.Skip(f|Now)?$
         - pattern: ^fmt\.Print(f|ln)?$

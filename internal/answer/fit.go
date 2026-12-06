@@ -8,9 +8,10 @@ import "encoding/json"
 // token, so 10,000 tokens hold at least 23,300 bytes; 22,000 leaves about 5% for an answer denser than those.
 const answerBytes = 22_000
 
-// Left counts the items of each list an answer leaves out to stay within answerBytes; marks, radius paths and
-// evidence lines count theirs in More, Radius.Omitted and Evidence.Omitted.
+// Left counts the items of each list an answer leaves out to stay within answerBytes; radius paths and evidence lines
+// count theirs in Radius.Omitted and Evidence.Omitted.
 type Left struct {
+	Marks        int `json:"marks,omitempty"`
 	Resolved     int `json:"resolved,omitempty"`
 	ReportOnly   int `json:"reportOnly,omitempty"`
 	Touched      int `json:"touched,omitempty"`
@@ -19,11 +20,11 @@ type Left struct {
 	NotAnalysed  int `json:"notAnalysed,omitempty"`
 }
 
-// fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: what the
+// Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: what the
 // repository acknowledges, then what stood at the base, what the change touched, what only report counts, the radius
 // paths, the evidence, what was resolved, what was not analysed, and the marks last. Each list keeps its order and
-// loses its last items.
-func fit(a Answer) Answer {
+// its first item, so a list with items left out never reads as empty, and loses its last items.
+func Fit(a Answer) Answer {
 	for over := size(a) - answerBytes; over > 0; {
 		over = cut(&a.Acknowledged, &a.Left.Acknowledged, over)
 		over = cut(&a.Standing, &a.Left.Standing, over)
@@ -37,19 +38,19 @@ func fit(a Answer) Answer {
 		}
 		over = cut(&a.Resolved, &a.Left.Resolved, over)
 		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over)
-		over = cut(&a.Marks, &a.More, over)
+		over = cut(&a.Marks, &a.Left.Marks, over)
 		if over > 0 {
-			return a // every list is empty: what is left has no list to shorten
+			return a // every list is down to its first item: nothing more to shorten
 		}
 		over = size(a) - answerBytes // the counts just set take a few bytes of their own
 	}
 	return a
 }
 
-// cut drops the last items of a list until about over bytes are gone, counting them in left, and says how many
-// bytes are still over.
+// cut drops the last items of a list, all but its first, until about over bytes are gone, counting them in left, and
+// says how many bytes are still over.
 func cut[T any](items *[]T, left *int, over int) int {
-	for over > 0 && len(*items) > 0 {
+	for over > 0 && len(*items) > 1 {
 		last := len(*items) - 1
 		over -= size((*items)[last]) + len(",")
 		*items = (*items)[:last]

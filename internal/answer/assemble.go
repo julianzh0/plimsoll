@@ -127,19 +127,12 @@ func headline(s snapshot.Snapshot, marks, resolved []Mark, ran []string) *Headli
 		deciding := func(kind string) bool {
 			return slices.Contains(area.Kinds, kind) && !slices.Contains(s.ReportOnly, kind)
 		}
-		ids := func(items []Mark) []string {
-			found := []string{}
-			for _, m := range items {
-				if deciding(RuleKindOf(m.ID)) {
-					found = append(found, m.ID)
-				}
-			}
-			return found
+		count := func(items []Mark) int {
+			return len(slices.DeleteFunc(slices.Clone(items), func(m Mark) bool { return !deciding(RuleKindOf(m.ID)) }))
 		}
-		ha := HeadlineArea{Name: area.Name, State: AreaPass, Marks: ids(marks), Resolved: ids(resolved)}
-		slices.Sort(ha.Resolved)
+		ha := HeadlineArea{Name: area.Name, State: AreaPass, Marks: count(marks), Resolved: count(resolved)}
 		switch {
-		case len(ha.Marks) > 0:
+		case ha.Marks > 0:
 			ha.State = AreaFail
 			h.Worse++
 		case !slices.ContainsFunc(ran, deciding):
@@ -240,6 +233,15 @@ func Quoted(names []string) []string {
 
 // QuotedList is names each in backticks, joined by commas: "`a`, `b`".
 func QuotedList(names []string) string { return strings.Join(Quoted(names), ", ") }
+
+// Named lists the first snapshot.NamesShown names in backticks and counts the rest: "`a`, `b`, `c` and 2 more".
+func Named(names []string) string {
+	text := QuotedList(names[:min(len(names), snapshot.NamesShown)])
+	if len(names) > snapshot.NamesShown {
+		text += fmt.Sprintf(" and %d more", len(names)-snapshot.NamesShown)
+	}
+	return text
+}
 
 // Added are the values now that before does not hold, each once, in the order of now: what a change added.
 func Added(before, now []string) []string {

@@ -173,11 +173,7 @@ func mark(rule, settingName string, change answer.Change, value float64, source,
 
 // named lists up to three names in backticks, then counts the rest.
 func named(items []string) string {
-	text := answer.QuotedList(items[:min(len(items), snapshot.NamesShown)])
-	if len(items) > snapshot.NamesShown {
-		text += fmt.Sprintf(" and %d more", len(items)-snapshot.NamesShown)
-	}
-	return text
+	return answer.Named(items)
 }
 
 func sortedNames[V any](now, before map[string]V) []string {

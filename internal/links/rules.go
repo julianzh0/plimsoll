@@ -156,11 +156,7 @@ func holdsCode(tree snapshot.Tree, folder string, productOnly bool) bool {
 func named(what []string) string {
 	slices.Sort(what)
 	what = slices.Compact(what)
-	shown := answer.QuotedList(what[:min(len(what), snapshot.NamesShown)])
-	if len(what) > 3 {
-		shown += fmt.Sprintf(" and %d more", len(what)-snapshot.NamesShown)
-	}
-	return shown
+	return answer.Named(what)
 }
 
 // lies says whether a file lies under a folder: the folder's names are the path's first names.

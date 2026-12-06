@@ -196,9 +196,10 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   functions of one measure are compared with the code at the base, the others counted as not compared; a file of
   functions declared inside each other, or a long run of macro names, costs what its size costs.
 - **trust**: G-14. every answer's JSON stays within 22,000 bytes, under the 10,000 tokens past which Claude Code
-  warns about one tool's output: a list too long ends early and counts what it leaves out, the least important lists
-  first (acknowledged, standing, touched, report-only items, radius paths, evidence, resolved, not analysed, marks
-  last); a sentence names at most three items and counts the rest.
+  warns about one tool's output: a list too long ends early, keeping at least its first item, and counts what it
+  leaves out, the least important lists first (acknowledged, standing, touched, report-only items, radius paths,
+  evidence, resolved, not analysed, marks last); the headline counts each area's marks rather than listing them, and
+  a sentence names at most three items and counts the rest.
 
 ## What plimsoll does not read
 

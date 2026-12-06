@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -176,21 +175,6 @@ func TestExplainAnswersForOneItem(t *testing.T) {
 			a.Evidence == nil || a.Evidence.Mark != id || a.Counts != report.Counts {
 			t.Errorf("Explain(%s) = %+v, %v; want that item alone with its evidence and the report's counts", id, a, err)
 		}
-	}
-}
-
-func TestExplainOfALongMarkEndsWithATruncationLine(t *testing.T) {
-	files := map[string]string{"src/a.ts": snapshottest.Lines(10)}
-	for i := range 3000 {
-		files[fmt.Sprintf("tests/t%03d.ts", i)] = "x\n"
-	}
-	q, _ := questions(t, snapshottest.Files(nil, files), nil)
-	a, err := q.Explain(context.Background(), aRepository(), "main", "shape.test-ratio:repository")
-	if err != nil || a.Evidence.Omitted == 0 {
-		t.Fatalf("Explain(ratio with 3000 test files) = %d lines, %d omitted, %v; want some omitted", len(a.Evidence.Lines), a.Evidence.Omitted, err)
-	}
-	if text := q.Text(a); !strings.HasSuffix(text, fmt.Sprintf("... %d more evidence lines not shown.\n", a.Evidence.Omitted)) {
-		t.Errorf("Text(explain) ends %q; want the truncation line", text[len(text)-60:])
 	}
 }
 

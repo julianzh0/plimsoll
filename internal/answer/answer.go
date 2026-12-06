@@ -217,7 +217,8 @@ type FolderCount struct {
 }
 
 // Headline sums up the change per area: how many areas got worse and how many better, and each area's state
-// with the identifiers it rests on. Only kinds of mark that are not report-only move an area.
+// with how many marks and resolved items it rests on (the answer's lists carry their identifiers). Only kinds of mark
+// that are not report-only move an area.
 type Headline struct {
 	Worse  int            `json:"worse"`  // the failing areas
 	Better int            `json:"better"` // the passing areas with a resolved item
@@ -225,18 +226,17 @@ type Headline struct {
 }
 
 // HeadlineArea is one area: failing when it has a new or grown mark of a kind that decides it, else not analysed
-// when none of its deciding rules ran, else passing. Marks are the failing marks' identifiers, in mark order;
-// Resolved the identifiers of its resolved items, sorted.
+// when none of its deciding rules ran, else passing. Marks counts its new and grown marks, Resolved its resolved items.
 type HeadlineArea struct {
 	Name     string    `json:"name"`
 	State    AreaState `json:"state"`
-	Marks    []string  `json:"marks"`
-	Resolved []string  `json:"resolved"`
+	Marks    int       `json:"marks"`
+	Resolved int       `json:"resolved"`
 }
 
 // Better says whether an area passes with a resolved item of a kind that decides it.
 func (a HeadlineArea) Better() bool {
-	return a.State == AreaPass && len(a.Resolved) > 0
+	return a.State == AreaPass && a.Resolved > 0
 }
 
 // AreaState is the state of an area of the headline.

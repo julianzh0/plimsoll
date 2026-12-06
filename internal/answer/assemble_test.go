@@ -494,10 +494,10 @@ func TestAcknowledgedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 
 func TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius(t *testing.T) {
 	h := &Headline{Worse: 2, Better: 1, Areas: []HeadlineArea{
-		{Name: "size", State: AreaPass, Resolved: []string{"shape.test-ratio:repository"}},
-		{Name: "dependencies", State: AreaFail, Marks: []string{"shape.dependencies:go.mod"}},
+		{Name: "size", State: AreaPass, Resolved: 1},
+		{Name: "dependencies", State: AreaFail, Marks: 1},
 		{Name: "wiring", State: AreaNotAnalysed},
-		{Name: "functions", State: AreaFail, Marks: []string{"a", "b"}},
+		{Name: "functions", State: AreaFail, Marks: 2},
 		{Name: "settings", State: AreaPass},
 	}}
 	for _, tc := range []struct {

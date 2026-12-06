@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/julianzh0/plimsoll/internal/answer"
-	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
 // Wording is the sentence for one of the detector's marks, from the mark's fields alone.
@@ -167,11 +166,7 @@ func (Detector) Standing(items []answer.Mark) string {
 		fragments[len(fragments)-1] += fmt.Sprintf(" grew, `%s` the most (+%s)", grownPath, answer.Count(grownMost))
 	}
 	if manifests > 0 {
-		named := answer.QuotedList(dependencies[:min(len(dependencies), snapshot.NamesShown)])
-		if len(dependencies) > snapshot.NamesShown {
-			named += fmt.Sprintf(" and %d more", len(dependencies)-snapshot.NamesShown)
-		}
-		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), named))
+		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies)))
 	}
 	if settings > 0 {
 		fragments = append(fragments, answer.Plural(settings, "setting")+" added")

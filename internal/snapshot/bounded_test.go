@@ -36,8 +36,8 @@ func TestBuildAnswersATestsTableOfManyPatternsThatMatchNothing(t *testing.T) {
 
 func TestBuildAnswersAChangeOfManyCopiedFunctions(t *testing.T) {
 	// Each copied function's name is held by the 19 shared files that sort before its copy, so a comparison reads all
-	// 19. measured 2026-12-06 on the Mac under the race detector: about 23 s; every function compared, about 0.4 s
-	// each, which grows with the square of the functions: about 1,300 s
+	// 19. measured 2026-12-06 on the Mac under the race detector: about 34 s; with every function compared, still
+	// running after 3,300 s, so the test binary ends at Go's deadline
 	const functions, holderBytes = 3200, 120 << 10
 	base, now := map[string]string{}, map[string]string{}
 	var holder strings.Builder

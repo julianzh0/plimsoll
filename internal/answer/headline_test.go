@@ -38,7 +38,7 @@ func TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly(t *testing.T)
 		headlineMark("shape.dependencies:go.mod", answer.New),
 		headlineMark("shape.file-size:a.go", answer.New),             // report-only: never moves size
 		headlineMark("shape.test-ratio:repository", answer.Resolved), // makes size better
-		headlineMark("shape.test-ratio:docs", answer.Resolved),       // listed in identifier order
+		headlineMark("shape.test-ratio:docs", answer.Resolved),       // counted with the one above
 		headlineMark("co-change.pair:a+b", answer.Resolved),          // report-only resolved: wiring stays as it is
 		headlineMark("process.doc-churn:repository", answer.Resolved),
 		headlineMark("settings.defined-twice:X", answer.New), // new and resolved in one area: it fails, not better
@@ -57,13 +57,13 @@ func TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly(t *testing.T)
 	if want := []string{"size", "dependencies", "wiring", "functions", "settings", "process"}; !slices.Equal(names, want) {
 		t.Errorf("areas %q, want %q", names, want)
 	}
-	if f := areaOf(h, "functions"); f.State != answer.AreaFail || !slices.Equal(f.Marks, []string{"shape.function-complexity:a.go:f", "shape.function-complexity:a.go:g"}) {
+	if f := areaOf(h, "functions"); f.State != answer.AreaFail || f.Marks != 2 {
 		t.Errorf("functions = %+v, want failing on both marks", f)
 	}
-	if size := areaOf(h, "size"); size.State != answer.AreaPass || !slices.Equal(size.Resolved, []string{"shape.test-ratio:docs", "shape.test-ratio:repository"}) || len(size.Marks) != 0 {
+	if size := areaOf(h, "size"); size.State != answer.AreaPass || size.Resolved != 2 || size.Marks != 0 {
 		t.Errorf("size = %+v, want passing and better through the resolved ratio; the report-only file size moves nothing", size)
 	}
-	if wiring := areaOf(h, "wiring"); wiring.State != answer.AreaPass || len(wiring.Resolved) != 0 {
+	if wiring := areaOf(h, "wiring"); wiring.State != answer.AreaPass || wiring.Resolved != 0 {
 		t.Errorf("wiring = %+v, want passing with no resolved item: a resolved pair is report-only", wiring)
 	}
 	if settings := areaOf(h, "settings"); settings.State != answer.AreaFail || settings.Better() {
@@ -93,7 +93,7 @@ func TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed(t *testing.T) {
 	}
 }
 
-func TestTheHeadlineListsEveryFailingMarkBeforeStatusCutsThemToFive(t *testing.T) {
+func TestTheHeadlineCountsEveryFailingMarkBeforeStatusCutsThemToFive(t *testing.T) {
 	var marks []answer.Mark
 	for _, id := range []string{"a.go:f", "a.go:g", "a.go:h", "b.go:f", "b.go:g"} {
 		marks = append(marks, headlineMark("shape.function-complexity:"+id, answer.New))
@@ -105,16 +105,11 @@ func TestTheHeadlineListsEveryFailingMarkBeforeStatusCutsThemToFive(t *testing.T
 	if len(status.Marks) != 5 || status.More != 3 {
 		t.Fatalf("status shows %d marks and %d more, want 5 and 3", len(status.Marks), status.More)
 	}
-	listed := 0
+	counted := 0
 	for _, a := range status.Headline.Areas {
-		for _, id := range a.Marks {
-			listed++
-			if !slices.ContainsFunc(report.Marks, func(m answer.Mark) bool { return m.ID == id }) {
-				t.Errorf("headline identifier %s is no mark of report", id)
-			}
-		}
+		counted += a.Marks
 	}
-	if listed != 8 || status.Headline.Worse != 3 {
-		t.Errorf("headline lists %d identifiers over %d failing areas, want 8 over 3", listed, status.Headline.Worse)
+	if counted != len(report.Marks) || status.Headline.Worse != 3 {
+		t.Errorf("headline counts %d marks over %d failing areas, want the %d of report over 3", counted, status.Headline.Worse, len(report.Marks))
 	}
 }
