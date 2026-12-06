@@ -276,6 +276,8 @@ runs: scan
 | `TestBuildSaysWhereAnAddedNameIsUsed` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildLeavesOutWhatAFrameworkLoadsAndWhatALibraryExports` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildListsNamesakesAndNamesOfAnyScript` | `internal/snapshot/additions_test.go` | unit | — | — |
+| `TestBuildAnswersAChangeOfManyCopiedFunctions` | `internal/snapshot/bounded_test.go` | unit | — | G-13 |
+| `TestBuildAnswersATestsTableOfManyPatternsThatMatchNothing` | `internal/snapshot/bounded_test.go` | unit | — | G-13 |
 | `TestBuildClassifiesEachSampleLanguage` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildLeavesOutWhatIsNotCode` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildNamesExtensionsWithoutAnEntry` | `internal/snapshot/build_test.go` | unit | — | — |
@@ -310,9 +312,9 @@ runs: scan
 | `TestBuildCountsFunctionsItCannotMeasure` | `internal/snapshot/functions_test.go` | unit | — | G-10 |
 | `TestBuildLeavesOutCodeTheChangeDidNotWrite` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutFilesFromAnotherProject` | `internal/snapshot/functions_test.go` | unit | — | — |
-| `TestBuildLeavesOutCopiesOfCodeAtTheBase` | `internal/snapshot/functions_test.go` | unit | — | — |
+| `TestBuildLeavesOutCopiesOfCodeAtTheBase` | `internal/snapshot/functions_test.go` | unit | — | G-13 |
 | `TestBuildKeepsNoFunctionText` | `internal/snapshot/functions_test.go` | unit | — | G-2 |
-| `TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile` | `internal/snapshot/functions_test.go` | unit | — | — |
+| `TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile` | `internal/snapshot/functions_test.go` | unit | — | G-13 |
 | `TestBuildReadsWhatAProjectDeclares` | `internal/snapshot/layout_test.go` | unit | — | G-2 |
 | `TestBuildCountsADeclaredTestFolderAsTestCode` | `internal/snapshot/layout_test.go` | unit | — | — |
 | `TestBuildReadsTheLimitsARepositorySets` | `internal/snapshot/limits_test.go` | unit | — | G-2 |
@@ -352,7 +354,7 @@ runs: scan
 | `FuzzBuildReadsAnyManifest` | `internal/snapshot/lockfiles_test.go` | unit | — | G-2 |
 | `TestWithBlankedKeepsCleanFunctionsAndLosesNone` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestRewriteMacrosKeepsOffsetsAndRewritesWholeNames` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
-| `TestRewriteMacrosTakesTimeThatGrowsWithTheFile` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
+| `TestRewriteMacrosTakesTimeThatGrowsWithTheFile` | `internal/snapshot/macros_internal_test.go` | unit | — | G-13 |
 | `TestBuildReadsTheTextKeysOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestTheOwnFileIgnoresFoldersAndFiles` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestBuildReadsTheAcknowledgedTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |

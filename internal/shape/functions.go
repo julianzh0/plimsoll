@@ -102,11 +102,11 @@ func perMeasure(n int) string {
 }
 
 // listedNote is "2 listed", or "3 listed (at most three per measure, the largest rise first)" when more crossed.
-func listedNote(listed, crossed, cap int) string {
+func listedNote(listed, crossed, perMeasureCap int) string {
 	if crossed <= listed {
 		return fmt.Sprintf("%d listed", listed)
 	}
-	return fmt.Sprintf("%d listed (%s)", listed, perMeasure(cap))
+	return fmt.Sprintf("%d listed (%s)", listed, perMeasure(perMeasureCap))
 }
 
 // leftOutNote counts the functions left out by reason, and names the copies with the file each was found in.
@@ -131,11 +131,7 @@ func leftOutNote(list []snapshot.LeftOutFunction) string {
 		case reason == snapshot.Moved:
 			parts = append(parts, fmt.Sprintf("%d moved within the change", n))
 		case reason == snapshot.Copied:
-			named := strings.Join(copies, ", ")
-			if n > len(copies) {
-				named += fmt.Sprintf(" and %d more", n-len(copies))
-			}
-			parts = append(parts, fmt.Sprintf("%d found at the base (%s)", n, named))
+			parts = append(parts, fmt.Sprintf("%d found at the base (%s)", n, strings.Join(copies, ", ")))
 		}
 	}
 	return fmt.Sprintf("%d: %s", len(list), strings.Join(parts, "; "))

@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 )
@@ -60,16 +59,13 @@ func TestRewriteMacrosTakesTimeThatGrowsWithTheFile(t *testing.T) {
 			cpp = l
 		}
 	}
-	// a long run of macro names is rewritten in passes that do not grow with the run
-	content := []byte(strings.Repeat("A_B ", 16000) + "int f(int a) {\n  return a;\n}\n")
-	done := make(chan []byte, 1)
-	go func() { done <- rewriteMacros(cpp.Macros, content) }()
-	select {
-	case got := <-done:
-		if !strings.HasPrefix(string(got), strings.Repeat(" ", 64000)+"int f") {
-			t.Errorf("rewriteMacros(16,000 macro names) = %.40q…, want them blanked", got)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatalf("rewriteMacros(16,000 macro names) did not finish within 10 s")
+	// a long run of macro names is rewritten in one pass. measured 2026-12-06 on the Mac: a pass per macro took 238 s for
+	// 8,000 names under the race detector and 13 s without, four times as long for each doubling; 64,000 names would
+	// take about 830 s without it
+	const names = 64000
+	content := []byte(strings.Repeat("A_B ", names) + "int f(int a) {\n  return a;\n}\n")
+	got := rewriteMacros(cpp.Macros, content)
+	if !strings.HasPrefix(string(got), strings.Repeat(" ", 4*names)+"int f") {
+		t.Errorf("rewriteMacros(%d macro names) = %.40q…, want them blanked", names, got)
 	}
 }

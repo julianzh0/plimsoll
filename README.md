@@ -190,6 +190,11 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   that grows with their length, never with its square. It promises nothing about the size of a repository, whose tree
   and history are held whole, or the number of repositories one server is asked about, each of which keeps its two
   latest histories.
+- **trust**: G-13. what an analysed repository declares or holds cannot multiply the work of one question: its tests
+  table puts at most a fixed number of patterns to use and counts the rest as declared, not matched; a function is
+  compared with at most a fixed number of the nearest base files that hold its name, and at most a fixed number of the
+  functions of one measure are compared with the code at the base, the others counted as not compared; a file of
+  functions declared inside each other, or a long run of macro names, costs what its size costs.
 
 ## What plimsoll does not read
 

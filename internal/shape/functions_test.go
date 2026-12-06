@@ -94,8 +94,8 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	five := fn("alpha", 7, 0) + "\n" + fn("bravo", 8, 0) + "\n" + fn("charlie", 9, 0) + "\n" + fn("delta", 10, 0) + "\n" + fn("echo", 11, 0)
 	copies := detect(t, snapshottest.Files(map[string]string{"src/old.ts": five}, map[string]string{"src/old.ts": five, "src/new.ts": five}), rules)
 	if s, _ := statistic(copies, "functions left out as code that existed before", ""); !strings.HasPrefix(s.Note, "5: 5 found at the base (") ||
-		strings.Count(s.Note, " in `src/old.ts`") != 3 || !strings.HasSuffix(s.Note, " and 2 more)") {
-		t.Errorf("Detect(five copies) left-out row = %+v, want three named and the other 2 counted", s)
+		strings.Count(s.Note, " in `src/old.ts`") != 3 {
+		t.Errorf("Detect(five copies) left-out row = %+v, want the 5 counted and three named", s)
 	}
 	moved := detect(t, snapshottest.Files(map[string]string{"src/a.ts": fn("all", 7, 3)}, map[string]string{"src/a.ts": fn("all", 0, 3), "src/b.ts": fn("part", 7, 0)}), rules)
 	if s, _ := statistic(moved, "functions left out as code that existed before", ""); s.Note != "1: 1 moved within the change" {

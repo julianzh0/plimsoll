@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/snapshot"
@@ -98,11 +97,14 @@ func everyFunction() conventions.Rules {
 	return rules
 }
 
-func must(b []byte, err error) []byte {
+// fixture is the content of a file of the functions fixture's changed side.
+func fixture(t *testing.T, name string) string {
+	t.Helper()
+	content, err := fs.ReadFile(os.DirFS("testdata/functions/now/src"), name)
 	if err != nil {
-		panic(err)
+		t.Fatal(err)
 	}
-	return b
+	return string(content)
 }
 
 func TestBuildMeasuresFunctionsInEveryLanguage(t *testing.T) {
@@ -158,7 +160,7 @@ func TestBuildMeasuresFunctionsInEveryLanguage(t *testing.T) {
 			t.Errorf("Build(%s) measures %q, want %q", path, got, wanted)
 		}
 	}
-	deep := functionsIn(t, everyFunction(), nil, map[string]string{"src/a.go": string(must(os.ReadFile("testdata/functions/now/src/a.go")))}).Complex
+	deep := functionsIn(t, everyFunction(), nil, map[string]string{"src/a.go": fixture(t, "a.go")}).Complex
 	if i := slices.IndexFunc(deep, func(f snapshot.FunctionChange) bool { return f.Name == "deep" }); i < 0 || deep[i].NestingLine != 19 || deep[i].Start != 13 || deep[i].End != 32 {
 		t.Errorf("Build(src/a.go) deep = %+v, want lines 13 to 32 and nesting 4 reached at line 19", deep)
 	}
@@ -254,7 +256,7 @@ func TestBuildListsAFunctionThatRepeatsABlock(t *testing.T) {
 
 func TestBuildMeasuresOnlyProductCodeItCanRead(t *testing.T) {
 	f := snapshottest.Function("seven", 7, 0)
-	rust := string(must(os.ReadFile("testdata/functions/now/src/t.rs")))
+	rust := fixture(t, "t.rs")
 	cases := []struct {
 		path, content string
 		listed        bool
@@ -296,7 +298,7 @@ func TestBuildMeasuresOnlyProductCodeItCanRead(t *testing.T) {
 }
 
 func TestBuildCountsFunctionsItCannotMeasure(t *testing.T) {
-	broken := functionsIn(t, everyFunction(), nil, map[string]string{"src/e.ts": string(must(os.ReadFile("testdata/functions/now/src/e.ts")))})
+	broken := functionsIn(t, everyFunction(), nil, map[string]string{"src/e.ts": fixture(t, "e.ts")})
 	if len(broken.Complex) != 1 || broken.Complex[0].Name != "sound" || broken.Broken != 1 {
 		t.Errorf("Build(a function with a syntax error).Functions = %+v, want sound listed and 1 broken", broken)
 	}
@@ -554,23 +556,17 @@ func TestBuildKeepsNoFunctionText(t *testing.T) {
 }
 
 func TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile(t *testing.T) {
-	// each function measures its own code once: a file of functions declared inside each other costs what its size costs
+	// each function measures its own code once: a file of functions declared inside each other costs what its size costs.
+	// measured 2026-12-06 on the Mac under the race detector: about 3 s; tokenizing every nested function on its own
+	// took 176 s for 1,000 of them, four times as long for each doubling, so about 2,800 s for these 4,000 (the grammar
+	// reads no file nested much deeper than 12,000)
 	const nested = 4000
 	var b strings.Builder
 	for i := range nested {
 		fmt.Fprintf(&b, "function f%d(a: number): number { if (a === %d) { a += 1; }\n", i, i)
 	}
 	b.WriteString(strings.Repeat("}\n", nested))
-	done := make(chan snapshot.Functions, 1)
-	go func() {
-		done <- functionsIn(t, conventions.Default(), nil, map[string]string{"src/deep.ts": b.String()})
-	}()
-	select {
-	case got := <-done:
-		if got.Measured != nested {
-			t.Errorf("Build(%d nested functions).Functions.Measured = %d, want %d", nested, got.Measured, nested)
-		}
-	case <-time.After(20 * time.Second):
-		t.Fatalf("Build(%d nested functions) did not answer within 20 s", nested)
+	if got := functionsIn(t, conventions.Default(), nil, map[string]string{"src/deep.ts": b.String()}); got.Measured != nested {
+		t.Errorf("Build(%d nested functions).Functions.Measured = %d, want %d", nested, got.Measured, nested)
 	}
 }
