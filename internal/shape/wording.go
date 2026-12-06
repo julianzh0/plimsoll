@@ -114,7 +114,11 @@ func additionSentence(m answer.Mark, singular, plural string) string {
 	if m.Measured.Before != nil {
 		counts = fmt.Sprintf("%s now, %s at the base", answer.Count(m.Measured.Value), answer.Count(*m.Measured.Before))
 	}
-	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, answer.Named(m.Subject.Names, m.Subject.Left), counts)
+	names := answer.QuotedList(m.Subject.Names) // every name the answer keeps: they are what the agent decides on
+	if m.Subject.Left > 0 {
+		names += fmt.Sprintf(" and %d more", m.Subject.Left)
+	}
+	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, names, counts)
 }
 
 // Standing is the detector's part of the standing line: the ratio when it stands, then files over each limit.

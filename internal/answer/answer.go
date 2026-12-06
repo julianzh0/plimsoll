@@ -260,6 +260,9 @@ const (
 	AreaNotAnalysed AreaState = "not analysed"
 )
 
+// RadiusRow names the report row of the blast radius; the report lists the radius files right after it.
+const RadiusRow = "blast radius"
+
 // RadiusState says what a radius number is.
 type RadiusState string
 

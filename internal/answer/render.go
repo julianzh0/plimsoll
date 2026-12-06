@@ -57,7 +57,7 @@ func header(text *strings.Builder, a Answer) {
 	if a.Question != Explain {
 		counts := fmt.Sprintf("%d new, %d grown, %d resolved", a.Counts.New, a.Counts.Grown, a.Counts.Resolved)
 		if len(a.ReportOnly) > 0 {
-			counts += fmt.Sprintf("; %d more in `report` only", len(a.ReportOnly)+a.Left.ReportOnly)
+			counts += fmt.Sprintf("; %d more in `report` only", len(a.ReportOnly)+Items(a.Left.ReportOnly))
 		}
 		text.WriteString(counts + "\n")
 	}
@@ -104,7 +104,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 		for _, m := range a.Resolved {
 			ids = append(ids, m.ID)
 		}
-		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), inline(a.Left.Resolved))
+		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), inline(Items(a.Left.Resolved)))
 	}
 	c := counted(a, w)
 	if c.ReportOnly != "" {
@@ -118,7 +118,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	}
 	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", c.Standing)
 	if len(a.Acknowledged) > 0 {
-		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged)+a.Left.Acknowledged, "standing item"), a.AcknowledgedIn)
+		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged)+Items(a.Left.Acknowledged), "standing item"), a.AcknowledgedIn)
 	}
 	trailer(text, a)
 	whats := make([]string, 0, len(a.NotAnalysed))
@@ -149,15 +149,14 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("Touched but not created by this change:\n")
 		list(text, a.Touched, a.Left.Touched, w, true)
 	}
-	if a.Radius != nil && len(a.Radius.Paths) > 0 {
-		fmt.Fprintf(text, "Blast radius files: %s.\n", QuotedList(a.Radius.Paths))
-		text.WriteString(leftOut(a.Radius.Omitted))
-	}
 	text.WriteString("\n")
 	for _, section := range a.Sections {
 		text.WriteString(section.Detector + "\n")
 		for _, s := range section.Statistics {
 			text.WriteString(statistic(s) + "\n")
+			if s.Name == RadiusRow && a.Radius != nil && len(a.Radius.Paths) > 0 {
+				text.WriteString(radiusFiles(*a.Radius) + "\n")
+			}
 		}
 		for _, note := range section.Notes {
 			text.WriteString("  " + note + "\n")
@@ -302,16 +301,46 @@ func Short(commit string) string {
 	return commit[:min(len(commit), commitShown)]
 }
 
-// list writes one line per mark, with how to verify it when verify is set, and counts the left marks after them.
-func list(text *strings.Builder, marks []Mark, left int, w Wording, verify bool) {
-	for _, m := range marks {
+// list writes one line per mark, with how to verify it when verify is set, and after a rule's last mark the marks of
+// that rule left out, by folder.
+func list(text *strings.Builder, marks []Mark, left []Group, w Wording, verify bool) {
+	last := map[string]int{}
+	for i, m := range marks {
+		last[ruleKey(m)] = i
+	}
+	for i, m := range marks {
 		if verify {
 			fmt.Fprintf(text, "- %s\n  verify: %s id: %s\n", sentence(w, m), m.Hint, m.ID)
 		} else {
 			fmt.Fprintf(text, "- %s id: %s\n", sentence(w, m), m.ID)
 		}
+		for _, g := range left {
+			if g.Rule == ruleKey(m) && last[g.Rule] == i {
+				fmt.Fprintf(text, "- %s%s\n", Plural(g.Items, "more `"+g.Rule+"` item"), inFolders(g))
+			}
+		}
 	}
-	text.WriteString(leftOut(left))
+}
+
+// inFolders is where a group's marks are, the largest folders first: ", in `src/` 3, `docs/plans/` 1"; "" when its
+// marks have no path.
+func inFolders(g Group) string {
+	if len(g.Folders) == 0 && g.Others == 0 {
+		return ""
+	}
+	return ", in " + FoldersText(g.Folders, g.Others)
+}
+
+// radiusFiles is the report row of the radius files the answer keeps, and how many more of each part it leaves out:
+// the paths are product files first, then tests, then the rest, so those left out are the last parts' first.
+func radiusFiles(r Radius) string {
+	listed := QuotedList(r.Paths)
+	if r.Omitted > 0 {
+		other := min(r.Omitted, r.Other)
+		tests := min(r.Omitted-other, r.Tests)
+		listed += fmt.Sprintf(" and %s more (%s)", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other))
+	}
+	return "  " + RadiusRow + " files: " + listed
 }
 
 // leftOutPhrase counts the items a list leaves out to keep the answer within its size.

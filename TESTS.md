@@ -56,6 +56,7 @@ runs: scan
 | `TestAcknowledgedStandingItemsAreListedApartAndStaleEntriesNamed` | `internal/answer/assemble_test.go` | unit | — | G-2 |
 | `TestAcknowledgedItemsAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius` | `internal/answer/assemble_test.go` | unit | — | — |
+| `TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut` | `internal/answer/assemble_test.go` | unit | — | G-14 |
 | `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | G-14 |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | G-3 |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |

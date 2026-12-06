@@ -163,7 +163,7 @@ func radiusRows(r *answer.Radius) []answer.Statistic {
 		if r.State == answer.RadiusAtLeast { // a code file's content is missing now
 			note = "0 files found, an incomplete count; no code file changed"
 		}
-		return []answer.Statistic{{Name: "blast radius", Note: note}}
+		return []answer.Statistic{{Name: answer.RadiusRow, Note: note}}
 	}
 	var states []string
 	for _, s := range []struct {
@@ -177,7 +177,7 @@ func radiusRows(r *answer.Radius) []answer.Statistic {
 	}
 	changedNote := answer.Plural(r.Changed.All, "changed code file") + ": " + strings.Join(states, ", ")
 	if r.State == answer.RadiusNotAnalysed {
-		return []answer.Statistic{{Name: "blast radius", Note: "not analysed; " + changedNote}}
+		return []answer.Statistic{{Name: answer.RadiusRow, Note: "not analysed; " + changedNote}}
 	}
 	files := "0 files"
 	switch {
@@ -197,5 +197,5 @@ func radiusRows(r *answer.Radius) []answer.Statistic {
 	if r.InChange > 0 {
 		parts = append(parts, answer.Agree(r.InChange, "more user is a file", "more users are files")+" the change touched")
 	}
-	return []answer.Statistic{{Name: "blast radius", Note: strings.Join(parts, "; ")}}
+	return []answer.Statistic{{Name: answer.RadiusRow, Note: strings.Join(parts, "; ")}}
 }

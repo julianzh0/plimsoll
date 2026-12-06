@@ -23,7 +23,7 @@ func sample() snapshot.Snapshot {
 			Docs: snapshot.Lines{Added: 40}, TestPerProduct: &ratio,
 		},
 		History:    snapshot.History{Read: 12, Usable: 11},
-		Unverified: []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}},
+		Unverified: []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}, {Suffix: ".awk", Files: 1, Lines: 41}},
 		Untracked:  3, Missing: []string{"data/big.bin"}, Unparsed: []string{"src/big.ts", "src/huge.ts"}, SyntaxErrors: []string{"src/a.py"},
 		Areas: conventions.Default().Areas,
 	}
@@ -68,7 +68,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -154,7 +154,7 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"Detectors run: shape.\n" +
 		"Not analysed:\n" +
 		"- shape: no `.env.example`, so no settings count\n" +
-		"- repository: not verified for `.sh` (7 lines in 2 files)\n" +
+		"- repository: not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file)\n" +
 		"- repository: 3 untracked files\n" +
 		"- repository: content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`)\n" +
 		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
@@ -516,5 +516,16 @@ func TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius(t *test
 		if text.String() != want {
 			t.Errorf("block =\n%s\nwant\n%s", text.String(), want)
 		}
+	}
+}
+
+// The report lists the radius files under the radius row, and splits those left out by part: the list holds product
+// files first, then tests, then the rest.
+func TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut(t *testing.T) {
+	a := Answer{Question: Report, Radius: &Radius{State: RadiusCounted, Files: 7, Product: 3, Tests: 3, Other: 1, Paths: []string{"a.ts", "b.ts", "c.ts", "a_test.ts", "b_test.ts"}, Omitted: 2},
+		Sections: []Section{{Detector: "links", Statistics: []Statistic{{Name: RadiusRow, Note: "7 files"}, {Name: "imports", Note: "7"}}}}}
+	want := "  blast radius: 7 files\n  blast radius files: `a.ts`, `b.ts`, `c.ts`, `a_test.ts`, `b_test.ts` and 2 more (0 product, 1 test, 1 other)\n  imports: 7\n"
+	if text := Render(a, wording()); !strings.Contains(text, want) {
+		t.Errorf("Render(report) =\n%s\nwant it to hold\n%s", text, want)
 	}
 }

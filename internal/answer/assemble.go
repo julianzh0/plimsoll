@@ -183,8 +183,12 @@ func shownAsMark(marks []Mark, subject Subject) bool {
 func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 	var entries []NotAnalysed
 	add := func(what string) { entries = append(entries, NotAnalysed{Detector: repositoryEntry, What: what}) }
-	for _, extension := range s.Unverified {
-		add(fmt.Sprintf("not verified for `%s` (%s in %s)", extension.Suffix, Plural(extension.Lines, "line"), Plural(extension.Files, "file")))
+	if len(s.Unverified) > 0 {
+		extensions := make([]string, 0, len(s.Unverified))
+		for _, extension := range s.Unverified {
+			extensions = append(extensions, fmt.Sprintf("`%s` (%s in %s)", extension.Suffix, Plural(extension.Lines, "line"), Plural(extension.Files, "file")))
+		}
+		add("not verified for " + strings.Join(extensions, ", "))
 	}
 	if s.Untracked > 0 {
 		add(Plural(s.Untracked, "untracked file"))
