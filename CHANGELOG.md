@@ -17,9 +17,10 @@ What changed for those who call plimsoll's tools. Versions follow the tags.
 ### Added
 
 - `report` takes `paths`, folders or files relative to the top folder. The answer then keeps only the marks,
-  blast-radius files and detector rows that lie there, and `narrowed` names them; a mark with more of its files
-  there comes first, so a pair is reached by naming both its files; the headline and counts stay those
-  of the whole change.
+  blast-radius files and detector rows that lie there, and `narrowed` names them; a mark with fewer of its files
+  elsewhere comes first, so a pair is reached by naming both its files; marks without a path stay; the
+  headline and counts stay those of the whole change. A long list of `paths` is itself cut and counted in
+  `left.narrowed`.
 - `counted`, `subject.pathsLeft`, `subject.namesLeft`, `sections[].omitted`, `radius.omitted` and
   `evidence.omitted` count what an answer left out of a list.
 

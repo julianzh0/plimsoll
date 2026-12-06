@@ -114,7 +114,11 @@ func importersOfChange(s snapshot.Snapshot, now, before graph) changeImporters {
 func importerRows(s snapshot.Snapshot, now, before graph, radius *answer.Radius) []answer.Statistic {
 	r := importersOfChange(s, now, before)
 	radius.Direct, radius.Total = importersCount(now, r.direct), importersCount(now, r.total)
-	radius.Folders, radius.OtherFolders = answer.Folders(r.total)
+	folders := answer.Folders(r.total) // named in one sentence of the radius row: Fit never cuts inside one
+	radius.Folders = folders[:min(len(folders), snapshot.NamesShown)]
+	for _, f := range folders[len(radius.Folders):] {
+		radius.OtherFolders += f.Files
+	}
 	radius.ImportersInChange = r.inside
 	direct := answer.Plural(radius.Direct.Files, "file") + " directly"
 	if radius.Direct.Files > 0 {

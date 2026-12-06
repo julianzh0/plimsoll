@@ -7,8 +7,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-
-	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
 // groupLevels is how many folders deep paths are counted together: two keep a tree of records per story as one count.
@@ -23,7 +21,7 @@ func Render(a Answer, w Wording) string {
 	var text strings.Builder
 	header(&text, a)
 	if len(a.Narrowed) > 0 {
-		fmt.Fprintf(&text, "Narrowed to %s: only the marks, blast-radius files and rows that lie there; the headline and counts are those of the whole change.\n", QuotedList(a.Narrowed))
+		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there; the headline and counts are those of the whole change.\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
 	}
 	text.WriteString("\n")
 	if a.Question == Explain {
@@ -157,7 +155,7 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		for _, s := range section.Statistics {
 			text.WriteString(statistic(s) + "\n")
 			if s.Name == RadiusRow && a.Radius != nil && len(a.Radius.Paths) > 0 {
-				text.WriteString(radiusFiles(*a.Radius) + "\n")
+				text.WriteString(radiusFiles(*a.Radius, len(a.Narrowed) > 0) + "\n")
 			}
 		}
 		for _, note := range section.Notes {
@@ -337,10 +335,13 @@ func inFolders(g Group) string {
 }
 
 // radiusFiles is the report row of the radius files the answer keeps, and how many more of each part it leaves out:
-// the paths are product files first, then tests, then the rest, so those left out are the last parts' first.
-func radiusFiles(r Radius) string {
+// the paths are product files first, then tests, then the rest, so those left out are the last parts' first. Narrowed
+// paths are no longer the whole change's parts: only their number is said.
+func radiusFiles(r Radius, narrowed bool) string {
 	listed := QuotedList(r.Paths)
-	if r.Omitted > 0 {
+	if r.Omitted > 0 && narrowed {
+		listed += fmt.Sprintf(" and %s more; %s", Count(float64(r.Omitted)), narrowHint)
+	} else if r.Omitted > 0 {
 		other := min(r.Omitted, r.Other)
 		tests := min(r.Omitted-other, r.Tests)
 		listed += fmt.Sprintf(" and %s more (%s); %s", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other), narrowHint)
@@ -382,9 +383,9 @@ func inline(n int) string {
 	return ", and " + leftOutPhrase(n)
 }
 
-// Folders counts paths by their first two folders ("" for the root), the largest first: the first snapshot.NamesShown, and how many
-// lie in other folders. Two levels keep a tree of records per story as one count.
-func Folders(paths []string) (named []FolderCount, others int) {
+// Folders counts paths by their first two folders ("" for the root), the largest first. Two levels keep a tree of
+// records per story as one count.
+func Folders(paths []string) []FolderCount {
 	counts := map[string]int{}
 	for _, p := range paths {
 		folders := strings.Split(path.Dir(p), "/")
@@ -395,15 +396,11 @@ func Folders(paths []string) (named []FolderCount, others int) {
 		counts[folder]++
 	}
 	folders := slices.SortedFunc(maps.Keys(counts), func(a, b string) int { return cmp.Or(cmp.Compare(counts[b], counts[a]), strings.Compare(a, b)) })
-	named = []FolderCount{}
-	for i, folder := range folders {
-		if i < snapshot.NamesShown {
-			named = append(named, FolderCount{Folder: folder, Files: counts[folder]})
-		} else {
-			others += counts[folder]
-		}
+	named := make([]FolderCount, 0, len(folders))
+	for _, folder := range folders {
+		named = append(named, FolderCount{Folder: folder, Files: counts[folder]})
 	}
-	return named, others
+	return named
 }
 
 // FoldersText says folder counts: "`src/` 3, `docs/plans/` 1, 2 in other folders".

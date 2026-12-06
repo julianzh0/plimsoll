@@ -13,9 +13,8 @@ permissions:
 jobs:
   govulncheck:
     runs-on: ubuntu-24.04
-    # measured: 2026-11-30, 45 s at most (the scheduled runs of 2026-11-16, -23 and -30 took 41 to 45 s), each one
-    # cold (a fresh container pulls the image and fetches every module); the slowest, in whole minutes.
-    timeout-minutes: 1
+    # No timeout-minutes: GitHub's job limit ends a hung run. The scheduled runs of 2026-11-16, -23 and -30 took 41 to
+    # 45 s, each one cold (a fresh container pulls the image and fetches every module).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: govulncheck on the newest patch release

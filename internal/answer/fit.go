@@ -1,6 +1,7 @@
 package answer
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -27,6 +28,7 @@ type Left struct {
 	Standing     []Group `json:"standing,omitempty"`
 	Acknowledged []Group `json:"acknowledged,omitempty"`
 	NotAnalysed  int     `json:"notAnalysed,omitempty"`
+	Narrowed     int     `json:"narrowed,omitempty"`
 }
 
 // Group counts the marks of one rule a list leaves out, by the folders of their first paths.
@@ -104,15 +106,42 @@ func Fit(a Answer, w Wording) Answer {
 			}
 		}
 		over = cut(&a.Marks, &a.Left.Marks, over, 1)
+		over = cut(&a.Narrowed, &a.Left.Narrowed, over, 1)
+		floor := over > 0 // every list is down to what it keeps: nothing more to shorten
 		for _, l := range lists {
 			*l.left = groups(l.whole, *l.items)
 		}
-		if over > 0 {
-			return a // every list is down to what it keeps: nothing more to shorten
+		over = cutFolders(a.Left, size(a)-answerBytes) // the counts just set take bytes of their own
+		if floor {
+			return a
 		}
-		over = size(a) - answerBytes // the counts just set take bytes of their own
 	}
 	return a
+}
+
+// cutFolders drops the last folders of the groups that count what the lists left out, the group with most folders
+// first and keeping each group's first, counting their items in Others, and says how many bytes are still over.
+func cutFolders(left Left, over int) int {
+	var all []*Group
+	for _, groups := range [][]Group{left.Acknowledged, left.Standing, left.Touched, left.ReportOnly, left.Resolved} {
+		for i := range groups {
+			all = append(all, &groups[i])
+		}
+	}
+	for over > 0 {
+		g := slices.MaxFunc(append([]*Group{{}}, all...), func(x, y *Group) int { return cmp.Compare(len(x.Folders), len(y.Folders)) })
+		if len(g.Folders) <= 1 {
+			return over
+		}
+		last := g.Folders[len(g.Folders)-1]
+		over -= size(last) + len(",")
+		if g.Others == 0 {
+			over += len(`,"others":`) - len("0")
+		}
+		over += len(strconv.Itoa(g.Others+last.Files)) - len(strconv.Itoa(g.Others))
+		g.Folders, g.Others = g.Folders[:len(g.Folders)-1], g.Others+last.Files
+	}
+	return over
 }
 
 // ruleKey is the part of a mark's identifier that names its rule: co-change.pair in co-change.pair:a|b.
@@ -216,8 +245,7 @@ func groups(whole, kept []Mark) []Group {
 	}
 	var left []Group
 	for _, key := range order {
-		named, others := Folders(paths[key])
-		left = append(left, Group{Rule: key, Items: items[key], Folders: named, Others: others})
+		left = append(left, Group{Rule: key, Items: items[key], Folders: Folders(paths[key])})
 	}
 	return left
 }

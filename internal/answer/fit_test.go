@@ -63,8 +63,12 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		s.Acknowledged.IDs = append(s.Acknowledged.IDs, acknowledged.ID)
 	}
 	small := Findings{Statistics: []Statistic{{Name: "tracked planning files"}, {Name: "documentation churn"}}, Notes: []string{"planning paths"}}
+	hub := Findings{Statistics: slices.Clone(small.Statistics), Notes: small.Notes} // rows of 600 pairs of one hub file
+	for i := range 600 {
+		hub.Statistics = append(hub.Statistics, Statistic{Name: "co-changing pair", Subject: fmt.Sprintf("src/hub.ts + src/h%04d.ts", i)})
+	}
 	for _, q := range []Question{Status, Report} {
-		asked := Assemble(q, "0.1.0", s, []Result{{"process", small}, {"shape", f}})
+		asked := Assemble(q, "0.1.0", s, []Result{{"process", hub}, {"shape", f}})
 		asked.Evidence = &Evidence{Mark: ring.ID} // evidence of 3,000 lines, as explain of a large mark gives
 		for i := range 3000 {
 			asked.Evidence.Lines = append(asked.Evidence.Lines, fmt.Sprintf("`src/ring/u%04d.ts` line 1 imports `src/ring/a.ts`", i))
@@ -127,6 +131,18 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if q == Report {
 			asked.Evidence = nil // report carries none
 			reachEveryItemByNarrowing(t, asked, a)
+			// narrowed to its 3,000 radius files: the paths asked for are counted too, and the radius files left out are
+			// not split by the whole change's parts
+			n := Fit(narrow(asked, asked.Radius.Paths), wording())
+			text := Render(n, wording())
+			if encoded, _ := json.Marshal(n); len(encoded) > answerBytes || len(n.Narrowed)+n.Left.Narrowed != 3000 || n.Left.Narrowed == 0 ||
+				!strings.Contains(text, fmt.Sprintf(" and %s more; %s\n", Count(float64(n.Radius.Omitted)), narrowHint)) || !strings.Contains(text, inline(n.Left.Narrowed)) {
+				t.Errorf("Fit(report narrowed to 3,000 files) = %d bytes, %d+%d paths asked:\n%s\nwant at most %d bytes, both lists counted without parts",
+					len(encoded), len(n.Narrowed), n.Left.Narrowed, text, answerBytes)
+			}
+			if kept := narrow(Answer{Marks: []Mark{{ID: "process.planning-files"}}}, []string{"src"}); len(kept.Marks) != 1 {
+				t.Errorf("narrow(a mark without paths) = %v, want it kept", kept.Marks)
+			}
 		}
 	}
 	// rows of thousands of new files are cut from their own section: a section of a few rows before it stays whole
@@ -177,7 +193,7 @@ func reachEveryItemByNarrowing(t *testing.T, whole, fitted Answer) {
 		for _, section := range a.Sections {
 			for _, row := range section.Statistics {
 				if row.Subject != "" {
-					all = append(all, item{"row " + row.Name + " " + row.Subject, []string{row.Subject}})
+					all = append(all, item{"row " + row.Name + " " + row.Subject, strings.Split(row.Subject, " + ")})
 				}
 			}
 		}
@@ -195,15 +211,20 @@ func reachEveryItemByNarrowing(t *testing.T, whole, fitted Answer) {
 	if len(left) < 15000 {
 		t.Fatalf("Fit(report) left out %d marks, radius files and rows with a path, want the thousands of the lists", len(left))
 	}
-	for chunk := range slices.Chunk(left, 20) {
-		var paths []string
-		for _, i := range chunk {
-			paths = append(paths, i.paths...)
-		}
-		found := keys(Fit(narrow(whole, paths), wording()))
-		for _, i := range chunk {
-			if !found[i.key] {
-				t.Fatalf("Fit(report narrowed to %q) leaves out %s", paths, i.key)
+	// each list is asked for on its own: the files of 20 pairs of one hub bring back all 600 pairs, which leave out
+	// radius files asked in the same call
+	for _, kind := range []string{"mark ", "radius file ", "row "} {
+		of := slices.DeleteFunc(slices.Clone(left), func(i item) bool { return !strings.HasPrefix(i.key, kind) })
+		for chunk := range slices.Chunk(of, 20) {
+			var paths []string
+			for _, i := range chunk {
+				paths = append(paths, i.paths...)
+			}
+			found := keys(Fit(narrow(whole, paths), wording()))
+			for _, i := range chunk {
+				if !found[i.key] {
+					t.Fatalf("Fit(report narrowed to %q) leaves out %s", paths, i.key)
+				}
 			}
 		}
 	}

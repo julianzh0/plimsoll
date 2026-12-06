@@ -283,7 +283,8 @@ func TestReportTakesOptionalListsOfFilesAndPaths(t *testing.T) {
 	}
 	for list, arguments := range map[string][]string{
 		"files": {`{"repository":"` + aRepository() + `","base":"main","files":"src/a.ts"}`, `{"repository":"` + aRepository() + `","base":"main","files":[1]}`},
-		"paths": {`{"repository":"` + aRepository() + `","base":"main","paths":"src"}`},
+		"paths": {`{"repository":"` + aRepository() + `","base":"main","paths":"src"}`, `{"repository":"` + aRepository() + `","base":"main","paths":null}`,
+			`{"repository":"` + aRepository() + `","base":"main","paths":["src",null]}`},
 	} {
 		for _, arguments := range arguments {
 			if r := call("report", arguments); !r.IsError || text(r) != "The argument `"+list+"` must be a list of text." {

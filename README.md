@@ -196,7 +196,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   functions of one measure are compared with the code at the base, the others counted as not compared; a file of
   functions declared inside each other, or a long run of macro names, costs what its size costs.
 - **trust**: G-14. an answer's JSON stays within 23,300 bytes (the densest answer measured took 2.33 bytes per token,
-  so it stays within the 10,000 tokens past which Claude Code warns about one tool's output): a list too long ends
+  so it stays within the 10,000 tokens past which Claude Code warns about one tool's output), unless what its lists
+  always keep is longer (below): a list too long ends
   early and counts what it leaves out, the least important lists first (radius paths, acknowledged, standing, touched,
   report-only items, resolved, evidence, the detectors' rows, the longest run of rows of one name first, and notes,
   then what was not analysed, the paths and names of each mark past the five a sentence names, the numbered marks
@@ -315,7 +316,7 @@ Or let your agent do all of this: see [Let your agent set it up](#let-your-agent
 | Tool | Returns |
 |---|---|
 | `status(repository, base?)` | the areas the change made worse, better or could not analyse and its blast radius, the new or grown marks, one line that counts the marks shown in `report` only, one that counts what the change touched but did not create, one that counts added code without a use, the standing line, one that counts the standing items the repository acknowledges, the footprint and what was not analysed |
-| `report(repository, base?, files?)` | the same areas and blast radius, then everything measured, in a fixed layout, the touched items included. With `files`, also the files that import each named file |
+| `report(repository, base?, files?, paths?)` | the same areas and blast radius, then what was measured, in a fixed layout, the touched items included, as far as its size allows (G-14). With `files`, also the files that import each named file; with `paths`, only what lies in those folders or files |
 | `explain(repository, base?, mark)` | the evidence of one mark, computed again; a long one is cut to the answer's size and counts what it leaves out |
 
 Without `base`, a question compares with the default base the repository declares in `.plimsoll.toml`, and the

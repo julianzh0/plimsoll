@@ -9,9 +9,9 @@ import (
 const narrowHint = "`report` with `paths` set to their folder or file (both files of a pair) lists them"
 
 // narrow keeps the marks, radius paths and subject rows of a report that lie in one of paths (folders or files,
-// relative to the top folder): an answer too long for its size is asked again for less. A mark lies there when one
-// of its paths does, and a mark with more of its paths there comes first, so a pair whose two files are named is kept
-// before the other pairs of either file; a row without a subject stays. The headline and counts stay those of the
+// relative to the top folder): an answer too long for its size is asked again for less. A mark or row lies there when
+// one of its paths does, and those with fewer paths elsewhere come first, so a pair whose two files are named is kept
+// before the other pairs of either file; a mark or row without a path stays. The headline and counts stay those of the
 // whole change.
 func narrow(a Answer, paths []string) Answer {
 	if len(paths) == 0 {
@@ -22,18 +22,16 @@ func narrow(a Answer, paths []string) Answer {
 			return place == "." || p == place || strings.HasPrefix(p, place+"/")
 		})
 	}
-	inside := func(m Mark) int {
-		n := 0
-		for _, p := range m.Subject.Paths {
-			if in(p) {
-				n++
-			}
+	// outside is how many of ps lie elsewhere, or -1 when none lies in paths.
+	outside := func(ps []string) int {
+		if len(ps) > 0 && !slices.ContainsFunc(ps, in) {
+			return -1
 		}
-		return n
+		return len(ps) - len(slices.DeleteFunc(slices.Clone(ps), func(p string) bool { return !in(p) }))
 	}
 	marks := func(list []Mark) []Mark {
-		kept := slices.DeleteFunc(slices.Clone(list), func(m Mark) bool { return inside(m) == 0 })
-		slices.SortStableFunc(kept, func(x, y Mark) int { return inside(y) - inside(x) })
+		kept := slices.DeleteFunc(slices.Clone(list), func(m Mark) bool { return outside(m.Subject.Paths) < 0 })
+		slices.SortStableFunc(kept, func(x, y Mark) int { return outside(x.Subject.Paths) - outside(y.Subject.Paths) })
 		return kept
 	}
 	a.Marks, a.Resolved, a.Touched = marks(a.Marks), marks(a.Resolved), marks(a.Touched)
@@ -43,11 +41,17 @@ func narrow(a Answer, paths []string) Answer {
 		r.Paths = slices.DeleteFunc(slices.Clone(r.Paths), func(p string) bool { return !in(p) })
 		a.Radius = &r
 	}
+	subject := func(row Statistic) []string {
+		if row.Subject == "" {
+			return nil
+		}
+		return strings.Split(row.Subject, " + ")
+	}
 	a.Sections = slices.Clone(a.Sections)
 	for i, s := range a.Sections {
-		a.Sections[i].Statistics = slices.DeleteFunc(slices.Clone(s.Statistics), func(row Statistic) bool {
-			return row.Subject != "" && !slices.ContainsFunc(strings.Split(row.Subject, " + "), in)
-		})
+		rows := slices.DeleteFunc(slices.Clone(s.Statistics), func(row Statistic) bool { return outside(subject(row)) < 0 })
+		slices.SortStableFunc(rows, func(x, y Statistic) int { return outside(subject(x)) - outside(subject(y)) })
+		a.Sections[i].Statistics = rows
 	}
 	a.Narrowed = paths
 	return a

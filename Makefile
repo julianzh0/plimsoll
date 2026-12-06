@@ -122,7 +122,7 @@ vuln:
 
 # Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds).
 workarounds:
-	go run $(WORKAROUNDS) -limits-max 1 -choices-max 0
+	go run $(WORKAROUNDS) -limits-max 0 -choices-max 0
 
 test-map:
 	go run $(TEST_MAP)
@@ -143,6 +143,8 @@ agent-files:
 	done; \
 	exit $$status
 
+# The downloads carry no time limit: curl keeps TCP keepalive on by default, so a dead connection ends; a server that
+# stays connected and sends nothing is in front of the operator, who stops it.
 install-golangci-lint:
 	@command -v go >/dev/null 2>&1 || { echo "Go is required"; exit 1; }; \
 	if [ -d "$(BINDIR)/golangci-lint" ]; then echo "$(BINDIR)/golangci-lint is a directory"; exit 1; fi; \
