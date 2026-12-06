@@ -106,16 +106,17 @@ func status(text *strings.Builder, a Answer, w Wording) {
 		}
 		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), inline(a.Left.Resolved))
 	}
-	if len(a.ReportOnly) > 0 {
-		fmt.Fprintf(text, "In `report` only (not counted here): %s%s.\n", byDetector(a.ReportOnly, a, w, "; "), inline(a.Left.ReportOnly))
+	c := counted(a, w)
+	if c.ReportOnly != "" {
+		fmt.Fprintf(text, "In `report` only (not counted here): %s.\n", c.ReportOnly)
 	}
-	if len(a.Touched) > 0 {
-		fmt.Fprintf(text, "Touched but not created by this change (`report` lists them): %s%s.\n", byDetector(a.Touched, a, w, "; "), inline(a.Left.Touched))
+	if c.Touched != "" {
+		fmt.Fprintf(text, "Touched but not created by this change (`report` lists them): %s.\n", c.Touched)
 	}
 	for _, summary := range a.Summaries {
 		text.WriteString(summary + "\n")
 	}
-	fmt.Fprintf(text, "Standing (already at the base, not grown): %s%s.\n", standingLine(a, w), inline(a.Left.Standing))
+	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", c.Standing)
 	if len(a.Acknowledged) > 0 {
 		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged)+a.Left.Acknowledged, "standing item"), a.AcknowledgedIn)
 	}
@@ -210,11 +211,16 @@ func trailer(text *strings.Builder, a Answer) {
 	fmt.Fprintf(text, "Detectors run: %s.\n", strings.Join(a.Detectors, ", "))
 }
 
-func standingLine(a Answer, w Wording) string {
-	if line := byDetector(a.Standing, a, w, "; "); line != "" {
-		return line
+// counted is the status lines that count whole lists: those fit wrote before it shortened them, else written now.
+func counted(a Answer, w Wording) Counted {
+	if a.Counted != nil {
+		return *a.Counted
 	}
-	return "none"
+	c := Counted{ReportOnly: byDetector(a.ReportOnly, a, w, "; "), Touched: byDetector(a.Touched, a, w, "; "), Standing: byDetector(a.Standing, a, w, "; ")}
+	if c.Standing == "" {
+		c.Standing = "none"
+	}
+	return c
 }
 
 // byDetector sums items up in each detector's own words, in the detectors' order, or is "" when there are none.

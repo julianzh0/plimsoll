@@ -30,7 +30,7 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("docs/notes/2026/story-%04d/record.md", i), Resolved))
 	}
 	for _, q := range []Question{Status, Report} {
-		a := Fit(Assemble(q, "0.1.0", sample(), []Result{{"shape", f}}))
+		a := Fit(Assemble(q, "0.1.0", sample(), []Result{{"shape", f}}), wording())
 		encoded, err := json.Marshal(a)
 		if err != nil {
 			t.Fatal(err)
@@ -41,8 +41,12 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 			t.Errorf("Fit(%s) = %d bytes, %d+%d marks, %d+%d standing; want at most %d bytes, 13 marks and 3001 standing counted, the pair first with both files",
 				q, len(encoded), len(a.Marks), a.More, len(a.Standing), a.Left.Standing, answerBytes)
 		}
-		if text := Render(a, wording()); !strings.Contains(text, fmt.Sprintf("%d more left out", a.Left.Standing)) {
-			t.Errorf("Render(%s) does not count the %d standing items left out", q, a.Left.Standing)
+		want := fmt.Sprintf("%d more left out", a.Left.Standing) // report lists the items, ending with those left out
+		if q == Status {
+			want = "Standing (already at the base, not grown): 3001 standing." // status counts every item
+		}
+		if text := Render(a, wording()); !strings.Contains(text, want) {
+			t.Errorf("Render(%s) =\n%s\nwant it to hold %q", q, text, want)
 		}
 	}
 }

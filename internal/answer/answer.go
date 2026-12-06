@@ -61,6 +61,15 @@ type Answer struct {
 	Sections       []Section     `json:"sections,omitempty"` // report: one per detector
 	Evidence       *Evidence     `json:"evidence,omitempty"` // explain
 	Left           Left          `json:"left"`               // the items each list leaves out to keep the answer within answerBytes
+	Counted        *Counted      `json:"counted,omitempty"`  // status: its lines that count whole lists
+}
+
+// Counted are the lines of status that count a whole list in each detector's words: what only report lists, what the
+// change touched, and what stood at the base. Fit writes them before it shortens the lists, so they count every item.
+type Counted struct {
+	ReportOnly string `json:"reportOnly"`
+	Touched    string `json:"touched"`
+	Standing   string `json:"standing"`
 }
 
 // Base is the revision compared with.

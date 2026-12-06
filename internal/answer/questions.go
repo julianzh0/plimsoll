@@ -63,7 +63,12 @@ func (q Questions) Report(ctx context.Context, repository, base string, files []
 
 // Text renders an answer with the detectors' wording.
 func (q Questions) Text(a Answer) string {
-	return Render(a, WordingOf(q.Detectors))
+	return Render(a, q.Wording())
+}
+
+// Wording is the detectors' own words for their marks.
+func (q Questions) Wording() Wording {
+	return WordingOf(q.Detectors)
 }
 
 // Explain answers with one item of the full answer and its evidence, computed again.

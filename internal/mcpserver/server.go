@@ -78,7 +78,7 @@ func (s Server) handler(q question, slots chan struct{}) mcp.ToolHandler {
 		if err != nil {
 			return refusal(err), nil
 		}
-		a = answer.Fit(a)
+		a = answer.Fit(a, s.Questions.Wording())
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: s.Questions.Text(a)}}, StructuredContent: a}, nil
 	}
 }

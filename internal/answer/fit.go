@@ -30,7 +30,12 @@ type Left struct {
 // hundreds of files is one mark), and the marks last. Each list keeps its order and its first item, so a list with
 // items left out never reads as empty, and loses its last items; a mark keeps the paths and names a sentence names
 // (a pair's two files, the first of a cycle).
-func Fit(a Answer) Answer {
+// Status counts its report-only, touched and standing items in lines written first, in the detectors' words w.
+func Fit(a Answer, w Wording) Answer {
+	if a.Question == Status {
+		c := counted(a, w)
+		a.Counted = &c
+	}
 	for over := size(a) - answerBytes; over > 0; {
 		over = cut(&a.Acknowledged, &a.Left.Acknowledged, over, 1)
 		over = cut(&a.Standing, &a.Left.Standing, over, 1)
