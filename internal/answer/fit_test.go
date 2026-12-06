@@ -34,6 +34,11 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	for i := range 3000 {
 		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("docs/notes/2026/story-%04d/record.md", i), Resolved))
 	}
+	f.Radius = &Radius{State: RadiusCounted, Files: 3000, Product: 3000} // a radius of 3,000 files lists the first
+	for i := range 3000 {
+		f.Radius.Paths = append(f.Radius.Paths, fmt.Sprintf("src/user/u%04d.ts", i))
+	}
+	f.Statistics = []Statistic{{Name: RadiusRow, Note: "3,000 files"}}
 	for _, q := range []Question{Status, Report} {
 		a := Fit(Assemble(q, "0.1.0", sample(), []Result{{"shape", f}}), wording())
 		encoded, err := json.Marshal(a)
@@ -50,6 +55,12 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		want := fmt.Sprintf("id: %s\n- %s more `shape.file-size` items, in `docs/plans/` %d\n- ", a.Standing[len(a.Standing)-2].ID, Count(float64(left)), left)
 		if q == Status {
 			want = "Standing (already at the base, not grown): 3002 standing." // status counts every item
+		}
+		if len(a.Radius.Paths)+a.Radius.Omitted != 3000 || a.Radius.Omitted == 0 {
+			t.Errorf("Fit(%s) radius = %d paths + %d omitted, want 3000 with some omitted", q, len(a.Radius.Paths), a.Radius.Omitted)
+		}
+		if q == Report && !strings.Contains(Render(a, wording()), fmt.Sprintf(" and %s more (%s product, 0 test)\n", Count(float64(a.Radius.Omitted)), Count(float64(a.Radius.Omitted)))) {
+			t.Errorf("Render(report) does not count the %d radius files left out", a.Radius.Omitted)
 		}
 		if !slices.ContainsFunc(a.Standing, func(m Mark) bool { return m.ID == ring.ID }) {
 			t.Errorf("Fit(%s) left out the only mark of its rule, %s", q, ring.ID)
