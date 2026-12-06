@@ -61,7 +61,7 @@ func TestAQuestionWaitsForAFreeAnswerSlot(t *testing.T) {
 	}
 	// Through Serve: many more questions than are answered at once, across tools, each held open once it starts.
 	synctest.Test(t, func(t *testing.T) {
-		const calls = 64
+		const calls = 32
 		var started atomic.Int32
 		release := make(chan struct{})
 		s := Server{Log: slog.New(slog.DiscardHandler), Questions: answer.Questions{
@@ -87,21 +87,30 @@ func TestAQuestionWaitsForAFreeAnswerSlot(t *testing.T) {
 				lines <- line
 			}
 		}()
+		ask := func(tool string, from int) {
+			for i := from; i < from+calls; i++ {
+				_, _ = fmt.Fprintf(client, `{"jsonrpc":"2.0","id":%d,"method":"tools/call","params":{"name":%q,"arguments":{"repository":%q,"base":"main"}}}`+"\n", i, tool, aRepository())
+			}
+		}
 		go func() {
 			_, _ = io.WriteString(client, `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`+"\n")
 			_, _ = io.WriteString(client, `{"jsonrpc":"2.0","method":"notifications/initialized"}`+"\n")
-			for i := 1; i <= calls; i++ {
-				tool := []string{"status", "report"}[i%2]
-				_, _ = fmt.Fprintf(client, `{"jsonrpc":"2.0","id":%d,"method":"tools/call","params":{"name":%q,"arguments":{"repository":%q,"base":"main"}}}`+"\n", i, tool, aRepository())
-			}
+			ask("status", 1)
 		}()
 		<-lines // the answer to initialize
 		synctest.Wait()
-		if n := started.Load(); n == 0 || n >= calls {
-			t.Errorf("Serve(%d questions held open) started %d at once, want some but not all", calls, n)
+		statuses := started.Load()
+		if statuses == 0 || statuses >= calls {
+			t.Errorf("Serve(%d status questions held open) started %d at once, want some but not all", calls, statuses)
+		}
+		// the slots are shared by every tool: questions of another tool start none while they are all taken
+		go ask("report", calls+1)
+		synctest.Wait()
+		if n := started.Load(); n != statuses {
+			t.Errorf("Serve(%d report questions after %d status questions took every slot) started %d more, want none", calls, statuses, n-statuses)
 		}
 		close(release)
-		for range calls {
+		for range 2 * calls {
 			if _, open := <-lines; !open {
 				t.Fatal("Serve ended before every question was answered")
 			}
