@@ -22,8 +22,9 @@ type Left struct {
 
 // Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: what the
 // repository acknowledges, then what stood at the base, what the change touched, what only report counts, the radius
-// paths, the evidence, what was resolved, what was not analysed, and the marks last. Each list keeps its order and
-// its first item, so a list with items left out never reads as empty, and loses its last items.
+// paths, the evidence, what was resolved, what was not analysed, the paths and names of each mark left (a cycle of
+// hundreds of files is one mark), and the marks last. Each list keeps its order and its first item, so a list with
+// items left out never reads as empty, and loses its last items.
 func Fit(a Answer) Answer {
 	for over := size(a) - answerBytes; over > 0; {
 		over = cut(&a.Acknowledged, &a.Left.Acknowledged, over)
@@ -38,6 +39,13 @@ func Fit(a Answer) Answer {
 		}
 		over = cut(&a.Resolved, &a.Left.Resolved, over)
 		over = cut(&a.NotAnalysed, &a.Left.NotAnalysed, over)
+		for _, marks := range [][]Mark{a.Acknowledged, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Marks} {
+			for i := len(marks) - 1; i >= 0; i-- {
+				s := &marks[i].Subject
+				over = cut(&s.Paths, &s.Left, over)
+				over = cut(&s.Names, &s.Left, over)
+			}
+		}
 		over = cut(&a.Marks, &a.Left.Marks, over)
 		if over > 0 {
 			return a // every list is down to its first item: nothing more to shorten

@@ -269,7 +269,7 @@ runs: scan
 | `TestShapeNamesTheDecidingRulesThatRan` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestALockfileMatchedByTextIsNamed` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestDeclaredTestKindsGetRowsThatAddUpToTheTestLines` | `internal/shape/shape_test.go` | unit | — | — |
-| `TestWordingOfEachRuleAndChange` | `internal/shape/wording_test.go` | unit | — | — |
+| `TestWordingOfEachRuleAndChange` | `internal/shape/wording_test.go` | unit | — | G-14 |
 | `TestStandingNamesTheRatioAndCountsFilesPerLimit` | `internal/shape/wording_test.go` | unit | — | — |
 | `TestBuildListsWhatAChangeDeclaredInEachLanguage` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildSaysWhereAnAddedNameIsUsed` | `internal/snapshot/additions_test.go` | unit | — | — |

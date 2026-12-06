@@ -380,7 +380,7 @@ func gone(before, now []string) string {
 	if len(removed) == 0 {
 		return ""
 	}
-	return " Gone since the base: " + answer.Named(removed) + "."
+	return " Gone since the base: " + answer.Named(removed, 0) + "."
 }
 
 func additionMark(rule, path string, added []string, now, before int, existed bool, unit, hint string) answer.Mark {

@@ -173,7 +173,7 @@ func mark(rule, settingName string, change answer.Change, value float64, source,
 
 // named lists up to three names in backticks, then counts the rest.
 func named(items []string) string {
-	return answer.Named(items)
+	return answer.Named(items, 0)
 }
 
 func sortedNames[V any](now, before map[string]V) []string {

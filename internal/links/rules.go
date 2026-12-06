@@ -156,7 +156,7 @@ func holdsCode(tree snapshot.Tree, folder string, productOnly bool) bool {
 func named(what []string) string {
 	slices.Sort(what)
 	what = slices.Compact(what)
-	return answer.Named(what)
+	return answer.Named(what, 0)
 }
 
 // lies says whether a file lies under a folder: the folder's names are the path's first names.

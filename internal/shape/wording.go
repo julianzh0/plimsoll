@@ -105,16 +105,16 @@ func growth(before, now float64) string {
 }
 
 func additionSentence(m answer.Mark, singular, plural string) string {
-	names := answer.Quoted(m.Subject.Names)
-	what := fmt.Sprintf("%d %s that were not there", len(names), plural)
-	if len(names) == 1 {
+	added := len(m.Subject.Names) + m.Subject.Left // its one path is never left out
+	what := fmt.Sprintf("%d %s that were not there", added, plural)
+	if added == 1 {
 		what = fmt.Sprintf("1 %s that was not there", singular)
 	}
 	counts := fmt.Sprintf("%s now; the file did not exist at the base", answer.Count(m.Measured.Value))
 	if m.Measured.Before != nil {
 		counts = fmt.Sprintf("%s now, %s at the base", answer.Count(m.Measured.Value), answer.Count(*m.Measured.Before))
 	}
-	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, strings.Join(names, ", "), counts)
+	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, answer.Named(m.Subject.Names, m.Subject.Left), counts)
 }
 
 // Standing is the detector's part of the standing line: the ratio when it stands, then files over each limit.
@@ -166,7 +166,7 @@ func (Detector) Standing(items []answer.Mark) string {
 		fragments[len(fragments)-1] += fmt.Sprintf(" grew, `%s` the most (+%s)", grownPath, answer.Count(grownMost))
 	}
 	if manifests > 0 {
-		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies)))
+		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies, 0)))
 	}
 	if settings > 0 {
 		fragments = append(fragments, answer.Plural(settings, "setting")+" added")

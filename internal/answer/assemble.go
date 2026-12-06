@@ -162,12 +162,12 @@ func footprint(f snapshot.Footprint) *Footprint {
 // when Subject gains a field this does not compare.
 func (s Subject) equal(o Subject) bool {
 	_ = struct {
-		Kind         string
-		Paths, Names []string
-		Unnamed      int
+		Kind          string
+		Paths, Names  []string
+		Unnamed, Left int
 	}(s)
 	sameList := func(a, b []string) bool { return (a == nil) == (b == nil) && slices.Equal(a, b) }
-	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
+	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && s.Left == o.Left && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
 }
 
 func shownAsMark(marks []Mark, subject Subject) bool {
@@ -234,11 +234,12 @@ func Quoted(names []string) []string {
 // QuotedList is names each in backticks, joined by commas: "`a`, `b`".
 func QuotedList(names []string) string { return strings.Join(Quoted(names), ", ") }
 
-// Named lists the first snapshot.NamesShown names in backticks and counts the rest: "`a`, `b`, `c` and 2 more".
-func Named(names []string) string {
+// Named lists the first snapshot.NamesShown names in backticks and counts the rest, with the left names the list no
+// longer holds: "`a`, `b`, `c` and 2 more".
+func Named(names []string, left int) string {
 	text := QuotedList(names[:min(len(names), snapshot.NamesShown)])
-	if len(names) > snapshot.NamesShown {
-		text += fmt.Sprintf(" and %d more", len(names)-snapshot.NamesShown)
+	if more := len(names) - min(len(names), snapshot.NamesShown) + left; more > 0 {
+		text += fmt.Sprintf(" and %d more", more)
 	}
 	return text
 }
