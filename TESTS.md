@@ -237,6 +237,7 @@ runs: scan
 | `TestAFileOverTheCapIsAnErrorAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | G-10 |
 | `TestAFileOverTheRecycleSizeIsReadAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestReadsFromManyGoroutinesAllSucceed` | `internal/parse/parse_test.go` | unit | — | — |
+| `TestOneFileIsReadAtATimeAcrossGrammars` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestClosingOneParserLeavesAnotherWorking` | `internal/parse/parse_test.go` | unit | — | G-9 |
 | `TestPlanningFileMarks` | `internal/process/process_test.go` | unit | — | — |
 | `TestADeclaredPlanningFolderMarksItsFiles` | `internal/process/process_test.go` | unit | — | G-2 |
