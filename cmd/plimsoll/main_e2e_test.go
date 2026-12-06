@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"os/exec"
@@ -26,7 +27,8 @@ func TestMain(m *testing.M) {
 	directory, err := os.MkdirTemp("", "plimsoll-e2e-")
 	if err != nil {
 		_ = os.Setenv(buildErrorKey, err.Error())
-		os.Exit(m.Run())
+		m.Run()
+		return
 	}
 	binary := filepath.Join(directory, "plimsoll")
 	build := []string{"build", "-race", "-buildvcs=false", "-o", binary}
@@ -36,13 +38,12 @@ func TestMain(m *testing.M) {
 		build = append(build, "-cover", "-coverpkg=github.com/julianzh0/plimsoll/...")
 		_ = os.Setenv("GOCOVERDIR", coverage)
 	}
-	if output, err := exec.Command("go", append(build, ".")...).CombinedOutput(); err != nil {
+	if output, err := exec.CommandContext(context.Background(), "go", append(build, ".")...).CombinedOutput(); err != nil {
 		_ = os.Setenv(buildErrorKey, err.Error()+"\n"+string(output))
 	}
 	_ = os.Setenv(binaryKey, binary)
-	code := m.Run()
+	m.Run()
 	_ = os.RemoveAll(directory)
-	os.Exit(code)
 }
 
 func builtBinary(t *testing.T) string {

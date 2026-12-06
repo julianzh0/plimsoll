@@ -14,30 +14,6 @@ import (
 	"github.com/julianzh0/plimsoll/internal/answer"
 )
 
-// The descriptions say what each tool returns and which of the three to use for which need, in plain words, never at
-// what moment of a task to ask; the output schema already lists the answer's parts, so they are not repeated here.
-// countWords spells a small count; indexing it with a larger constant fails to compile.
-var countWords = [...]string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
-
-var (
-	statusDescription = "The short answer about what a change did to a git repository since `base`: the areas it made worse, " +
-		"better or could not analyse and the files outside the change that use what it altered (its blast radius), at most " + countWords[answer.StatusMarks] + " new or grown " +
-		"marks, each with its limit and a way to check it, then one line each counting the marks shown only in " +
-		"`report`, the items the change touched but did not create, added code without a use, and the standing " +
-		"marks. A mark is one measured finding; a standing mark was already over its limit at `base`. Use this " +
-		"for the short answer; use `report` for every mark and number, and `explain` for the evidence behind one " +
-		"mark."
-	reportDescription = "The full answer about what a change did to a git repository since `base`: the same areas and blast radius, every mark, every measured " +
-		"number with its value at `base`, the standing marks one by one, those the repository acknowledges in its" +
-		" .plimsoll.toml (acknowledging is done in that file, not through a tool), the footprint of the change, " +
-		"and what was not analysed. Use this when the " + countWords[answer.StatusMarks] + " marks of `status` are not enough or you need the " +
-		"numbers; use `explain` for the evidence behind one mark. For each repository file named in `files`, the " +
-		"answer also lists the files that import it."
-	explainDescription = "The evidence behind one mark, computed again from the repository: the files, lines and patterns it rests" +
-		" on, the counts, and what was left out. `mark` is the identifier exactly as `status` or `report` printed" +
-		" it, with the same `base`. Use this to check one mark; use `status` or `report` to find the marks."
-)
-
 const (
 	repositoryProperty = `"repository":{"type":"string","description":"Absolute path of the repository: its top folder or any folder inside its working tree."}`
 	baseProperty       = `"base":{"type":"string","description":"The revision to compare with: a commit, a tag or a branch. When it is not an ancestor of the head, their merge base is used and the answer says so. Without it, the default base the repository declares in .plimsoll.toml is used."}`
@@ -67,6 +43,27 @@ type question struct {
 
 // questions are the three tools, always in this order.
 func questions() []question {
+	// The descriptions say what each tool returns and which of the three to use for which need, in plain words, never at
+	// what moment of a task to ask; the output schema already lists the answer's parts, so they are not repeated here.
+	// countWords spells a small count; indexing it with a larger constant fails to compile.
+	countWords := [...]string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
+
+	statusDescription := "The short answer about what a change did to a git repository since `base`: the areas it made worse, " +
+		"better or could not analyse and the files outside the change that use what it altered (its blast radius), at most " + countWords[answer.StatusMarks] + " new or grown " +
+		"marks, each with its limit and a way to check it, then one line each counting the marks shown only in " +
+		"`report`, the items the change touched but did not create, added code without a use, and the standing " +
+		"marks. A mark is one measured finding; a standing mark was already over its limit at `base`. Use this " +
+		"for the short answer; use `report` for every mark and number, and `explain` for the evidence behind one " +
+		"mark."
+	reportDescription := "The full answer about what a change did to a git repository since `base`: the same areas and blast radius, every mark, every measured " +
+		"number with its value at `base`, the standing marks one by one, those the repository acknowledges in its" +
+		" .plimsoll.toml (acknowledging is done in that file, not through a tool), the footprint of the change, " +
+		"and what was not analysed. Use this when the " + countWords[answer.StatusMarks] + " marks of `status` are not enough or you need the " +
+		"numbers; use `explain` for the evidence behind one mark. For each repository file named in `files`, the " +
+		"answer also lists the files that import it."
+	explainDescription := "The evidence behind one mark, computed again from the repository: the files, lines and patterns it rests" +
+		" on, the counts, and what was left out. `mark` is the identifier exactly as `status` or `report` printed" +
+		" it, with the same `base`. Use this to check one mark; use `status` or `report` to find the marks."
 	return []question{
 		{"status", statusDescription, []string{"repository", "base"}, "", func(ctx context.Context, q answer.Questions, v, _ []string) (answer.Answer, error) {
 			return q.Status(ctx, v[0], v[1])

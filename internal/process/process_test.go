@@ -2,7 +2,6 @@ package process
 
 import (
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -346,7 +345,7 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "any change", Unit: "test folders"},
 		Hint:     "compare `[layout]` `test_folders` of `.plimsoll.toml` at the base and now.",
 	}
-	if !reflect.DeepEqual(m, want) {
+	if snapshottest.Encoded(t, m) != snapshottest.Encoded(t, want) {
 		t.Errorf("the mark of changed test folders = %+v, want %+v", m, want)
 	}
 	evidence := []string{

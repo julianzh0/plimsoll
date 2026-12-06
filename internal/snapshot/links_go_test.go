@@ -1,8 +1,8 @@
 package snapshot_test
 
 import (
+	"fmt"
 	"maps"
-	"reflect"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/snapshot"
@@ -85,7 +85,7 @@ func TestBuildFollowsGoImportsAcrossModules(t *testing.T) {
 			"tools/go.mod": "module example.com/tools\n", "tools/y/y.go": "package y\n",
 		}, nil},
 	} {
-		if got := linksOf(t, tc.files).List; !reflect.DeepEqual(got, tc.want) {
+		if got := linksOf(t, tc.files).List; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", tc.want) {
 			t.Errorf("%s: List = %+v, want %+v", tc.name, got, tc.want)
 		}
 	}

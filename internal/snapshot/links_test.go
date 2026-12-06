@@ -3,7 +3,6 @@ package snapshot_test
 import (
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -64,24 +63,24 @@ func TestBuildSortsTypeScriptImportsIntoKinds(t *testing.T) {
 		link("src/a.ts", 1, "src/b.ts"), link("src/a.ts", 2, "src/c.ts"), link("src/a.ts", 3, "src/d.ts"),
 		link("src/a.ts", 4, "src/feature/index.ts"), typeOnly,
 	}
-	if !reflect.DeepEqual(got.Languages, wantLanguages) {
+	if fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", wantLanguages) {
 		t.Errorf("Languages = %+v, want %+v", got.Languages, wantLanguages)
 	}
-	if !reflect.DeepEqual(got.List, wantList) {
+	if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", wantList) {
 		t.Errorf("List = %+v, want %+v", got.List, wantList)
 	}
-	if crlf := linksOf(t, withCRLF(files)); !reflect.DeepEqual(crlf, got) {
+	if crlf := linksOf(t, withCRLF(files)); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", got) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, got)
 	}
 	bom := map[string]string{}
 	maps.Copy(bom, files)
 	bom["src/a.ts"] = "\uFEFF" + importer
-	if withBOM := linksOf(t, bom); !reflect.DeepEqual(withBOM, got) {
+	if withBOM := linksOf(t, bom); fmt.Sprintf("%#v", withBOM) != fmt.Sprintf("%#v", got) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", withBOM, got)
 	}
 
 	index := linksOf(t, map[string]string{"src/feature/b.ts": `import { i } from ".";` + "\n", "src/feature/index.ts": "export const i = 1;\n"})
-	if want := []snapshot.Link{link("src/feature/b.ts", 1, "src/feature/index.ts")}; !reflect.DeepEqual(index.List, want) {
+	if want := []snapshot.Link{link("src/feature/b.ts", 1, "src/feature/index.ts")}; fmt.Sprintf("%#v", index.List) != fmt.Sprintf("%#v", want) {
 		t.Errorf(`import "." = %+v, want the folder's index file`, index.List)
 	}
 	if out := linksOf(t, map[string]string{"src/a.ts": `import "../../out.ts";` + "\n"}); out.Languages[0].NotFound != 1 || len(out.List) != 0 {
@@ -110,11 +109,11 @@ func TestBuildResolvesAliasesFromTheRootConfig(t *testing.T) {
 	}
 	got := linksOf(t, tree(config("", aliases)))
 	wantList := []snapshot.Link{link("src/main.ts", 1, "src/app/util.ts"), link("src/main.ts", 2, "src/app/special/entry.ts"), link("src/main.ts", 5, "src/shared/local.ts")}
-	if l := got.Languages[0]; !reflect.DeepEqual(got.List, wantList) || l.Resolved != 3 || l.NotFound != 1 || l.Outside != 2 || l.Prefix != snapshot.PrefixRead {
+	if l := got.Languages[0]; fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", wantList) || l.Resolved != 3 || l.NotFound != 1 || l.Outside != 2 || l.Prefix != snapshot.PrefixRead {
 		t.Errorf("aliases: Links = %+v, want three links, 3 resolved, 1 not found, 2 outside, the prefix read", got)
 	}
 	extends := linksOf(t, tree(config("  \"extends\": \"./base.json\",\n", aliases)))
-	if extends.Languages[0].Prefix != snapshot.PrefixExtends || !reflect.DeepEqual(extends.List, wantList) {
+	if extends.Languages[0].Prefix != snapshot.PrefixExtends || fmt.Sprintf("%#v", extends.List) != fmt.Sprintf("%#v", wantList) {
 		t.Errorf("a config that extends another: %+v, want PrefixExtends and the same links", extends)
 	}
 	broken := linksOf(t, tree("{not json"))
@@ -139,7 +138,7 @@ func TestBuildListsFilesThatOnlyPassImportsOn(t *testing.T) {
 		"src/empty.ts":  "", "src/a.ts": "export const a = 1;\n", "src/b.ts": "export const b = 1;\n",
 		"src/t.ts": "export type T = number;\n",
 	})
-	if !reflect.DeepEqual(got.PassOn, []string{"src/barrel.ts", "src/index.ts"}) {
+	if !slices.Equal(got.PassOn, []string{"src/barrel.ts", "src/index.ts"}) {
 		t.Errorf("PassOn = %q, want src/barrel.ts and src/index.ts", got.PassOn)
 	}
 	from := 0
@@ -189,7 +188,7 @@ func TestBuildMarksImportsUnderTypeChecking(t *testing.T) {
 		for _, l := range got.List {
 			lines[l.Line] = l.TypeOnly
 		}
-		if !reflect.DeepEqual(lines, want) {
+		if fmt.Sprintf("%#v", lines) != fmt.Sprintf("%#v", want) {
 			t.Errorf("type-only links of %q = %v, want %v", text, lines, want)
 		}
 	}
@@ -218,7 +217,7 @@ func TestBuildListsPythonFilesThatOnlyPassImportsOn(t *testing.T) {
 		"pkg/const.py":  "from .a import A\nVERSION = \"1\"\n",
 		"pkg/mixed.py":  "from .a import A; import os\n",
 	})
-	if !reflect.DeepEqual(got.PassOn, []string{"pkg/doc.py", "pkg/future.py"}) {
+	if !slices.Equal(got.PassOn, []string{"pkg/doc.py", "pkg/future.py"}) {
 		t.Errorf("PassOn = %q, want pkg/doc.py and pkg/future.py", got.PassOn)
 	}
 }
@@ -231,7 +230,7 @@ func TestBuildListsDartFilesThatOnlyPassImportsOn(t *testing.T) {
 		"lib/own.dart":    "export 'a.dart';\nconst x = 1;\n",
 		"lib/reuse.dart":  "import 'a.dart';\nexport 'b.dart';\n",
 	})
-	if !reflect.DeepEqual(got.PassOn, []string{"lib/app.dart", "lib/barrel.dart"}) {
+	if !slices.Equal(got.PassOn, []string{"lib/app.dart", "lib/barrel.dart"}) {
 		t.Errorf("PassOn = %q, want lib/app.dart and lib/barrel.dart", got.PassOn)
 	}
 }
@@ -261,13 +260,13 @@ func TestBuildFollowsGoImportsToFolders(t *testing.T) {
 		folderLink("internal/store/store_test.go", 5, "internal/store", "internal/store/store.go"),
 		folderLink("main.go", 6, "internal/store", "internal/store/store.go"),
 	}
-	if !reflect.DeepEqual(got.Languages, wantLanguages) {
+	if fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", wantLanguages) {
 		t.Errorf("Languages = %+v, want %+v", got.Languages, wantLanguages)
 	}
-	if !reflect.DeepEqual(got.List, wantList) {
+	if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", wantList) {
 		t.Errorf("List = %+v, want %+v", got.List, wantList)
 	}
-	if crlf := linksOf(t, withCRLF(goTree())); !reflect.DeepEqual(crlf, got) {
+	if crlf := linksOf(t, withCRLF(goTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", got) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, got)
 	}
 	without := goTree()
@@ -282,7 +281,7 @@ func TestBuildFollowsGoImportsToFolders(t *testing.T) {
 	}
 	quoted := goTree()
 	quoted["go.mod"] = "module \"example.com/m\" // note\n"
-	if q := linksOf(t, quoted); q.Languages[0].Prefix != snapshot.PrefixRead || !reflect.DeepEqual(q.List, wantList) {
+	if q := linksOf(t, quoted); q.Languages[0].Prefix != snapshot.PrefixRead || fmt.Sprintf("%#v", q.List) != fmt.Sprintf("%#v", wantList) {
 		t.Errorf("a quoted module line with a comment: %+v, want the same links", q)
 	}
 }
@@ -307,11 +306,11 @@ func TestBuildResolvesEachSideAgainstItsOwnFiles(t *testing.T) {
 	}
 	tree := map[string]string{"src/a.ts": `import x from "./b.ts";` + "\n", "src/b.ts": "export const b = 1;\n"}
 	same := build(tree, tree)
-	if !reflect.DeepEqual(same.Before.Links, same.Now.Links) || len(same.Before.Links.List) != 1 {
+	if fmt.Sprintf("%#v", same.Before.Links) != fmt.Sprintf("%#v", same.Now.Links) || len(same.Before.Links.List) != 1 {
 		t.Errorf("an unchanged tree: Before %+v, Now %+v, want the same one link", same.Before.Links, same.Now.Links)
 	}
 	deleted := build(tree, map[string]string{"src/a.ts": tree["src/a.ts"]})
-	if !reflect.DeepEqual(deleted.Before.Links.List, []snapshot.Link{link("src/a.ts", 1, "src/b.ts")}) ||
+	if fmt.Sprintf("%#v", deleted.Before.Links.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/a.ts", 1, "src/b.ts")}) ||
 		len(deleted.Now.Links.List) != 0 || deleted.Now.Links.Languages[0].NotFound != 1 {
 		t.Errorf("a target deleted since the base: Before %+v, Now %+v", deleted.Before.Links, deleted.Now.Links)
 	}
@@ -321,8 +320,8 @@ func TestBuildResolvesEachSideAgainstItsOwnFiles(t *testing.T) {
 		base[p], now[p] = content, content
 	}
 	moved := build(base, now)
-	if !reflect.DeepEqual(moved.Before.Links.List, []snapshot.Link{link("src/a.ts", 1, "src/b.ts")}) ||
-		!reflect.DeepEqual(moved.Now.Links.List, []snapshot.Link{added(link("src/a.ts", 1, "src/c.ts"))}) {
+	if fmt.Sprintf("%#v", moved.Before.Links.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/a.ts", 1, "src/b.ts")}) ||
+		fmt.Sprintf("%#v", moved.Now.Links.List) != fmt.Sprintf("%#v", []snapshot.Link{added(link("src/a.ts", 1, "src/c.ts"))}) {
 		t.Errorf("a changed import: Before %+v, Now %+v", moved.Before.Links.List, moved.Now.Links.List)
 	}
 	withoutModule := goTree()
@@ -381,7 +380,7 @@ func TestBuildFollowsDartImportsToFiles(t *testing.T) {
 	got := snapshot.Build(snapshottest.Load(t, "testdata/dart"), conventions.Default(), snapshottest.Readings(t)).Now.Links
 	// note.dart's part note.g.dart resolves, but a generated file is no code, so the list leaves that link out.
 	want := []snapshot.LanguageImports{{Language: "dart", Resolved: 10, Outside: 5, PrefixFile: "pubspec.yaml", Prefix: snapshot.PrefixRead, Implicit: []string{"main.dart"}}}
-	if !reflect.DeepEqual(got.Languages, want) {
+	if fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", want) {
 		t.Errorf("Languages = %+v, want %+v", got.Languages, want)
 	}
 	wantList := []snapshot.Link{
@@ -392,10 +391,10 @@ func TestBuildFollowsDartImportsToFiles(t *testing.T) {
 		link("lib/src/store.dart", 1, "lib/config.dart"), link("lib/src/store.dart", 2, "lib/src/note.dart"),
 		link("test/fakes/fake_store.dart", 1, "lib/src/store.dart"), link("test/store_test.dart", 2, "lib/src/store.dart"),
 	}
-	if !reflect.DeepEqual(got.List, wantList) {
+	if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", wantList) {
 		t.Errorf("List = %+v, want %+v", got.List, wantList)
 	}
-	if !reflect.DeepEqual(got.PassOn, []string{"lib/notes.dart"}) {
+	if !slices.Equal(got.PassOn, []string{"lib/notes.dart"}) {
 		t.Errorf("PassOn = %q, want the barrel lib/notes.dart", got.PassOn)
 	}
 }
@@ -477,20 +476,20 @@ func TestBuildFollowsJavaAndKotlinImportsToPackages(t *testing.T) {
 			}},
 	}
 	for _, tc := range cases {
-		if !reflect.DeepEqual(tc.got.Languages, tc.languages) {
+		if fmt.Sprintf("%#v", tc.got.Languages) != fmt.Sprintf("%#v", tc.languages) {
 			t.Errorf("%s: Languages = %+v, want %+v", tc.name, tc.got.Languages, tc.languages)
 		}
-		if !reflect.DeepEqual(tc.got.List, tc.list) || len(tc.got.PassOn) != 0 {
+		if fmt.Sprintf("%#v", tc.got.List) != fmt.Sprintf("%#v", tc.list) || len(tc.got.PassOn) != 0 {
 			t.Errorf("%s: List = %+v, PassOn %q; want %+v and none", tc.name, tc.got.List, tc.got.PassOn, tc.list)
 		}
 	}
 	want := linksOf(t, jvmTree())
-	if crlf := linksOf(t, withCRLF(jvmTree())); !reflect.DeepEqual(crlf, want) {
+	if crlf := linksOf(t, withCRLF(jvmTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", want) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, want)
 	}
 	bom := jvmTree()
 	bom[a] = "\uFEFF" + bom[a]
-	if withBOM := linksOf(t, bom); !reflect.DeepEqual(withBOM, want) {
+	if withBOM := linksOf(t, bom); fmt.Sprintf("%#v", withBOM) != fmt.Sprintf("%#v", want) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", withBOM, want)
 	}
 	noRoot := linksOf(t, map[string]string{"app/A.java": "import com.acme.b.B;\n", "app/com/acme/b/B.java": "package com.acme.b;\n"})
@@ -505,7 +504,7 @@ func TestBuildFollowsPythonImportsToFiles(t *testing.T) {
 		Language: "python", Resolved: 14, Outside: 7, Ambiguous: 1, Unreadable: 2, NotFound: 2, Prefix: snapshot.PrefixRead, PrefixRequired: true,
 		Roots: []string{".", "src"}, Implicit: []string{"__init__.py", "__main__.py"},
 	}}
-	if !reflect.DeepEqual(got.Languages, want) {
+	if fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", want) {
 		t.Errorf("Languages = %+v, want %+v", got.Languages, want)
 	}
 	main, extra := "src/app/main.py", "src/app/extra.py"
@@ -519,15 +518,15 @@ func TestBuildFollowsPythonImportsToFiles(t *testing.T) {
 		link("src/app/models/__init__.py", 1, "src/app/models/user.py"),
 		link("tools/build.py", 1, "tools/helper.py"),
 	}
-	if !reflect.DeepEqual(got.List, wantList) {
+	if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", wantList) {
 		t.Errorf("List = %+v, want %+v", got.List, wantList)
 	}
-	if !reflect.DeepEqual(got.PassOn, []string{"src/app/models/__init__.py"}) {
+	if !slices.Equal(got.PassOn, []string{"src/app/models/__init__.py"}) {
 		t.Errorf("PassOn = %q, want the models package", got.PassOn)
 	}
 	sample := snapshot.Build(snapshottest.Load(t, "testdata/python-declared"), conventions.Default(), snapshottest.Readings(t)).Now.Links
 	if l := sample.Languages[0]; l.Resolved != 3 || l.Outside != 0 || l.Prefix != snapshot.PrefixRead || !slices.Equal(l.Roots, []string{".", "src", "lib"}) ||
-		!reflect.DeepEqual(sample.List, []snapshot.Link{link("checks/test_flow.py", 1, "checks/helpers.py"), link("src/app/service.py", 1, "lib/core/model.py"), link("tests/test_service.py", 1, "src/app/service.py")}) {
+		fmt.Sprintf("%#v", sample.List) != fmt.Sprintf("%#v", []snapshot.Link{link("checks/test_flow.py", 1, "checks/helpers.py"), link("src/app/service.py", 1, "lib/core/model.py"), link("tests/test_service.py", 1, "src/app/service.py")}) {
 		t.Errorf("a declared root: Links = %+v", sample)
 	}
 	undeclared := snapshottest.Load(t, "testdata/python-declared")
@@ -540,15 +539,15 @@ func TestBuildFollowsPythonImportsToFiles(t *testing.T) {
 		slices.ContainsFunc(l.List, func(k snapshot.Link) bool { return k.From == "src/app/service.py" }) {
 		t.Errorf("no declared root: Links = %+v", l)
 	}
-	if l := linksOf(t, map[string]string{"pyproject.toml": "[tool.pytest.ini_options]\npythonpath = [\"lib\"]\n", "lib/app/__init__.py": "", "lib/app/b.py": "x = 1\n", "src/main.py": "import app.b\n"}); !reflect.DeepEqual(l.List, []snapshot.Link{link("src/main.py", 1, "lib/app/b.py")}) {
+	if l := linksOf(t, map[string]string{"pyproject.toml": "[tool.pytest.ini_options]\npythonpath = [\"lib\"]\n", "lib/app/__init__.py": "", "lib/app/b.py": "x = 1\n", "src/main.py": "import app.b\n"}); fmt.Sprintf("%#v", l.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/main.py", 1, "lib/app/b.py")}) {
 		t.Errorf("a declared root alone: List = %+v", l.List)
 	}
-	if crlf := linksOf(t, withCRLF(pythonTree())); !reflect.DeepEqual(crlf, got) {
+	if crlf := linksOf(t, withCRLF(pythonTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", got) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, got)
 	}
 	bom := pythonTree()
 	bom[main] = "\uFEFF" + bom[main]
-	if withBOM := linksOf(t, bom); !reflect.DeepEqual(withBOM, got) {
+	if withBOM := linksOf(t, bom); fmt.Sprintf("%#v", withBOM) != fmt.Sprintf("%#v", got) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", withBOM, got)
 	}
 	lib := linksOf(t, map[string]string{"lib/app/a.py": "import app.b\n", "lib/app/b.py": "x = 1\n"})
@@ -557,10 +556,10 @@ func TestBuildFollowsPythonImportsToFiles(t *testing.T) {
 	}
 	root := linksOf(t, map[string]string{"main.py": "import helper\nfrom . import helper\nfrom .. import x\nimport main\n", "helper.py": "x = 1\n"})
 	if l := root.Languages[0]; l.Resolved != 3 || l.NotFound != 1 ||
-		!reflect.DeepEqual(root.List, []snapshot.Link{link("main.py", 1, "helper.py"), link("main.py", 2, "helper.py")}) {
+		fmt.Sprintf("%#v", root.List) != fmt.Sprintf("%#v", []snapshot.Link{link("main.py", 1, "helper.py"), link("main.py", 2, "helper.py")}) {
 		t.Errorf("modules at the root: %+v", root)
 	}
-	if semicolon := linksOf(t, map[string]string{"src/a.py": "from app import b; x = 1\n", "src/app/__init__.py": "", "src/app/b.py": "x = 1\n"}); !reflect.DeepEqual(semicolon.List, []snapshot.Link{link("src/a.py", 1, "src/app/b.py")}) {
+	if semicolon := linksOf(t, map[string]string{"src/a.py": "from app import b; x = 1\n", "src/app/__init__.py": "", "src/app/b.py": "x = 1\n"}); fmt.Sprintf("%#v", semicolon.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/a.py", 1, "src/app/b.py")}) {
 		t.Errorf("a name list ended by a semicolon: %+v, want the link to b", semicolon.List)
 	}
 	if stub := linksOf(t, map[string]string{"src/a.py": "import stub\n", "src/stub.pyi": "x: int\n"}); stub.Languages[0].Outside != 1 || len(stub.List) != 0 {
@@ -649,25 +648,25 @@ func TestBuildFollowsCSharpUsingsToNamespaces(t *testing.T) {
 			}},
 	}
 	for _, tc := range cases {
-		if !reflect.DeepEqual(tc.got.Languages, tc.languages) {
+		if fmt.Sprintf("%#v", tc.got.Languages) != fmt.Sprintf("%#v", tc.languages) {
 			t.Errorf("%s: Languages = %+v, want %+v", tc.name, tc.got.Languages, tc.languages)
 		}
-		if !reflect.DeepEqual(tc.got.List, tc.list) || len(tc.got.PassOn) != 0 {
+		if fmt.Sprintf("%#v", tc.got.List) != fmt.Sprintf("%#v", tc.list) || len(tc.got.PassOn) != 0 {
 			t.Errorf("%s: List = %+v, PassOn %q; want %+v and none", tc.name, tc.got.List, tc.got.PassOn, tc.list)
 		}
 	}
 	want := linksOf(t, csharpTree())
-	if crlf := linksOf(t, withCRLF(csharpTree())); !reflect.DeepEqual(crlf, want) {
+	if crlf := linksOf(t, withCRLF(csharpTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", want) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, want)
 	}
 	bom := csharpTree()
 	bom[invoice] = "\uFEFF" + bom[invoice]
-	if withBOM := linksOf(t, bom); !reflect.DeepEqual(withBOM, want) {
+	if withBOM := linksOf(t, bom); fmt.Sprintf("%#v", withBOM) != fmt.Sprintf("%#v", want) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", withBOM, want)
 	}
 	noProject := csharpTree()
 	delete(noProject, "src/Acme/Acme.csproj")
-	if got := linksOf(t, noProject); !reflect.DeepEqual(got.Languages, []snapshot.LanguageImports{csharp(6, 6, 1, 0)}) || !reflect.DeepEqual(got.List, want.List) {
+	if got := linksOf(t, noProject); fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", []snapshot.LanguageImports{csharp(6, 6, 1, 0)}) || fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", want.List) {
 		t.Errorf("without a project file: %+v, want the import of Acme.Grpc outside and the same links", got)
 	}
 	// A block inside another's declares the joined name; a using reaches the declaring files; an alias names the
@@ -679,7 +678,7 @@ func TestBuildFollowsCSharpUsingsToNamespaces(t *testing.T) {
 	})
 	if want := []snapshot.Link{folderLink("app/App.cs", 1, "src", "src/Outer.cs"), folderLink("app/App.cs", 2, "src", "src/Scoped.cs"),
 		folderLink("app/App.cs", 3, "src", "src/Outer.cs"), folderLink("app/App.cs", 4, "src", "src/Other.cs"),
-		folderLink("app/App.cs", 5, "src", "src/Other.cs")}; !reflect.DeepEqual(nested.List, want) {
+		folderLink("app/App.cs", 5, "src", "src/Other.cs")}; fmt.Sprintf("%#v", nested.List) != fmt.Sprintf("%#v", want) {
 		t.Errorf("nested namespaces and aliases: List = %+v, want %+v", nested.List, want)
 	}
 	bare := linksOf(t, map[string]string{"src/A.cs": "using Acme.B;\n", "src/B.cs": "class B {}\n"})
@@ -725,7 +724,7 @@ func TestBuildFollowsSwiftImportsToModules(t *testing.T) {
 		folderLink("Tests/NotesCoreTests/Fixtures.swift", 1, "Sources/NotesCore", core...),
 		folderLink("Tests/NotesCoreTests/StoreTests.swift", 2, "Sources/NotesCore", core...),
 	}
-	if !reflect.DeepEqual(sample.Languages, swift(4, 7, 0, snapshot.PrefixRead)) || !reflect.DeepEqual(sample.List, wantSample) {
+	if fmt.Sprintf("%#v", sample.Languages) != fmt.Sprintf("%#v", swift(4, 7, 0, snapshot.PrefixRead)) || fmt.Sprintf("%#v", sample.List) != fmt.Sprintf("%#v", wantSample) {
 		t.Errorf("the sample: Languages %+v, List %+v; want %+v and %+v", sample.Languages, sample.List, swift(4, 7, 0, snapshot.PrefixRead), wantSample)
 	}
 
@@ -739,17 +738,17 @@ func TestBuildFollowsSwiftImportsToModules(t *testing.T) {
 		folderLink("Tests/CoreTests/CoreTests.swift", 2, "Sources/Core", coreFiles...),
 	}
 	got := linksOf(t, swiftTree())
-	if !reflect.DeepEqual(got.Languages, swift(4, 6, 1, snapshot.PrefixRead)) || !reflect.DeepEqual(got.List, wantTree) {
+	if fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", swift(4, 6, 1, snapshot.PrefixRead)) || fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", wantTree) {
 		t.Errorf("the tree: Languages %+v, List %+v; want %+v and %+v", got.Languages, got.List, swift(4, 6, 1, snapshot.PrefixRead), wantTree)
 	}
-	if crlf := linksOf(t, withCRLF(swiftTree())); !reflect.DeepEqual(crlf, got) {
+	if crlf := linksOf(t, withCRLF(swiftTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", got) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, got)
 	}
 
 	// Without Package.swift an own module cannot be told from a framework.
 	bare := swiftTree()
 	delete(bare, "Package.swift")
-	if l := linksOf(t, bare); !reflect.DeepEqual(l.Languages, swift(0, 10, 0, snapshot.PrefixAbsent)) || len(l.List) != 0 {
+	if l := linksOf(t, bare); fmt.Sprintf("%#v", l.Languages) != fmt.Sprintf("%#v", swift(0, 10, 0, snapshot.PrefixAbsent)) || len(l.List) != 0 {
 		t.Errorf("no Package.swift: %+v, want every import outside and no link", l)
 	}
 }
@@ -825,29 +824,29 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 			}},
 	}
 	for _, tc := range cases {
-		if !reflect.DeepEqual(tc.got.Languages, tc.languages) {
+		if fmt.Sprintf("%#v", tc.got.Languages) != fmt.Sprintf("%#v", tc.languages) {
 			t.Errorf("%s: Languages = %+v, want %+v", tc.name, tc.got.Languages, tc.languages)
 		}
-		if !reflect.DeepEqual(tc.got.List, tc.list) || len(tc.got.PassOn) != 0 {
+		if fmt.Sprintf("%#v", tc.got.List) != fmt.Sprintf("%#v", tc.list) || len(tc.got.PassOn) != 0 {
 			t.Errorf("%s: List = %+v, PassOn %q; want %+v and none", tc.name, tc.got.List, tc.got.PassOn, tc.list)
 		}
 	}
 	want := linksOf(t, includeTree())
-	if crlf := linksOf(t, withCRLF(includeTree())); !reflect.DeepEqual(crlf, want) {
+	if crlf := linksOf(t, withCRLF(includeTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", want) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, want)
 	}
 	marked := includeTree()
 	for _, p := range []string{"CMakeLists.txt", "tools/CMakeLists.txt", "src/main.cc"} {
 		marked[p] = "\uFEFF" + marked[p]
 	}
-	if bom := linksOf(t, marked); !reflect.DeepEqual(bom, want) {
+	if bom := linksOf(t, marked); fmt.Sprintf("%#v", bom) != fmt.Sprintf("%#v", want) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", bom, want)
 	}
 	// A command in capitals and over lines with a comment inside it names the same folders; one that never closes
 	// is no failure.
 	shouted := includeTree()
 	shouted["CMakeLists.txt"] = "PROJECT(app)\nINCLUDE_DIRECTORIES(\n  src # the sources\n  \"${CMAKE_CURRENT_SOURCE_DIR}/third\"\n)\nadd_subdirectory(tools)\ninclude_directories(private"
-	if got := linksOf(t, shouted); !reflect.DeepEqual(got.Languages, want.Languages) {
+	if got := linksOf(t, shouted); fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", want.Languages) {
 		t.Errorf("a command in capitals, over lines and unclosed: Languages = %+v, want %+v", got.Languages, want.Languages)
 	}
 	// Without the CMake files only the folders named include are known: what the declared folders led to is not
@@ -859,7 +858,7 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 	inString := linksOf(t, map[string]string{
 		"src/a.c": "const char *s = \"/*\";\n#include \"b.h\"\nint x; /* end */\n", "src/b.h": "#pragma once\n",
 	})
-	if !reflect.DeepEqual(inString.List, []snapshot.Link{link("src/a.c", 2, "src/b.h")}) {
+	if fmt.Sprintf("%#v", inString.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/a.c", 2, "src/b.h")}) {
 		t.Errorf("an include after a string holding /*: List = %+v, want src/a.c to src/b.h", inString.List)
 	}
 	// A file the grammar reads without an error: an include inside a raw string is text, not an include.
@@ -867,7 +866,7 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 		"src/a.cpp": "const char *s = R\"(\n#include \"c.h\"\n)\";\n#include \"b.h\"\n", "src/b.h": "#pragma once\n",
 		"src/c.h": "#pragma once\n",
 	})
-	if !reflect.DeepEqual(raw.List, []snapshot.Link{link("src/a.cpp", 4, "src/b.h")}) {
+	if fmt.Sprintf("%#v", raw.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/a.cpp", 4, "src/b.h")}) {
 		t.Errorf("an include inside a raw string: List = %+v, want only src/a.cpp to src/b.h", raw.List)
 	}
 	// A file the grammar cannot read without an error is read line by line: every include counts, and the file is
@@ -876,7 +875,7 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 		"src/a.c": "#include \"b.h\"\nint f( {\nstruct S {\n#include \"c.h\"\n", "src/b.h": "#pragma once\n",
 		"src/c.h": "#pragma once\n",
 	}), conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.Link{added(link("src/a.c", 1, "src/b.h")), added(link("src/a.c", 4, "src/c.h"))}; !reflect.DeepEqual(broken.Now.Links.List, want) || len(broken.SyntaxErrors) != 0 {
+	if want := []snapshot.Link{added(link("src/a.c", 1, "src/b.h")), added(link("src/a.c", 4, "src/c.h"))}; fmt.Sprintf("%#v", broken.Now.Links.List) != fmt.Sprintf("%#v", want) || len(broken.SyntaxErrors) != 0 {
 		t.Errorf("a file with a syntax error: List = %+v, syntax errors %q; want %+v and none", broken.Now.Links.List, broken.SyntaxErrors, want)
 	}
 	// Read line by line, an include inside a raw string is text too; a quoted include stays an include, and so does
@@ -885,7 +884,7 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 		"src/a.cpp": "auto q = R\"sql(\n#include \"c.h\"\n)sql\";\n#include \"b.h\"\n// an opener: R\"tag(\n#include \"d.h\"\nint f( {\n",
 		"src/b.h":   "#pragma once\n", "src/c.h": "#pragma once\n", "src/d.h": "#pragma once\n",
 	}), conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.Link{added(link("src/a.cpp", 4, "src/b.h")), added(link("src/a.cpp", 6, "src/d.h"))}; !reflect.DeepEqual(brokenRaw.Now.Links.List, want) {
+	if want := []snapshot.Link{added(link("src/a.cpp", 4, "src/b.h")), added(link("src/a.cpp", 6, "src/d.h"))}; fmt.Sprintf("%#v", brokenRaw.Now.Links.List) != fmt.Sprintf("%#v", want) {
 		t.Errorf("a raw string in a file read line by line: List = %+v, want %+v", brokenRaw.Now.Links.List, want)
 	}
 	// A define with no value and a trailing space is misread by the grammar without an error: the next line becomes
@@ -893,15 +892,15 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 	define := linksOf(t, map[string]string{
 		"src/a.h": "#ifndef A_H_\n#define A_H_ \n\n#include \"b.h\"\n#endif\n", "src/b.h": "#pragma once\n",
 	})
-	if want := []snapshot.Link{link("src/a.h", 4, "src/b.h")}; !reflect.DeepEqual(define.List, want) {
+	if want := []snapshot.Link{link("src/a.h", 4, "src/b.h")}; fmt.Sprintf("%#v", define.List) != fmt.Sprintf("%#v", want) {
 		t.Errorf("an include after a define with a trailing space: List = %+v, want %+v", define.List, want)
 	}
 	// A path written with Windows separators names the same file.
 	windows := linksOf(t, map[string]string{"src/a.c": "#include \"sub\\x.h\"\n", "src/sub/x.h": "#pragma once\n"})
-	if !reflect.DeepEqual(windows.List, []snapshot.Link{link("src/a.c", 1, "src/sub/x.h")}) {
+	if fmt.Sprintf("%#v", windows.List) != fmt.Sprintf("%#v", []snapshot.Link{link("src/a.c", 1, "src/sub/x.h")}) {
 		t.Errorf("an include with a backslash: List = %+v, want src/a.c to src/sub/x.h", windows.List)
 	}
-	if got := linksOf(t, bare).Languages; !reflect.DeepEqual(got, []snapshot.LanguageImports{c(1, 1, 0, 0, 2), cpp(5, 3, 1, 1, 2)}) {
+	if got := linksOf(t, bare).Languages; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", []snapshot.LanguageImports{c(1, 1, 0, 0, 2), cpp(5, 3, 1, 1, 2)}) {
 		t.Errorf("no CMake file: Languages = %+v, want %+v", got, []snapshot.LanguageImports{c(1, 1, 0, 0, 2), cpp(5, 3, 1, 1, 2)})
 	}
 }
@@ -985,7 +984,7 @@ func TestBuildNarrowsJavaImportsByModuleAndName(t *testing.T) {
 		}, []snapshot.Link{folderLink("a/src/main/java/com/acme/c/C.java", 3, "lib/src/main/java/com/acme/f",
 			"lib/src/main/java/com/acme/f/Broken.java", "lib/src/main/java/com/acme/f/Fixture.java")}},
 	} {
-		if got := linksOf(t, tc.files).List; !reflect.DeepEqual(got, tc.want) {
+		if got := linksOf(t, tc.files).List; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", tc.want) {
 			t.Errorf("%s: List = %+v, want %+v", tc.name, got, tc.want)
 		}
 	}

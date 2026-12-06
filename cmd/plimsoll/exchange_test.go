@@ -5,9 +5,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -99,7 +99,7 @@ func sameJSON(t *testing.T, got, want string) {
 	if err := json.Unmarshal([]byte(want), &b); err != nil {
 		t.Fatalf("the expected text is not JSON: %q", want)
 	}
-	if !reflect.DeepEqual(a, b) {
+	if fmt.Sprintf("%#v", a) != fmt.Sprintf("%#v", b) {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }

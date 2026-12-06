@@ -1,8 +1,9 @@
 package parse_test
 
 import (
+	"context"
 	"fmt"
-	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -14,7 +15,7 @@ import (
 // newParser is a parser of the test's own, for a test whose subject is one parser's state: its memory, its closing.
 func newParser(t *testing.T) *parse.Parser {
 	t.Helper()
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -73,7 +74,7 @@ func TestReadAppliesPredicates(t *testing.T) {
 		for _, match := range result.Matches {
 			lines = append(lines, match[0].Line)
 		}
-		if err != nil || !reflect.DeepEqual(lines, c.lines) {
+		if err != nil || !slices.Equal(lines, c.lines) {
 			t.Errorf("Read(python, %s) = lines %v, %v; want %v", c.query, lines, err, c.lines)
 		}
 	}
@@ -186,12 +187,12 @@ func TestReadsFromManyGoroutinesAllSucceed(t *testing.T) {
 			for range 20 {
 				in := inputs[g%len(inputs)]
 				got, err := parser.Read(in.grammar, "(identifier) @x", []byte(in.content))
-				if err != nil || !reflect.DeepEqual(got, want[g%len(inputs)]) {
+				if err != nil || fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want[g%len(inputs)]) {
 					t.Errorf("Read(%s) from goroutine %d = %+v, %v; want %+v", in.grammar, g, got, err, want[g%len(inputs)])
 					return
 				}
 				tree, err := parser.Nodes(in.grammar, []byte(in.content))
-				if err != nil || !reflect.DeepEqual(tree, wantTrees[g%len(inputs)]) {
+				if err != nil || fmt.Sprintf("%#v", tree) != fmt.Sprintf("%#v", wantTrees[g%len(inputs)]) {
 					t.Errorf("Nodes(%s) from goroutine %d = %d nodes, %v; want %d", in.grammar, g, len(tree.Nodes), err, len(wantTrees[g%len(inputs)].Nodes))
 					return
 				}
@@ -236,13 +237,16 @@ func TestOneFileIsReadAtATimeAcrossGrammars(t *testing.T) {
 }
 
 func TestClosingOneParserLeavesAnotherWorking(t *testing.T) {
-	first, err := parse.New()
+	// the first parser's context has ended: it still reads and closes, as the program's does after a signal
+	ended, end := context.WithCancel(t.Context())
+	first, err := parse.New(ended)
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
+	end()
 	second := newParser(t)
 	if _, err := first.Read("python", "(identifier) @x", []byte("a = 1\n")); err != nil {
-		t.Fatalf("Read on the first parser error = %v", err)
+		t.Fatalf("Read on a parser whose context ended error = %v", err)
 	}
 	first.Close()
 	if _, err := second.Read("python", "(identifier) @x", []byte("a = 1\n")); err != nil {

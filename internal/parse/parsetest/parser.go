@@ -3,20 +3,22 @@
 package parsetest
 
 import (
+	"context"
 	"sync"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/parse"
 )
 
-var shared = sync.OnceValues(parse.New)
+// shared starts from no context: the parser outlives every test of the binary.
+var shared = sync.OnceValues(func() (*parse.Parser, error) { return parse.New(context.Background()) })
 
 // Parser returns the one parser of this test binary, failing the test when it cannot be made.
 func Parser(t testing.TB) *parse.Parser {
 	t.Helper()
 	parser, err := shared()
 	if err != nil {
-		t.Fatalf("parse.New() error = %v", err)
+		t.Fatalf("parse.New error = %v", err)
 	}
 	return parser
 }

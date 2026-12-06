@@ -2,7 +2,6 @@ package answer
 
 import (
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -171,9 +170,21 @@ func footprint(f snapshot.Footprint) *Footprint {
 	}
 }
 
+// equal says whether two subjects are the same, a list left out apart from an empty one. The conversion stops compiling
+// when Subject gains a field this does not compare.
+func (s Subject) equal(o Subject) bool {
+	_ = struct {
+		Kind         string
+		Paths, Names []string
+		Unnamed      int
+	}(s)
+	sameList := func(a, b []string) bool { return (a == nil) == (b == nil) && slices.Equal(a, b) }
+	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
+}
+
 func shownAsMark(marks []Mark, subject Subject) bool {
 	for _, m := range marks {
-		if reflect.DeepEqual(m.Subject, subject) {
+		if m.Subject.equal(subject) {
 			return true
 		}
 	}

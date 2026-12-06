@@ -3,7 +3,6 @@ package snapshot_test
 import (
 	"fmt"
 	"math/rand/v2"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -99,7 +98,7 @@ func TestTheOwnFileReadsTheSameInEveryTOMLSpelling(t *testing.T) {
 				first = s
 				continue
 			}
-			if !reflect.DeepEqual(s.Declarations, first.Declarations) {
+			if fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", first.Declarations) {
 				t.Fatalf("Build(%q).Declarations = %+v, want %+v as in %q", own, s.Declarations, first.Declarations, spellings[0])
 			}
 		}
@@ -136,7 +135,7 @@ func TestTheOwnFileTakesWidenedValuesThatNameTrackedPaths(t *testing.T) {
 		{Table: "acknowledged", Key: "acknowledged", Name: "acknowledged items", Whole: true, Compared: true,
 			Now: []string{"shape.file-size:My App/Tests/x.ts", "shape.file-size:My App/y.ts"}, Hidden: []string{"shape.file-size:My App/Tests/x.ts", "shape.file-size:My App/y.ts"}}}
 	wantProblems := []string{"value 2 of `never` matches no tracked folder; it is not used", "value 2 of `test_folders` matches no tracked folder; it is not used"}
-	if !reflect.DeepEqual(s.Declarations, wantDeclared) || !slices.Equal(s.OwnFileProblems, wantProblems) {
+	if fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", wantDeclared) || !slices.Equal(s.OwnFileProblems, wantProblems) {
 		t.Errorf("Declarations %+v, problems %q; want %+v, %q", s.Declarations, s.OwnFileProblems, wantDeclared, wantProblems)
 	}
 	if !slices.Equal(s.Acknowledged.Widened, []string{"shape.file-size:My App/Tests/x.ts"}) ||

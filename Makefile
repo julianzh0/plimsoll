@@ -30,9 +30,9 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint grammars grammars-check zig-check
 
-qa: check-tools fmt-check vet vet-windows lint tidy-check fix-check agent-files test-map cover vuln
+qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map cover vuln
 
 fix:
 	golangci-lint fmt
@@ -71,6 +71,10 @@ flake:
 
 lint: check-tools
 	golangci-lint run
+
+# lint-windows lints the files only Windows builds, such as the grammar memory of parse.
+lint-windows: check-tools
+	GOOS=windows golangci-lint run
 
 # grammars builds the grammar modules from the sources pins.txt names and records their hashes; grammars-check
 # rebuilds them and fails when one differs from the pins or from the committed file. Neither is part of qa: they need

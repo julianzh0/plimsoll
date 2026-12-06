@@ -2,7 +2,7 @@ package snapshot_test
 
 import (
 	"fmt"
-	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,7 +13,7 @@ import (
 
 func TestBuildKeepsCommentedOutNamesApart(t *testing.T) {
 	s := snapshot.Build(snapshottest.Files(nil, map[string]string{".env.example": "# LOG_LEVEL=debug\nLOG_LEVEL=info\nPORT=1\n"}), conventions.Default(), snapshottest.Readings(t))
-	if got := s.Now.Settings; !reflect.DeepEqual(got.Names, []string{"LOG_LEVEL", "LOG_LEVEL", "PORT"}) || !reflect.DeepEqual(got.Active, []string{"LOG_LEVEL", "PORT"}) {
+	if got := s.Now.Settings; !slices.Equal(got.Names, []string{"LOG_LEVEL", "LOG_LEVEL", "PORT"}) || !slices.Equal(got.Active, []string{"LOG_LEVEL", "PORT"}) {
 		t.Errorf("Build.Settings = %+v, want names with the commented one and active without it", got)
 	}
 }
@@ -43,7 +43,7 @@ func TestBuildReadsComposeEnvironmentKeys(t *testing.T) {
 		{Path: "deploy/compose.prod.yaml"},
 		{Path: "docker-compose.yml", Keys: []string{"DEBUG", "LOG_LEVEL", "POSTGRES_PASSWORD", "POSTGRES_USER"}, Unread: 3},
 	}
-	if !reflect.DeepEqual(s.Now.Compose, want) {
+	if fmt.Sprintf("%#v", s.Now.Compose) != fmt.Sprintf("%#v", want) {
 		t.Errorf("Build.Compose = %+v, want %+v", s.Now.Compose, want)
 	}
 	if printed := fmt.Sprintf("%+v", s); strings.Contains(printed, "8080") || strings.Contains(printed, "redis://") || strings.Contains(printed, "DB_PASSWORD") || strings.Contains(printed, "DB_USER") {

@@ -1,7 +1,7 @@
 package snapshot_test
 
 import (
-	"reflect"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -100,7 +100,7 @@ func TestBuildFollowsTypeScriptConfigsAndWorkspacePackages(t *testing.T) {
 	} {
 		got := linksOf(t, tc.files)
 		l := got.Languages[0]
-		if !reflect.DeepEqual(got.List, tc.want) || l.NotFound != tc.notFound || l.Unreadable != tc.unreadable || l.Outside != tc.outside {
+		if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", tc.want) || l.NotFound != tc.notFound || l.Unreadable != tc.unreadable || l.Outside != tc.outside {
 			t.Errorf("%s: List = %+v, %+v; want %+v, not found %d, not readable %d, outside %d", tc.name, got.List, l, tc.want,
 				tc.notFound, tc.unreadable, tc.outside)
 		}

@@ -10,7 +10,7 @@ import (
 )
 
 func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
 }
 
 func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
 }
 
 func TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds(t *testi
 // An edit gives one file new content: the next question reads it first and must still find every older reading it
 // goes on to use (swc after one edit: 31.8 s instead of 5 s when they were dropped at the first new content).
 func TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func goKey(content []byte) readingKey {
 // One TypeScript entry reads .ts and .tsx with two grammars that split the same content into different units, so the
 // prints of one must not stand for the other: a print per unit is what compareUnits pairs.
 func TestPrintsAreKeptPerGrammar(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestPrintsAreKeptPerGrammar(t *testing.T) {
 // A reading the parser could not finish (a failure of the moment) leaves no prints or identifiers behind: a later
 // question that reads the same content gives what a fresh read gives.
 func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

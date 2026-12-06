@@ -1,7 +1,7 @@
 package answer_test
 
 import (
-	"reflect"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -72,7 +72,7 @@ func TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly(t *testing.T)
 	if want := "\nAreas: 3 worse (dependencies 1, functions 2, settings 1); 1 better (size)\n"; !strings.Contains(answer.Render(status, answer.Wording{}), want) {
 		t.Errorf("status text:\n%s\nwant the line %q", answer.Render(status, answer.Wording{}), want)
 	}
-	if report.Headline == nil || !reflect.DeepEqual(*status.Headline, *report.Headline) {
+	if report.Headline == nil || fmt.Sprintf("%#v", *status.Headline) != fmt.Sprintf("%#v", *report.Headline) {
 		t.Errorf("status and report headlines differ: %+v and %+v", status.Headline, report.Headline)
 	}
 }

@@ -1,8 +1,8 @@
 package links
 
 import (
+	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -64,7 +64,7 @@ func TestTheRadiusOfEveryKindOfChangedFileAndUser(t *testing.T) {
 	want := answer.Radius{State: answer.RadiusAtLeast, Files: 5, ByName: 3, AsWhole: 2, Product: 2, Tests: 2, Other: 1,
 		InChange: 1, Paths: []string{"p1.go", "p2.go", "t_test.go"}, Omitted: 2, Folders: []answer.FolderCount{},
 		Changed: answer.ChangedFiles{All: 7, ByName: 1, AsWhole: 1, Deleted: 1, NothingAltered: 1, NotCounted: 3}}
-	if !reflect.DeepEqual(*r, want) {
+	if fmt.Sprintf("%#v", *r) != fmt.Sprintf("%#v", want) {
 		t.Errorf("radius = %+v\nwant     %+v", *r, want)
 	}
 	if want := []string{

@@ -72,10 +72,11 @@ var ErrUnavailable = errors.New("the parser is not available")
 
 var errClosed = fmt.Errorf("closed: %w", ErrUnavailable)
 
-// New returns a parser. It compiles nothing yet: a grammar is compiled on its first use.
-func New() (*Parser, error) {
+// New returns a parser. It compiles nothing yet: a grammar is compiled on its first use. The end of ctx interrupts
+// nothing (the runtime is not configured to close on it): a parse runs to its end and Close frees the grammars.
+func New(ctx context.Context) (*Parser, error) {
 	p := &Parser{compiled: map[string]wazero.CompiledModule{}, instances: map[string]*instance{}, kinds: map[string]kindTable{}}
-	p.ctx = experimental.WithMemoryAllocator(context.Background(), experimental.MemoryAllocatorFunc(p.mapMemory))
+	p.ctx = experimental.WithMemoryAllocator(ctx, experimental.MemoryAllocatorFunc(p.mapMemory))
 	p.runtime = wazero.NewRuntimeWithConfig(p.ctx, wazero.NewRuntimeConfig().WithMemoryLimitPages(memoryCapPages))
 	if err := failingHost(p.ctx, p.runtime); err != nil {
 		_ = p.runtime.Close(p.ctx)
