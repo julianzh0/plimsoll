@@ -11,7 +11,8 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// Caps of the status text (requirements, N-04).
+// Caps of the status text. choice: the owner's requirement N-04, status in at most 40 lines; three resolved marks
+// and five lines of what was not analysed fit beside the five marks.
 const (
 	statusResolved    = 3
 	statusNotAnalysed = 5
@@ -19,7 +20,7 @@ const (
 
 // Caps of the report's standing list: items of one rule listed before the rest are counted (folders named in that
 // count: snapshot.NamesShown). A rule can stand for hundreds of files (664 planning records on one repository),
-// which would bury the other items.
+// which would bury the other items. choice: reportStanding, plimsoll's design of 2026-11, as many as status shows marks.
 const (
 	reportStanding = 5
 	groupLevels    = 2

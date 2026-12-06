@@ -9,11 +9,12 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// statusMarks is how many marks status shows (requirements, N-04).
-const statusMarks = 5
+// StatusMarks is how many marks status shows. choice: the owner's requirement N-04, "at most five marks", so that
+// status stays cheap enough to ask after every commit.
+const StatusMarks = 5
 
-// evidenceLines is how many evidence lines explain shows: its budget of 200 lines less the header, the item and
-// the truncation line (requirements, N-04).
+// evidenceLines is how many evidence lines explain shows. choice: the owner's requirement N-04, "explain is at most
+// 200 lines", less the header, the item and the truncation line.
 const evidenceLines = 180
 
 // NewEvidence caps the evidence of a mark and counts what was cut.
@@ -111,9 +112,9 @@ func Assemble(q Question, version string, s snapshot.Snapshot, results []Result)
 	a.Counts.Resolved = len(a.Resolved)
 	a.Marks = Order(a.Marks)
 	a.Headline = headline(s, a.Marks, a.Resolved, ran) // before status cuts the marks to five
-	if q == Status && len(a.Marks) > statusMarks {
-		a.More = len(a.Marks) - statusMarks
-		a.Marks = a.Marks[:statusMarks]
+	if q == Status && len(a.Marks) > StatusMarks {
+		a.More = len(a.Marks) - StatusMarks
+		a.Marks = a.Marks[:StatusMarks]
 	}
 	a.NotAnalysed = nonNil(slices.Concat(first, a.NotAnalysed, repositoryNotAnalysed(s)))
 	if len(s.SkippedChanges) > 0 {

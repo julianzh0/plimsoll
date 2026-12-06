@@ -14,6 +14,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    # workaround: unmeasured job bound; remove when the slowest measured run is recorded beside it
     timeout-minutes: 20
     env:
       TAG: ${{ github.ref_name }}

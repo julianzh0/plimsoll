@@ -1,6 +1,9 @@
 NAME := plimsoll
 GO_VERSION := $(shell sed -n 's/^go //p' go.mod)
 GOLANGCI_LINT_VERSION := 2.15.0
+# derived: the largest release archive (15.6 MB) downloaded in 2.5 s on 2026-12-06; 300 s still completes it at 52 kB/s,
+# a slow link, and ends a download that hangs.
+DOWNLOAD_SECONDS := 300
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
 # The test map check (commons docs/test-map.md); the pin is bumped by hand.
 TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
@@ -8,6 +11,7 @@ TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
 ZIG_VERSION := 0.17.1
 # Space-separated project-relative paths of agent files that may be committed.
 AGENT_FILES_ALLOWED ?= CLAUDE.md
+# How many times `make flake` repeats a test: a test that fails one run in ten fails here with a chance of 88%.
 COUNT ?= 20
 TAGS := -tags integration,e2e
 # One test package at a time: a test binary that parses compiles grammars under the race detector, up to 1.2 GB for one
@@ -140,8 +144,8 @@ install-golangci-lint:
 	base=https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION); \
 	work="$(BINDIR)/.golangci-lint-install.$$$$"; \
 	mkdir -p "$(BINDIR)" && trap 'rm -f "$$work.tar.gz" "$$work.sum" "$$work.bin"' EXIT && \
-	curl --fail --silent --show-error --location --max-time 300 -o "$$work.tar.gz" "$$base/$$name.tar.gz" && \
-	hash=$$(curl --fail --silent --show-error --location --max-time 60 "$$base/golangci-lint-$(GOLANGCI_LINT_VERSION)-checksums.txt" | grep " $$name.tar.gz\$$" | cut -d' ' -f1) && \
+	curl --fail --silent --show-error --location --max-time $(DOWNLOAD_SECONDS) -o "$$work.tar.gz" "$$base/$$name.tar.gz" && \
+	hash=$$(curl --fail --silent --show-error --location --max-time $(DOWNLOAD_SECONDS) "$$base/golangci-lint-$(GOLANGCI_LINT_VERSION)-checksums.txt" | grep " $$name.tar.gz\$$" | cut -d' ' -f1) && \
 	test -n "$$hash" && \
 	printf '%s  %s\n' "$$hash" "$$work.tar.gz" > "$$work.sum" && \
 	if command -v sha256sum >/dev/null 2>&1; then sha256sum --check --status "$$work.sum"; else shasum -a 256 --check --status "$$work.sum"; fi && \

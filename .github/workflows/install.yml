@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    # workaround: unmeasured job bound; remove when the slowest measured run is recorded beside it
     timeout-minutes: 10
     steps:
       - name: Install with the README's command
@@ -27,12 +28,25 @@ jobs:
           printf 'export const a = 1;\n' > a.ts
           git add a.ts && git -c user.name=t -c user.email=t@example.com commit -qm first
       - name: Ask status
+        # The server ends at the end of its input, so the input stays open until the answer to the question is read.
         run: |
-          {
-            printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"install-test","version":"1"}}}'
-            printf '%s\n' '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-            printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"status\",\"arguments\":{\"repository\":\"$PWD/sample\",\"base\":\"HEAD\"}}}"
-            sleep 5
-          } | "$HOME/.local/bin/plimsoll" > answers.txt
+          python3 -c '
+          import json, os, subprocess, sys
+          server = subprocess.Popen([os.path.expanduser("~/.local/bin/plimsoll")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+          for message in [
+              {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "install-test", "version": "1"}}},
+              {"jsonrpc": "2.0", "method": "notifications/initialized"},
+              {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "status", "arguments": {"repository": sys.argv[1], "base": "HEAD"}}},
+          ]:
+              server.stdin.write(json.dumps(message) + "\n")
+          server.stdin.flush()
+          with open("answers.txt", "w") as answers:
+              for line in server.stdout:
+                  answers.write(line)
+                  if json.loads(line).get("id") == 2:
+                      break
+          server.stdin.close()
+          assert server.wait() == 0
+          ' "$PWD/sample"
           cat answers.txt
           grep -q '"id":2' answers.txt && grep -q 'plimsoll [0-9.]* status: base' answers.txt

@@ -12,11 +12,15 @@ import (
 
 // logOptions are the options of every history command: fixed on the command line, so that a commit's record depends
 // on nothing but the commit, the parents git reports for it, the excluded paths and the attributes git reads (see
-// view). -M50% is git's rename similarity; -l1000 is git's rename-detection limit, the most candidates it compares in
-// one commit, not a count of commits. --full-history keeps a walk with excluded paths from skipping a merged side
+// view). -M50% is git's rename similarity; renameLimit is git's rename-detection limit, the most candidates it compares
+// in one commit, not a count of commits. --full-history keeps a walk with excluded paths from skipping a merged side
 // branch, so a walk reads every commit as --no-walk reads it.
+// renameLimit fixes git's rename-detection limit at git's own default, so that no user's diff.renameLimit changes an
+// answer. git-config(1), diff.renameLimit: "If not set, the default value is currently 1000."
+const renameLimit = "-l1000"
+
 func logOptions() []string {
-	return []string{"--no-merges", "--full-history", "--no-show-signature", "--root", "--numstat", "-z", "-M50%", "-l1000",
+	return []string{"--no-merges", "--full-history", "--no-show-signature", "--root", "--numstat", "-z", "-M50%", renameLimit,
 		"--diff-algorithm=myers", "--no-textconv", "--no-ext-diff", "--format=%x01%H"}
 }
 
@@ -49,7 +53,7 @@ type readInFlight struct {
 }
 
 // keptHeads is how many heads' records a reader keeps per repository: two, so that questions alternating between two
-// heads read neither again.
+// heads read neither again. choice: plimsoll's design of 2026-11-20, a branch and its base.
 const keptHeads = 2
 
 // history returns the non-merge history of a head, newest first, and the names its renamed paths have at the head. Commits
