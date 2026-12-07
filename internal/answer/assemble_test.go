@@ -379,6 +379,19 @@ func TestReportOnlyMarksAreCountedInStatusAndListedInReport(t *testing.T) {
 	if text := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording()); !strings.Contains(text, block) {
 		t.Errorf("Render(report) =\n%s\nwant it to hold %q", text, block)
 	}
+	// narrowed: the report-only count is of the asked places, and the header says which counts are the whole change's
+	s.ReportOnly = []string{"shape.file-size"}
+	whole := Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{Marks: []Mark{fileMark("src/in/a.ts", New), fileMark("src/out/b.ts", New)}}}})
+	for places, want := range map[string]string{
+		"src/in":    "\n0 new, 0 grown, 0 resolved; 1 more in `report` only in the places asked\n",
+		"src/other": "\n0 new, 0 grown, 0 resolved\n",
+	} {
+		text := Render(narrow(whole, []string{places}), wording())
+		scope := "; the headline and the new, grown and resolved counts are those of the whole change, the other counts those of these places.\n"
+		if !strings.Contains(text, want) || !strings.Contains(text, scope) {
+			t.Errorf("Render(status narrowed to %s) =\n%s\nwant %q and %q", places, text, want, scope)
+		}
+	}
 	if text := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording()); strings.Contains(text, "only") {
 		t.Errorf("Render(status without a report-only kind) =\n%s\nwant no report-only line", text)
 	}

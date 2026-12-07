@@ -21,7 +21,7 @@ func Render(a Answer, w Wording) string {
 	var text strings.Builder
 	header(&text, a)
 	if len(a.Narrowed) > 0 {
-		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there; the headline and counts are those of the whole change.\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
+		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there; the headline and the new, grown and resolved counts are those of the whole change, the other counts those of these places.\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
 	}
 	text.WriteString("\n")
 	if a.Question == Explain {
@@ -59,6 +59,9 @@ func header(text *strings.Builder, a Answer) {
 		counts := fmt.Sprintf("%d new, %d grown, %d resolved", a.Counts.New, a.Counts.Grown, a.Counts.Resolved)
 		if len(a.ReportOnly) > 0 {
 			counts += fmt.Sprintf("; %d more in `report` only", len(a.ReportOnly)+Items(a.Left.ReportOnly))
+			if len(a.Narrowed) > 0 {
+				counts += " in the places asked"
+			}
 		}
 		text.WriteString(counts + "\n")
 	}
