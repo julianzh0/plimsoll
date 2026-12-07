@@ -268,7 +268,7 @@ irm https://raw.githubusercontent.com/julianzh0/plimsoll/main/install.ps1 | iex
 
 The script does the same and puts `plimsoll.exe` in `%LOCALAPPDATA%\plimsoll`, which it adds to your user PATH
 (`$env:PLIMSOLL_INSTALL_DIR` and `$env:PLIMSOLL_VERSION` work as above). Every change runs the unit, integration and
-end-to-end tests on Windows too.
+end-to-end tests on Windows amd64 too (all but the signal test: Windows has no SIGTERM); Windows arm64 is built only.
 
 plimsoll is listed in the [official MCP registry](https://registry.modelcontextprotocol.io) as
 `io.github.julianzh0/plimsoll`: clients that install from there get an MCP bundle with the binaries above.

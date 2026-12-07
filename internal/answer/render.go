@@ -21,7 +21,7 @@ func Render(a Answer, w Wording) string {
 	var text strings.Builder
 	header(&text, a)
 	if len(a.Narrowed) > 0 {
-		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there; the headline and the new, grown and resolved counts are those of the whole change, the other counts those of these places.\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
+		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there are listed; the counts are those of the whole change unless they say \"in the places asked\".\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
 	}
 	text.WriteString("\n")
 	if a.Question == Explain {
@@ -70,10 +70,10 @@ func header(text *strings.Builder, a Answer) {
 		if f.TestPerProduct != nil {
 			ratio = Decimal(*f.TestPerProduct) + " test lines added per product line added"
 		}
-		// files changed without a counted line: said of the counted code, as other files' lines are not counted and
-		// the snapshot records no cause
+		// files changed without a counted line: other files' lines, and those of a file whose content a partial clone
+		// lacks, are not counted, and the snapshot records no cause
 		if f.Files > 0 && f.Product == (Lines{}) && f.Test == (Lines{}) && f.Docs == (Lines{}) {
-			ratio = "no line of product, test or documentation code added or removed"
+			ratio = "no counted line of product, test or documentation code added or removed"
 		}
 		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; product %s, test %s, documentation %s; %s.\n",
 			Plural(f.Commits, "commit"), Plural(f.Files, "file"), lines(f.Product), lines(f.Test), lines(f.Docs), ratio)

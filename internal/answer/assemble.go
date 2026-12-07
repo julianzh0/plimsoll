@@ -192,8 +192,8 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 		add(fmt.Sprintf("`%s` could not be read", path))
 	}
 	if len(s.Missing) > 0 {
-		add(fmt.Sprintf("the content of %s not in this partial clone, so %s lines, history, links and blast radius are not counted: %s",
-			Agree(len(s.Missing), "file is", "files are"), Its(len(s.Missing)), Named(s.Missing)))
+		add(fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s",
+			Plural(len(s.Missing), "file"), Its(len(s.Missing)), Named(s.Missing)))
 	}
 	if len(s.Unparsed) > 0 {
 		add(fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted "+

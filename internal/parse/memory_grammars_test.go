@@ -4,6 +4,7 @@ package parse
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 
@@ -41,10 +42,13 @@ func TestEachGrammarNeedsWhatTheMemoryTableRecords(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer parser.Close()
-			if _, err := parser.Read(row.grammar, query, content); err != nil {
-				return err
+			if _, err = parser.Read(row.grammar, query, content); err == nil {
+				_, err = parser.Nodes(row.grammar, content)
 			}
-			_, err = parser.Nodes(row.grammar, content)
+			// a mapping the system refused says nothing of the file's need
+			if errors.Is(err, ErrUnavailable) {
+				t.Fatalf("%s %s at %d pages: %v", row.grammar, row.file, capPages, err)
+			}
 			return err
 		}
 		// with all the memory a WebAssembly module can have, every row reads: a refusal is the cap's alone
@@ -59,6 +63,11 @@ func TestEachGrammarNeedsWhatTheMemoryTableRecords(t *testing.T) {
 			continue
 		}
 		pages := row.pages
+		// the product reads with the cap: with more room than the need the allocator takes slack
+		if err := readErr(MemoryCapPages); err != nil {
+			t.Errorf("%s %s is not read at the cap of %d pages: %v", row.grammar, row.file, MemoryCapPages, err)
+			continue
+		}
 		if readErr(pages) == nil && readErr(pages-1) != nil {
 			t.Logf("%s %s needs %d pages, as recorded", row.grammar, row.file, pages)
 			continue

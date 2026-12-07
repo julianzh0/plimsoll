@@ -17,7 +17,9 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 )
 
-// MemoryCapPages is the memory, in 64 KiB WebAssembly pages, one grammar may use to read one file. measured: the most
+// MemoryCapPages is the memory, in 64 KiB WebAssembly pages, one grammar may use to read one file. Without it one
+// generated bundle takes hundreds of MiB (a 3 MB vendored Yarn release reads with 4 GiB), and the memory bound of G-12
+// goes. measured: the most
 // a file of source a person writes needs in the field repositories at the pins of grammars/pins.txt (Python, 678 KB,
 // 46.8 MiB), each grammar's worst file in grammars/memory.txt, which make grammars-check measures again. A file's need
 // is the smallest cap at which it reads: with more room the grammar's allocator takes more than it needs. A file that

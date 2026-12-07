@@ -98,7 +98,7 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 
 	var big strings.Builder
 	big.WriteString("package main\n")
-	for i := range 150_000 {
+	for i := range 40_000 { // measured: the Go grammar needs more than the cap for this shape from 26,000 lines
 		fmt.Fprintf(&big, "var v%d = %d\n", i, i)
 	}
 	broken := fn("grow", 5, 4)

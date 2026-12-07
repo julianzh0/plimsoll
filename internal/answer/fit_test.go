@@ -116,7 +116,7 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if q == Status { // status counts every item
 			want = "; 3000 more in `report` only\n"
 			if text := Render(a, wording()); !strings.Contains(text, "Standing (already at the base, not grown): 3002 standing.") ||
-				!strings.Contains(text, "3,000 standing items acknowledged in `.plimsoll.toml`") {
+				!strings.Contains(text, "3,000 standing items acknowledged in `.plimsoll.toml`; `report` lists them.") {
 				t.Errorf("Render(status) =\n%s\nwant 3002 standing and 3,000 acknowledged", text)
 			}
 		}

@@ -8,6 +8,4 @@ const (
 	overTheCap         = 40_000
 	// nearTheCap is a file Read still reads: a walk must read it too, and a walk before it must leave room for it.
 	nearTheCap = 25_000
-	// aLargeWalk is a file whose walk once left its node buffer pinned, under the recycle size.
-	aLargeWalk = 3_000
 )

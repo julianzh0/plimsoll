@@ -929,7 +929,7 @@ func TestBuildReadsImportsAroundASyntaxError(t *testing.T) {
 	golang, _ := conventions.Default().LanguageOf("main.go")
 	goNote := golang.SyntaxNote
 	want := []snapshot.SyntaxErrors{{Files: []string{"pkg/a.py"}}, {Note: goNote, Files: []string{"c/c.go", "main.go"}}}
-	if goNote == "" || fmt.Sprintf("%q", s.SyntaxErrors) != fmt.Sprintf("%q", want) || len(s.Unparsed) != 0 {
+	if !strings.Contains(goNote, "Go 1.26's `new(expr)`, a possible cause") || fmt.Sprintf("%q", s.SyntaxErrors) != fmt.Sprintf("%q", want) || len(s.Unparsed) != 0 {
 		t.Errorf("Build(an unfinished edit) = syntax errors %q, unparsed %q; want %q and nothing unparsed", s.SyntaxErrors, s.Unparsed, want)
 	}
 	source, err := os.ReadFile("../conventions/golang.go")

@@ -16,8 +16,8 @@ jobs:
   # self-hosted runner, each job gets a bound measured from its slowest run again.
   govulncheck:
     runs-on: ubuntu-24.04
-    # No timeout-minutes: GitHub's job limit ends a hung run. The scheduled runs of 2026-11-16, -23 and -30 took 41 to
-    # 45 s, each one cold (a fresh container pulls the image and fetches every module).
+    # measured: the scheduled runs of 2026-11-16, -23 and -30 took 41 to 45 s, each one cold (a fresh container pulls
+    # the image and fetches every module).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: govulncheck on the newest patch release
@@ -34,7 +34,7 @@ jobs:
       - name: go.mod's Go minor against the newest on go.dev
         run: |
           pinned=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' go.mod)
-          newest=$(curl -fsSL 'https://go.dev/dl/?mode=json' | jq -er '[.[] | select(.stable)][0].version | capture("^go(?<v>[0-9]+[.][0-9]+)").v')
+          newest=$(curl -fsSL 'https://go.dev/dl/?mode=json' | jq -er '[.[] | select(.stable == true) | .version | capture("^go(?<v>[0-9]+[.][0-9]+)([.][0-9]+)?$").v] | max_by(split(".") | map(tonumber))')
           echo "go.mod: $pinned, newest: $newest"
           [ -n "$pinned" ] || { echo "go.mod names no Go version"; exit 1; }
           if [ "$(printf '%s\n%s\n' "$pinned" "$newest" | sort -V | tail -1)" != "$pinned" ]; then
@@ -66,7 +66,7 @@ jobs:
           EOF
           file=${url##*/}
           apt-get update -qq && apt-get install -y -qq --no-install-recommends xz-utils >/dev/null
-          for source in $(curl -fsSL https://ziglang.org/download/community-mirrors.txt) "${url%/*}"; do
+          for source in $(curl -fsSL https://ziglang.org/download/community-mirrors.txt | tr -d '\r') "${url%/*}"; do
             case $source in *ziglang.org*) from=$source/$file ;; *) from="$source/$file?source=plimsoll-ci" ;; esac
             if curl -fsSL "$from" -o zig.tar.xz && echo "$sha  zig.tar.xz" | sha256sum -c --status; then
               echo "zig $version from $source"

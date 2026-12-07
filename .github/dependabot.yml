@@ -1,6 +1,7 @@
 # Weekly, one grouped pull request per ecosystem for minor and patch updates, each a release at least 7 days old;
 # a major comes as its own pull request; security fixes still come at once (the cooldown never delays them).
-# The tree-sitter grammars (internal/parse/grammars/pins.txt) and zig are not covered: they are checked by hand per release.
+# The tree-sitter grammars (internal/parse/grammars/pins.txt) and zig are not covered: a new release is adopted by hand;
+# the weekly Vulnerabilities workflow builds the pinned grammars again and checks them and zig against pins.txt.
 version: 2
 updates:
   - package-ecosystem: gomod

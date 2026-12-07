@@ -260,6 +260,7 @@ runs: scan
 | `TestExplainGivesTheEvidenceOfEachRule` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestExplainHoldsNoFileContentOrSettingValue` | `internal/shape/explain_test.go` | unit | — | G-2 |
 | `TestExplainGivesTheEvidenceOfAFunctionNestedDeeper` | `internal/shape/explain_test.go` | unit | — | — |
+| `TestAnExplainAnswerStatesTheCountingRuleOnce` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestDetectMarksFunctionsAChangeMadeComplexOrDeeper` | `internal/shape/functions_test.go` | unit | — | G-10 |
 | `TestDetectOnEachLanguageSample` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestRatioMarks` | `internal/shape/shape_test.go` | unit | — | — |
@@ -399,6 +400,7 @@ runs: scan
 | G-5 | unit, integration | the unit tests order marks and sections in `internal/answer`; the integration test sees the report's sections in the detector list's order through the real server and its JSON |
 | G-7 | unit, integration | the guard sees imported packages only; the integration test sees git itself reaching a remote, which no import shows |
 | G-11 | unit, integration | the unit tests map exit statuses and sentences given to them; the integration tests see the kinds that real git's own exit statuses and messages produce, and the JSON-RPC codes of the real server |
+| R-9 | unit, grammars | the unit test reads only the committed table, offline on every run; only the grammars test parses each row's file again under the rebuilt modules, which catches a grammar or pin change that needs more than the table records |
 
 ## Rules
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/julianzh0/plimsoll/internal/answer"
 	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 	"github.com/julianzh0/plimsoll/internal/snapshot/snapshottest"
@@ -14,15 +15,38 @@ import (
 
 func explain(t *testing.T, source snapshot.Source, rule string) []string {
 	t.Helper()
+	s, m := markOf(t, source, rule)
+	return Detector{}.Explain(s, m)
+}
+
+func markOf(t *testing.T, source snapshot.Source, rule string) (snapshot.Snapshot, answer.Mark) {
+	t.Helper()
 	s := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t))
 	findings := Detector{}.Detect(s)
 	for _, m := range findings.Marks {
 		if strings.HasPrefix(m.ID, "shape."+rule+":") {
-			return Detector{}.Explain(s, m)
+			return s, m
 		}
 	}
 	t.Fatalf("no %s mark among %+v", rule, findings.Marks)
-	return nil
+	return s, answer.Mark{}
+}
+
+// The explain answer of a function's complexity states how it counts once: in the verify line of a complexity mark,
+// in the evidence of a nesting mark.
+func TestAnExplainAnswerStatesTheCountingRuleOnce(t *testing.T) {
+	for rule, source := range map[string]snapshot.Source{
+		"function-complexity": snapshottest.Files(nil, map[string]string{"src/run.ts": snapshottest.Function("run", 7, 0)}),
+		"function-nesting":    snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Function("walk", 3, 0)}, map[string]string{"src/a.ts": snapshottest.Function("walk", 4, 0)}),
+	} {
+		s, m := markOf(t, source, rule)
+		evidence := answer.NewEvidence(m.ID, Detector{}.Explain(s, m))
+		w := answer.WordingOf([]answer.Detector{Detector{}})
+		text := answer.Render(answer.Fit(answer.Answer{Question: answer.Explain, Marks: []answer.Mark{m}, Evidence: &evidence}, w), w)
+		if n := strings.Count(text, complexityCounting); n != 1 {
+			t.Errorf("Render(explain %s) states the counting rule %d times, want once:\n%s", m.ID, n, text)
+		}
+	}
 }
 
 func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
