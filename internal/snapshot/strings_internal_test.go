@@ -66,6 +66,12 @@ func TestStringsAreLiteralPiecesAndTheirHolesCode(t *testing.T) {
 		{"a.py", `'''a \''' b''' x`, []string{`='''a \''' b'''`, "@x"}},
 		// a Go raw string has no escape: a backslash before its closer is text
 		{"a.go", "`a\\` x `b`", []string{"=`a\\`", "@x", "=`b`"}},
+		// a backslash at a line's end goes on with the string on the next line; a Rust string holds line ends as written
+		{"a.c", "s = \"a\\\nb\" x", []string{"@s", "=", "=\"a\\\nb\"", "@x"}},
+		{"a.cpp", "s = \"a\\\r\nb\" x", []string{"@s", "=", "=\"a\\\r\nb\"", "@x"}},
+		{"a.ts", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
+		{"a.py", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
+		{"a.rs", "\"a\nb\" x", []string{"=\"a\nb\"", "@x"}},
 		// still open at a line end or the end of the text: what was handed out stays, the rest is one literal piece
 		{"a.py", `f"""a {b} c`, []string{`=f"""a {`, "@b", `=} c`}},
 		{"a.ts", "`a ${b", []string{"=`a ${", "@b"}},

@@ -80,10 +80,12 @@ func defaultFunctionRules() FunctionRules {
 	}
 }
 
-// The string forms the token patterns are built from.
+// The string forms the token patterns are built from. A string ends at its line's end, unless a backslash right
+// before it goes on with the string on the next line (C, C++, Python, JavaScript; an error elsewhere).
 const (
-	doubleQuoted = `"(?:\\.|[^"\\\n])*"`
-	singleQuoted = `'(?:\\.|[^'\\\n])*'`
+	doubleQuoted = `"(?:\\(?:\r\n|[\s\S])|[^"\\\n])*"`
+	singleQuoted = `'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'`
+	linesQuoted  = `"(?:\\[\s\S]|[^"\\])*"` // a string that holds line ends as written
 	character    = `'(?:\\[^'\n]{1,10}|[^'\\\n])'`
 	backQuoted   = "`[^`]*`" // a raw string: no escape
 	tripleQuoted = `"""(?:\\[\s\S]|[^\\])*?"""`
@@ -141,8 +143,8 @@ func commentedTokens(line, literals string, strings StringSyntax) Tokens {
 }
 
 func pythonTokens() Tokens {
-	return Tokens{Strings: PythonStrings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>#[^\n]*)|(?P<lit>(?i:[rbu]{0,2})(?:` + tripleQuoted + "|" + strings.ReplaceAll(tripleQuoted, `"`, `'`) + `|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_][\pL\pN_]*)|(?P<p>.)`)}
+	return Tokens{Strings: PythonStrings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>#[^\n]*)|(?P<lit>(?i:[rbu]{0,2})(?:` + tripleQuoted + "|" + strings.ReplaceAll(tripleQuoted, `"`, `'`) + `|` + doubleQuoted + `|` + singleQuoted + `)|[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_][\pL\pN_]*)|(?P<p>.)`)}
 }
 
 // rustLiterals are Rust's strings and characters the token pattern reads; the scanner reads raw strings.
-const rustLiterals = `[bc]?` + doubleQuoted + `|b?` + character
+const rustLiterals = `[bc]?` + linesQuoted + `|b?` + character
