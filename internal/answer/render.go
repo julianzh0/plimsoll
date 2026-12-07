@@ -21,7 +21,7 @@ func Render(a Answer, w Wording) string {
 	var text strings.Builder
 	header(&text, a)
 	if len(a.Narrowed) > 0 {
-		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there are listed; the counts are those of the whole change unless they say \"in the places asked\".\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
+		fmt.Fprintf(&text, "Narrowed to %s%s: of the marks, blast-radius files and file rows, only those that lie there are listed; the counts are those of the whole change unless they say \"in the places asked\".\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
 	}
 	text.WriteString("\n")
 	if a.Question == Explain {

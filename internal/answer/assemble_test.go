@@ -402,7 +402,7 @@ func TestReportOnlyMarksAreCountedInStatusAndListedInReport(t *testing.T) {
 		"src/other": "\n0 new, 0 grown, 0 resolved\n",
 	} {
 		text := Render(narrow(whole, []string{places}), wording())
-		scope := ": only the marks, blast-radius files and rows that lie there are listed; the counts are those of the whole change unless they say \"in the places asked\".\n"
+		scope := ": of the marks, blast-radius files and file rows, only those that lie there are listed; the counts are those of the whole change unless they say \"in the places asked\".\n"
 		if !strings.Contains(text, want) || !strings.Contains(text, scope) || !strings.Contains(text, footprint) {
 			t.Errorf("Render(report narrowed to %s) =\n%s\nwant %q, %q and the whole change's %q", places, text, want, scope, footprint)
 		}
