@@ -49,7 +49,7 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
 
 qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map workarounds check-scripts \
 	allowlists-proof gosec-entries actions secrets-history vuln cover
@@ -212,23 +212,30 @@ allowlists-proof:
 secrets-staged: allowlists
 	@sh scripts/scan-secrets.sh staged
 
-# The root commit. The history up to it was scanned in full when the scans began (2026-12-07) and holds one finding, a
-# test value of internal/shape/explain_test.go, triaged in the closure record of the story that set it. It never moves
-# forward; only a full re-triage of the history before a new value may change it.
+# The root commit, which the scan's range SCAN_SINCE..HEAD leaves out. Its content was scanned in full when the scans
+# began (2026-12-07) and holds one finding, a test value of internal/shape/explain_test.go, triaged in the closure record
+# of the story that set it. Moving it forward would skip history without an allow-list entry, so the scan refuses any
+# other value.
 SCAN_SINCE := 8a867c59dc028aba6cd1555b286d6afb719fa6be
 
 # Scans every commit since SCAN_SINCE that HEAD reaches; it needs the whole history (CI checks out at full depth).
 secrets-history: allowlists
+	@test "$(SCAN_SINCE)" = "$$(git rev-list --max-parents=0 HEAD)" \
+		|| { echo "SCAN_SINCE is the root commit; a finding gets an allow-list entry, not a later start"; exit 1; }
 	@sh scripts/scan-secrets.sh history $(SCAN_SINCE)
 
 # Every gosec exception, in .golangci.yml or a nolint comment, carries an ID, a reason and an expiry, and no other form
 # silences gosec (internal/cmd/gosec-entries).
 gosec-entries:
-	@go run ./internal/cmd/gosec-entries .golangci.yml $$(git ls-files '*.go')
+	@files=$$(git ls-files --cached --others --exclude-standard '*.go') && go run ./internal/cmd/gosec-entries .golangci.yml $$files
 
-# The workflows use only GitHub's own actions, pinned by commit; every other tool is a pinned release binary.
+# The workflows use only GitHub's own actions, pinned by commit; every other tool is a pinned release binary. Every line
+# that mentions uses, outside a comment, must be one of those two in block style.
 actions:
-	@! grep -nE '^[[:space:]-]*uses:' .github/workflows/*.yml | grep -vE 'uses: actions/(checkout|setup-go)@[0-9a-f]{40}( |$$)' \
+	@files=$$(git ls-files '.github/workflows/*.yml' '.github/workflows/*.yaml') && test -n "$$files" && \
+	awk '{ line = $$0; sub(/^#.*/, "", line); sub(/[[:space:]]#.*/, "", line) } \
+		line ~ /(^|[^[:alnum:]_-])uses[^[:alnum:]_-]/ && line !~ /^[[:space:]]*(- )?uses: actions\/(checkout|setup-go)@[0-9a-f]{40}[[:space:]]*$$/ \
+		{ print FILENAME ":" FNR ": " $$0; found = 1 } END { exit found }' $$files \
 		|| { echo "actions: only actions/checkout and actions/setup-go, pinned by commit; install other tools with make"; exit 1; }
 
 # The commons files scripts/shared.list names, from the commons release COMMONS, never from a replace or a workspace.

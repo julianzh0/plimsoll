@@ -24,6 +24,8 @@ var (
 	// The comment above a rule: its entry.
 	ruleEntry = regexp.MustCompile(`^      # (.*)$`)
 	nolint    = regexp.MustCompile(`^//\s*nolint:([^\s/]+)\s*(?://\s*(.*))?$`)
+	// Any comment golangci-lint may read as a nolint directive.
+	anyNolint = regexp.MustCompile(`^(//|/\*)\s*nolint`)
 )
 
 func main() {
@@ -104,28 +106,49 @@ func (l *ledger) entry(place, text string) {
 	}
 }
 
-// config reads .golangci.yml in its canonical layout: a rule whose linters include gosec carries its entry in the
-// comment line above it, and every rule names its linters, because a rule without them silences gosec too. Any other
-// mention of gosec beyond enabling it is a form this check does not know, and fails.
+// config reads .golangci.yml in its canonical layout: gosec is enabled once in linters.enable, and the only exceptions
+// are rules of linters.exclusions.rules, each naming its linters first; a rule whose first linter is gosec carries its
+// entry in the comment line above it. Other exclusion keys (paths, presets) would silence gosec without naming it, and
+// an exception for nolintlint would let a nolint comment drop its linter, so both fail. Any other mention of gosec is a
+// form this check does not know, and fails.
 func (l *ledger) config(name, text string) {
 	lines := strings.Split(text, "\n")
+	section, key, enabled := "", "", 0
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
+		place := fmt.Sprintf("%s:%d", name, i+1)
 		switch {
-		case ruleStart.MatchString(line):
+		case strings.TrimSpace(line) == "" || strings.HasPrefix(strings.TrimSpace(line), "#"):
+			continue
+		case !strings.HasPrefix(line, " "):
+			section, key = line, ""
+			continue
+		case section == "linters:" && strings.HasPrefix(line, "  ") && !strings.HasPrefix(line, "   "):
+			key = strings.TrimSpace(line)
+			continue
+		}
+		switch {
+		case section != "linters:":
+		case key == "enable:" && line == "    - gosec":
+			enabled++
+			continue
+		case key == "exclusions:" && strings.HasPrefix(line, "    ") && !strings.HasPrefix(line, "     ") && line != "    rules:":
+			l.problem(place, "an exclusion other than a rule silences gosec without an entry; write a rule")
+		case key == "exclusions:" && ruleStart.MatchString(line):
 			end := i + 1
 			for end < len(lines) && strings.HasPrefix(lines[end], "        ") {
 				end++
 			}
-			above := ""
-			if i > 0 {
-				above = lines[i-1]
-			}
-			l.rule(name, i+1, above, lines[i:end])
+			l.rule(name, i+1, lines[i-1], lines[i:end])
 			i = end - 1
-		case strings.Contains(line, "gosec") && line != "    - gosec" && !strings.HasPrefix(strings.TrimSpace(line), "#"):
-			l.problem(fmt.Sprintf("%s:%d", name, i+1), "gosec is configured here in a form this check does not know")
+			continue
 		}
+		if strings.Contains(line, "gosec") {
+			l.problem(place, "gosec is configured here in a form this check does not know")
+		}
+	}
+	if enabled != 1 {
+		l.problem(name, "gosec is enabled once, as the item \"    - gosec\" of linters.enable")
 	}
 }
 
@@ -134,22 +157,27 @@ func (l *ledger) rule(name string, start int, above string, rule []string) {
 	place := fmt.Sprintf("%s:%d", name, start)
 	if rule[0] != "      - linters:" {
 		l.problem(place, "an exclusion rule starts with its linters, or it silences gosec too")
-	} else if len(rule) > 1 && rule[1] == "          - gosec" {
-		comment := ""
-		if match := ruleEntry.FindStringSubmatch(above); match != nil {
-			comment = match[1]
-		}
-		l.entry(place, comment)
+		return
 	}
-	for j, line := range rule {
-		if j > 1 && line == "          - gosec" {
-			l.problem(fmt.Sprintf("%s:%d", name, start+j), "gosec is excepted only as the first linter of its own rule")
+	for j, line := range rule[1:] {
+		item := strings.TrimSpace(line)
+		switch {
+		case j == 0 && line == "          - gosec":
+			comment := ""
+			if match := ruleEntry.FindStringSubmatch(above); match != nil {
+				comment = match[1]
+			}
+			l.entry(place, comment)
+		case strings.HasPrefix(item, "-") && strings.Contains(item, "gosec"):
+			l.problem(fmt.Sprintf("%s:%d", name, start+j+1), "gosec is excepted only as the first linter of its own rule, written \"- gosec\"")
+		case strings.HasPrefix(item, "-") && strings.Contains(item, "nolintlint"):
+			l.problem(fmt.Sprintf("%s:%d", name, start+j+1), "nolintlint takes no exception: it keeps every nolint comment naming its linter")
 		}
 	}
 }
 
-// goFile reads the comments of a Go file: a nolint comment naming gosec carries its entry as its explanation (nolintlint
-// refuses one naming no linter or all); a nosec comment, which gosec itself honours, is refused.
+// goFile reads the comments of a Go file: a nolint comment naming gosec carries its entry as its explanation, and one
+// in another spelling fails (nolintlint refuses one naming no linter or all); a nosec comment, which gosec itself honours, is refused.
 func (l *ledger) goFile(name string, text []byte) {
 	files := token.NewFileSet()
 	var scan scanner.Scanner
@@ -167,11 +195,11 @@ func (l *ledger) goFile(name string, text []byte) {
 			l.problem(place, "#nosec silences gosec without an entry; use a nolint comment with one")
 		}
 		match := nolint.FindStringSubmatch(literal)
-		if match == nil {
-			continue
-		}
-		if slices.Contains(strings.Split(match[1], ","), "gosec") {
+		switch {
+		case match != nil && slices.Contains(strings.Split(match[1], ","), "gosec"):
 			l.entry(place, match[2])
+		case match == nil && anyNolint.MatchString(literal) && strings.Contains(literal, "gosec"):
+			l.problem(place, "a nolint comment naming gosec is written //nolint:gosec // GS-<n>: <reason>; expires=YYYY-MM-DD")
 		}
 	}
 }

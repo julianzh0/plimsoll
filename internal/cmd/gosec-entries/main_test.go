@@ -37,6 +37,12 @@ func TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry(t *testing.T) {
 		{"a rule that names no linters fails", enabled + goodRule + "      - path: _test\\.go$\n        text: G404\n", goodSource, "starts with its linters"},
 		{"gosec beside another linter in a rule fails", enabled + "      - linters:\n          - errcheck\n          - gosec\n        path: x\n", goodSource, ".golangci.yml:8: gosec is excepted only as the first linter"},
 		{"a rule for another linter needs no entry", enabled + goodRule + "      - linters:\n          - errcheck\n        path: x\n", goodSource, ""},
+		{"gosec in another spelling inside a rule fails", enabled + strings.Replace(goodRule, "          - gosec", `          - "gosec"`, 1), goodSource, ".golangci.yml:8: gosec is excepted only as the first linter"},
+		{"an unindented linter list fails", enabled + strings.Replace(goodRule, "          - gosec", "        - gosec", 1), goodSource, ".golangci.yml:8: gosec is excepted only as the first linter"},
+		{"an exclusion by path fails", enabled + goodRule + "    paths:\n      - ^internal/gitrepo/git\\.go$\n", goodSource, ".golangci.yml:11: an exclusion other than a rule"},
+		{"an exception for nolintlint fails", enabled + goodRule + "      - linters:\n          - nolintlint\n        path: x\n", goodSource, ".golangci.yml:12: nolintlint takes no exception"},
+		{"gosec not enabled fails", strings.Replace(enabled, "    - gosec\n", "    - govet\n", 1) + goodRule, goodSource, "gosec is enabled once"},
+		{"a nolint naming gosec in another spelling fails", enabled + goodRule, strings.Replace(goodSource, "//nolint:gosec", "//nolint:errcheck, gosec", 1), "p.go:4: a nolint comment naming gosec is written"},
 		{"gosec in a form the check does not know fails", enabled + goodRule + "  settings:\n    gosec:\n      excludes: [G204]\n", goodSource, ".golangci.yml:12: gosec is configured here in a form"},
 	}
 	for _, c := range cases {
