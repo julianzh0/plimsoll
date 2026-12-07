@@ -32,7 +32,7 @@ func cFamily(name string, extensions, units []string) Language {
 		functions, macros, strings = cppFunctions(), cppMacros(), CppRawStrings
 	}
 	return Language{
-		Name: name, Extensions: extensions, Functions: functions, Macros: macros, Tokens: commentedTokens(continuedLineComment, `(?:u8|[uUL])?(?:`+doubleQuoted+"|"+character+`)`, strings),
+		Name: name, Extensions: extensions, Functions: functions, Macros: macros, Tokens: commentedTokens(continuedLineComment, `(?:u8|[uUL])?(?:`+cDoubleQuoted+"|"+character+`)`, strings),
 		Grammar: name, Query: cQuery, Declarations: declarations, Units: unitQuery, Peers: HeaderPeers, LineReadWhenBroken: true,
 		Imports: Imports{
 			Statements: []ImportForm{{Pattern: cIncludeQuoted}, {Pattern: cIncludeAngled}},

@@ -81,12 +81,14 @@ func defaultFunctionRules() FunctionRules {
 // before it goes on with the string on the next line (C, C++, Python, JavaScript; an error elsewhere).
 const (
 	doubleQuoted = `"(?:\\(?:\r\n|[\s\S])|[^"\\\n])*"`
-	singleQuoted = `'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'`
-	linesQuoted  = `"(?:\\[\s\S]|[^"\\])*"` // a string that holds line ends as written
-	character    = `'(?:\\[^'\n]{1,10}|[^'\\\n])'`
-	backQuoted   = "`[^`]*`" // a raw string: no escape
-	tripleQuoted = `"""(?:\\[\s\S]|[^\\])*?"""`
-	tripleSingle = `'''(?:\\[\s\S]|[^\\])*?'''`
+	// cDoubleQuoted joins a backslash-ended line to the next before it reads an escape, as C and C++ do
+	cDoubleQuoted = `"(?:\\(?:\\\r?\n)*(?:\r\n|[\s\S])|[^"\\\n])*"`
+	singleQuoted  = `'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'`
+	linesQuoted   = `"(?:\\[\s\S]|[^"\\])*"` // a string that holds line ends as written
+	character     = `'(?:\\[^'\n]{1,10}|[^'\\\n])'`
+	backQuoted    = "`[^`]*`" // a raw string: no escape
+	tripleQuoted  = `"""(?:\\[\s\S]|[^\\])*?"""`
+	tripleSingle  = `'''(?:\\[\s\S]|[^\\])*?'''`
 )
 
 // Tokens is how a language's code is split into tokens: the pattern, with the groups ws, com, lit, id and p, and the

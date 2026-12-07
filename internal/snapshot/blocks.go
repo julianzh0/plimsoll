@@ -3,19 +3,33 @@ package snapshot
 import (
 	"bytes"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/parse"
 )
 
-// masked returns the content with its comments, and its strings that span a line end, as spaces, line ends kept, so
-// offsets and line numbers stay those of the file: a line inside either is no directive. A string on one line stays as
-// written, so a quoted include stays.
+// masked returns the content with its comments as spaces and its strings that span a line end as quotes, line ends
+// kept, so offsets and line numbers stay those of the file: a line inside a comment is no directive, nor is a line a
+// string runs into, which starts with string text. A string on one line stays as written, so a quoted include stays.
 func masked(language conventions.Language, content []byte) []byte {
-	return withPartsBlanked(language.Tokens, content, func(t token) bool {
-		return t.comment || t.word && !t.identifier && bytes.IndexByte(content[t.start:t.end], '\n') >= 0
-	})
+	out := slices.Clone(content)
+	for t := range eachPart(language.Tokens, content, 1, true) {
+		fill := byte(' ')
+		switch {
+		case t.word && !t.identifier && bytes.IndexByte(content[t.start:t.end], '\n') >= 0:
+			fill = '"'
+		case !t.comment:
+			continue
+		}
+		for i := t.start; i < t.end; i++ {
+			if out[i] != '\n' {
+				out[i] = fill
+			}
+		}
+	}
+	return out
 }
 
 // withPartsBlanked returns a copy of the content with the parts its scanner reads that blank picks as spaces, line ends

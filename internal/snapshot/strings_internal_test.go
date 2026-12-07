@@ -71,6 +71,8 @@ func TestStringsAreLiteralPiecesAndTheirHolesCode(t *testing.T) {
 		{"a.cpp", "s = \"a\\\r\nb\" x", []string{"@s", "=", "=\"a\\\r\nb\"", "@x"}},
 		{"a.ts", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
+		{"a.py", "f\"a\\\r\nb\" x", []string{"=f\"a\\\r\nb\"", "@x"}},
+		{"a.c", "\"a\\\\\nn\" x", []string{"=\"a\\\\\nn\"", "@x"}}, // C joins the lines before it reads escapes
 		{"a.rs", "\"a\nb\" x", []string{"=\"a\nb\"", "@x"}},
 		// still open at a line end or the end of the text: what was handed out stays, the rest is one literal piece
 		{"a.py", `f"""a {b} c`, []string{`=f"""a {`, "@b", `=} c`}},
@@ -149,7 +151,7 @@ func FuzzEachToken(f *testing.F) {
 
 // Before includes are read line by line, comments and strings that span a line end are blanked and other strings kept,
 // line ends kept; many R" that open no raw string are read in one pass.
-func TestMaskedBlanksCommentsAndMultilineStringsAndKeepsStrings(t *testing.T) {
+func TestMaskedBlanksCommentsFillsMultilineStringsAndKeepsStrings(t *testing.T) {
 	opener := strings.Repeat("x = R\"\n", 50000)
 	cases := map[string]string{
 		"a // b\nc": "a     \nc",
@@ -171,11 +173,12 @@ func TestMaskedBlanksCommentsAndMultilineStringsAndKeepsStrings(t *testing.T) {
 	}
 	cpp, _ := conventions.Default().LanguageOf("a.cpp")
 	for text, want := range map[string]string{
-		"s = R\"(\n#include \"x.h\"\n)\";": "s =    \n              \n  ;",
-		"s = \"a\\\n#include <x.h>\";":     "s =    \n               ;",
+		"s = R\"(\n#include \"x.h\"\n)\";":   "s = \"\"\"\n" + strings.Repeat("\"", 14) + "\n\"\";",
+		"s = \"a\\\n#include <x.h>\";":       "s = \"\"\"\n" + strings.Repeat("\"", 15) + ";",
+		"#define S \"a\\\n\" #include <x.h>": "#define S \"\"\"\n\" #include <x.h>", // a line a string runs into is no directive
 	} {
 		if got := string(masked(cpp, []byte(text))); got != want {
-			t.Errorf("masked(%q) = %q, want the multi-line string blanked", text, got)
+			t.Errorf("masked(%q) = %q, want the multi-line string filled", text, got)
 		}
 	}
 }

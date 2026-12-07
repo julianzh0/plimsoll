@@ -197,6 +197,9 @@ func scanString(text []byte, stack []scanFrame, at int, emit func(start, end int
 				continue
 			}
 			i += len(f.escape) + 1
+			if bytes.HasPrefix(text[i-1:], []byte("\r\n")) {
+				i++ // an escaped line end is both its bytes
+			}
 		case f.dollarName && text[i] == '$' && identifierEnd(text, i+1) > i+1:
 			end := identifierEnd(text, i+1)
 			if !emit(s.piece, i+1, true, false) || !emit(i+1, end, true, true) {
