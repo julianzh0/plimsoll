@@ -37,13 +37,13 @@ const SyntaxErrorPattern = "\n(ERROR) @error\n(MISSING) @error\n"
 const (
 	pageBytes = 65536 // a WebAssembly page
 	// recyclePages is the memory a grammar may keep between files. Memory of a WebAssembly module never shrinks, so a
-	// grammar that grew past it for one large file is closed and made again on its next file. measured (2026-12-07,
-	// Mac, every code file of the 19 field repositories on kept instances at the cap of 749 pages, two runs per size):
-	// at 650 pages and above a kept, grown instance leaves a file unread that a fresh one reads (json's
-	// use_current.cpp; at 749 also json_v3_10_5.hpp and lifecycle.py); at 470 and below instances are made again so
-	// often that the field takes 235 to 515 s against 33 to 43 s from 500 up. 550 lies midway between the two edges
-	// (500 and 600, both measured); peak memory does not differ between sizes beyond its spread (316 to 472 MB). A change
-	// of the cap or of this size measures it again, and grammars/memory.txt with it.
+	// grammar that grew past it for one large file is closed and made again on its next file. The size is the lowest
+	// that keeps reading fast, fast meaning every run's wall time within the range of the runs at 600 pages. derived
+	// (2026-12-07, Mac, every code file of the 19 field repositories, 4 at a time, cap 749, five rounds with the sizes
+	// interleaved): wall seconds at 600 pages 9-12; 550: 10-12, all inside; 520: 11-14; 500: 13-16; 480: 29-31.
+	// Every size from 480 to 600 reads the same files; at 650 and above a kept, grown instance leaves a file unread that
+	// a fresh one reads (json's use_current.cpp). Peak memory shows no trend between sizes (352 to 481 MB). A change of
+	// the cap or of this size measures it again, and grammars/memory.txt with it.
 	recyclePages = 550
 )
 
