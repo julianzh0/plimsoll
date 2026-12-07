@@ -11,7 +11,7 @@ import (
 )
 
 // masked returns the content with its comments as spaces and its strings that span a line end as quotes, line ends
-// kept, so offsets and line numbers stay those of the file: a line inside a comment is no directive, nor is a line a
+// (CR and LF) kept, so offsets and line numbers stay those of the file: a line inside a comment is no directive, nor is a line a
 // string runs into, which starts with string text. A string on one line stays as written, so a quoted include stays.
 func masked(language conventions.Language, content []byte) []byte {
 	out := slices.Clone(content)
@@ -24,7 +24,7 @@ func masked(language conventions.Language, content []byte) []byte {
 			continue
 		}
 		for i := t.start; i < t.end; i++ {
-			if out[i] != '\n' {
+			if out[i] != '\n' && out[i] != '\r' {
 				out[i] = fill
 			}
 		}

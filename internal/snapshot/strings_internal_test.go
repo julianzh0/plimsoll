@@ -72,7 +72,9 @@ func TestStringsAreLiteralPiecesAndTheirHolesCode(t *testing.T) {
 		{"a.ts", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "f\"a\\\r\nb\" x", []string{"=f\"a\\\r\nb\"", "@x"}},
-		{"a.c", "\"a\\\\\nn\" x", []string{"=\"a\\\\\nn\"", "@x"}}, // C joins the lines before it reads escapes
+		{"a.c", "\"a\\\\\nn\" x", []string{"=\"a\\\\\nn\"", "@x"}},                      // C joins the lines before it reads escapes
+		{"a.c", "\"a\\\\\n\nb\" x", []string{"\"", "@a", "\\", "\\", "@b", "\"", "@x"}}, // the splice joins one line end only
+		{"a.py", "f\"a\\\r\n", []string{"=f\"a\\\r\n"}},
 		{"a.rs", "\"a\nb\" x", []string{"=\"a\nb\"", "@x"}},
 		{"a.go", "\"a\\\nb\" x", []string{"\"", "@a", "\\", "@b", "\"", "@x"}}, // not in Go, Java or C#
 		// still open at a line end or the end of the text: what was handed out stays, the rest is one literal piece
@@ -161,7 +163,7 @@ func TestMaskedBlanksCommentsFillsMultilineStringsAndKeepsStrings(t *testing.T) 
 		"x = 1; /* a // b */ y = 2; // z":                 "x = 1;              y = 2;     ",
 		"/**/ a /***/ b":                                  "     a       b",
 		"s = \"/*\"; c = '\"'; x /* y */":                 "s = \"/*\"; c = '\"'; x        ",
-		"// a \\\r\n#include \"x.h\"\r\n#include \"y.h\"": "       \n               \n#include \"y.h\"", // a carriage return is blanked too
+		"// a \\\r\n#include \"x.h\"\r\n#include \"y.h\"": "      \r\n              \r\n#include \"y.h\"", // a line end keeps its carriage return
 		opener + "int y = 1; // \"a\"\n":                  opener + "int y = 1;       \n",
 	}
 	for _, name := range []string{"a.c", "a.cpp"} {
@@ -177,6 +179,7 @@ func TestMaskedBlanksCommentsFillsMultilineStringsAndKeepsStrings(t *testing.T) 
 		"s = R\"(\n#include \"x.h\"\n)\";":   "s = \"\"\"\n" + strings.Repeat("\"", 14) + "\n\"\";",
 		"s = \"a\\\n#include <x.h>\";":       "s = \"\"\"\n" + strings.Repeat("\"", 15) + ";",
 		"#define S \"a\\\n\" #include <x.h>": "#define S \"\"\"\n\" #include <x.h>", // a line a string runs into is no directive
+		"s = \"a\\\r\nb\";\r\n":              "s = \"\"\"\r\n\"\";\r\n",
 	} {
 		if got := string(masked(cpp, []byte(text))); got != want {
 			t.Errorf("masked(%q) = %q, want the multi-line string filled", text, got)

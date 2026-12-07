@@ -78,12 +78,14 @@ func defaultFunctionRules() FunctionRules {
 }
 
 // The string forms the token patterns are built from. A string ends at its line's end, unless a backslash right
-// before it goes on with the string on the next line (C, C++, Python, JavaScript; an error elsewhere).
+// before it goes on with the string on the next line (C, C++, Python, JavaScript); elsewhere such a string is no
+// string.
 const (
 	doubleQuoted    = `"(?:\\.|[^"\\\n])*"` // ends at its line's end (Java, Go, C#)
 	continuedQuoted = `"(?:\\(?:\r\n|[\s\S])|[^"\\\n])*"`
-	// cDoubleQuoted joins a backslash-ended line to the next before it reads an escape, as C and C++ do
-	cDoubleQuoted = `"(?:\\(?:\\\r?\n)*(?:\r\n|[\s\S])|[^"\\\n])*"`
+	// cDoubleQuoted joins a backslash-ended line to the next before it reads an escape, as C and C++ do: a splice joins
+	// one line end, and an escaped character is never a line end
+	cDoubleQuoted = `"(?:\\(?:\r?\n|(?:\\\r?\n)*.)|[^"\\\n])*"`
 	singleQuoted  = `'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'`
 	linesQuoted   = `"(?:\\[\s\S]|[^"\\])*"` // a string that holds line ends as written
 	character     = `'(?:\\[^'\n]{1,10}|[^'\\\n])'`
