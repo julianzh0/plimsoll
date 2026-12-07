@@ -1,19 +1,19 @@
 // Command gosec-entries checks gosec's allow list: every exception to gosec, whether an exclusion rule of .golangci.yml
 // or a nolint comment, carries an entry "GS-<n>: <reason>; expires=YYYY-MM-DD" with an ID no other entry has, and no
 // other form silences gosec. An entry is expired from 00:00 UTC on its date. It prints one line per problem and fails, or
-// prints one summary. It reads every Go file of the package folders it is given (go list's, so the files golangci-lint
-// reads, whatever git ignores or the build constraints select).
+// prints one summary. It reads every Go file of the package folders on its standard input, one a line (go list's, so the
+// files golangci-lint reads, whatever git ignores or the build constraints select).
 //
-//	gosec-entries <.golangci.yml> <package folder>...
+//	go list -f '{{.Dir}}' ./... | gosec-entries <.golangci.yml>
 package main
 
 import (
 	"fmt"
 	"go/scanner"
 	"go/token"
+	"io"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -28,18 +28,26 @@ var (
 	ruleLinter = regexp.MustCompile(`^          - [a-z0-9]+$`)
 	// The comment above a rule: its entry.
 	ruleEntry = regexp.MustCompile(`^      # (.*)$`)
-	nolint    = regexp.MustCompile(`^//\s*nolint:([^\s/]+)\s*(?://\s*(.*))?$`)
+	ruleKey   = regexp.MustCompile(`^        [a-z-]+:`)
+	// The canonical nolint directive: lower-case linter names, then the explanation.
+	nolint = regexp.MustCompile(`^//nolint:([a-z0-9]+(?:,[a-z0-9]+)*)\s*(?://\s*(.*))?$`)
 	// Any comment golangci-lint may read as a nolint directive.
-	anyNolint = regexp.MustCompile(`(?i)^(//|/\*)\s*nolint`)
+	anyNolint = regexp.MustCompile(`(?i)^(//|/\*)\s*nolint\b`)
 )
 
 func main() {
-	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: gosec-entries <.golangci.yml> <package folder>...")
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: go list -f '{{.Dir}}' ./... | gosec-entries <.golangci.yml>")
 		os.Exit(2)
 	}
+	input, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	today := time.Now().UTC().Format(time.DateOnly)
-	entries, err := check(".", os.Args[1], os.Args[2:], today)
+	folders := slices.DeleteFunc(strings.Split(string(input), "\n"), func(line string) bool { return line == "" })
+	entries, err := check(".", os.Args[1], folders, today)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -78,19 +86,25 @@ func check(dir, config string, packages []string, today string) (ledger, error) 
 				return entries, err
 			}
 		}
-		names, err := fs.Glob(root.FS(), path.Join(filepath.ToSlash(folder), "*.go"))
+		files, err := fs.ReadDir(root.FS(), filepath.ToSlash(folder))
 		if err != nil {
 			return entries, err
 		}
-		if len(names) == 0 {
-			return entries, fmt.Errorf("%s: no Go files", folder)
-		}
-		for _, name := range names {
+		read := 0
+		for _, file := range files {
+			if file.IsDir() || !strings.HasSuffix(file.Name(), ".go") {
+				continue
+			}
+			name := filepath.Join(folder, file.Name())
 			text, err := root.ReadFile(name)
 			if err != nil {
 				return entries, err
 			}
 			entries.goFile(name, text)
+			read++
+		}
+		if read == 0 {
+			return entries, fmt.Errorf("%s: no Go files", folder)
 		}
 	}
 	return entries, nil
@@ -168,8 +182,10 @@ func (l *ledger) config(name, text string) {
 			continue
 		case key == "exclusions:" && line == "      - linters:":
 			end := i + 1
-			for end < len(lines) && strings.HasPrefix(lines[end], "        ") {
-				end++
+			for next := end; next < len(lines) && (strings.TrimSpace(lines[next]) == "" || strings.HasPrefix(lines[next], "        ")); next++ {
+				if strings.TrimSpace(lines[next]) != "" {
+					end = next + 1
+				}
 			}
 			l.rule(name, i+1, lines[i-1], lines[i:end])
 			i = end - 1
@@ -187,7 +203,8 @@ func (l *ledger) config(name, text string) {
 	}
 }
 
-// rule checks one exclusion rule, which starts at line start, with the line above it: its linters come first, one a line.
+// rule checks one exclusion rule, which starts at line start, with the line above it: its linters come first, one a
+// line, then its other keys.
 func (l *ledger) rule(name string, start int, above string, rule []string) {
 	linters := 0
 	for linters+1 < len(rule) && ruleLinter.MatchString(rule[linters+1]) {
@@ -204,9 +221,14 @@ func (l *ledger) rule(name string, start int, above string, rule []string) {
 		}
 		l.entry(fmt.Sprintf("%s:%d", name, start), comment)
 	}
-	for j, line := range rule[2:] {
-		if item := strings.TrimSpace(line); strings.HasPrefix(item, "-") && strings.Contains(strings.ToLower(item), "gosec") {
-			l.problem(fmt.Sprintf("%s:%d", name, start+j+2), "gosec is excepted only as the first linter of its own rule, written \"- gosec\"")
+	for j, line := range rule[1 : linters+1] {
+		if item := strings.TrimSpace(line); item == "- all" || (j > 0 && item == "- gosec") {
+			l.problem(fmt.Sprintf("%s:%d", name, start+j+1), "gosec is excepted only as the first linter of its own rule, and no rule excepts all")
+		}
+	}
+	for j, line := range rule[linters+1:] {
+		if item := strings.TrimSpace(line); item != "" && !strings.HasPrefix(item, "#") && !ruleKey.MatchString(line) {
+			l.problem(fmt.Sprintf("%s:%d", name, start+linters+j+1), "after its linters a rule holds only its keys, written \"        <key>: …\"")
 		}
 	}
 }
@@ -227,7 +249,7 @@ func (l *ledger) goFile(name string, text []byte) {
 			continue
 		}
 		place := fmt.Sprintf("%s:%d", name, files.Position(pos).Line)
-		if strings.Contains(literal, "#nosec") {
+		if strings.Contains(strings.ToLower(literal), "#nosec") {
 			l.problem(place, "#nosec silences gosec without an entry; use a nolint comment with one")
 		}
 		if !anyNolint.MatchString(literal) {
@@ -235,10 +257,10 @@ func (l *ledger) goFile(name string, text []byte) {
 		}
 		match := nolint.FindStringSubmatch(literal)
 		switch {
-		case match != nil && slices.Contains(strings.Split(match[1], ","), "gosec"):
-			l.entry(place, match[2])
-		case match == nil || slices.Contains(strings.Split(match[1], ","), "all") || strings.Contains(strings.ToLower(match[1]), "gosec"):
+		case match == nil || slices.Contains(strings.Split(match[1], ","), "all"):
 			l.problem(place, "a nolint comment names its linters, and one naming gosec is written //nolint:gosec // GS-<n>: <reason>; expires=YYYY-MM-DD")
+		case slices.Contains(strings.Split(match[1], ","), "gosec"):
+			l.entry(place, match[2])
 		}
 	}
 }
