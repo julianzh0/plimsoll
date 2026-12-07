@@ -12,8 +12,8 @@ const narrowHint = "`report` with `paths` set to a place named here lists them"
 // of names ending in "*", relative to the top folder): an answer too long for its size is asked again for less. A mark
 // or row lies there when one of its paths does, and those with fewer paths elsewhere come first, so a pair whose two
 // files are named is kept before the other pairs of either file. A mark without a path lies in no place, so it goes; a
-// row without one is a section's summary (the blast radius row, a total) and stays. The headline and counts stay those
-// of the whole change.
+// row without one is a section's summary (the blast radius row, a total) and stays. The headline and the new, grown and
+// resolved counts stay those of the whole change.
 func narrow(a Answer, paths []string) Answer {
 	if len(paths) == 0 {
 		return a

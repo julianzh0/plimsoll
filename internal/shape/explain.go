@@ -62,14 +62,15 @@ func functionEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 	}
 	complexityLine := fmt.Sprintf("cognitive complexity now: %d%s", f.Complexity, before(f.ComplexityBefore))
 	nestingLine := fmt.Sprintf("deepest nesting now: %s at line %d%s", answer.Plural(f.Nesting, "level"), f.NestingLine, before(f.NestingBefore))
-	counted := complexityCounting
+	// The counting rule is said once: a complexity mark's verify line carries it; for a nesting mark it stands on the
+	// complexity line, so no cut of the evidence keeps the value without it.
 	lines := []string{where}
 	if rule == ruleComplexity {
 		lines = append(lines,
 			fmt.Sprintf("%s; limit %s (%s); a function that existed counts from a rise of %s", complexityLine, answer.Count(complexity.Value), complexity.Source, answer.Count(complexity.Step)),
-			counted, nestingLine)
+			nestingLine)
 	} else {
-		lines = append(lines, fmt.Sprintf("%s; limit %s (%s)", nestingLine, answer.Count(nesting.Value), nesting.Source), complexityLine, counted)
+		lines = append(lines, fmt.Sprintf("%s; limit %s (%s)", nestingLine, answer.Count(nesting.Value), nesting.Source), complexityLine+"; "+complexityCounting)
 	}
 	if len(f.Repeated) == 2 {
 		lines = append(lines, fmt.Sprintf("repeated block: lines %d–%d and %d–%d, written by this change", f.Repeated[0].Start, f.Repeated[0].End, f.Repeated[1].Start, f.Repeated[1].End))

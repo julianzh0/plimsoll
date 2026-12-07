@@ -98,7 +98,6 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 		{"function complexity", snapshottest.Files(nil, map[string]string{"src/sync.ts": snapshottest.Function("syncAll", 7, 0)}), "function-complexity", []string{
 			"lines now: 1–17 (17 lines); new in this change",
 			"cognitive complexity now: 28; limit 25 (plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric); a function that existed counts from a rise of 8",
-			"counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted",
 			"deepest nesting now: 7 levels at line 8",
 			"lines of it this change added: 17 of 17",
 			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
@@ -109,7 +108,6 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			map[string]string{"src/old.ts": "export const syncAll = 1;\n", "src/sync.ts": snapshottest.Function("syncAll", 7, 0)}), "function-complexity", []string{
 			"lines now: 1–17 (17 lines); new in this change",
 			"cognitive complexity now: 28; limit 25 (plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric); a function that existed counts from a rise of 8",
-			"counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted",
 			"deepest nesting now: 7 levels at line 8",
 			"lines of it this change added: 17 of 17",
 			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
@@ -126,7 +124,6 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 		})), "function-complexity", []string{
 			"lines now: 1–17 (17 lines); new in this change",
 			"cognitive complexity now: 28; limit 25 (plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric); a function that existed counts from a rise of 8",
-			"counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted",
 			"deepest nesting now: 7 levels at line 8",
 			"lines of it this change added: 17 of 17",
 			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
@@ -137,7 +134,6 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			map[string]string{"src/sync.ts": snapshottest.Function("syncAll", 7, 0)}), "function-complexity", []string{
 			"lines now: 1–17 (17 lines); at the base: lines 1–9 of `src/sync.ts`, matched by its name",
 			"cognitive complexity now: 28; at the base: 6; limit 25 (plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric); a function that existed counts from a rise of 8",
-			"counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted",
 			"deepest nesting now: 7 levels at line 8; at the base: 3",
 			"lines of it this change added: 8 of 17",
 			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
@@ -174,7 +170,7 @@ func TestExplainGivesTheEvidenceOfAFunctionNestedDeeper(t *testing.T) {
 	want := []string{
 		"lines now: 1–11 (11 lines); at the base: lines 1–9 of `src/a.ts`, matched by its name",
 		"deepest nesting now: 4 levels at line 5; at the base: 3; limit 4 (CodeScene's threshold for deep nesting)",
-		"cognitive complexity now: 10; at the base: 6",
+		"cognitive complexity now: 10; at the base: 6; " + complexityCounting,
 	}
 	if len(walk) < 3 || !slices.Equal(walk[:3], want) {
 		t.Errorf("Explain(a function nested deeper) =\n%q\nwant it to start with\n%q", walk, want)
