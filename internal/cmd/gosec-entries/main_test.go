@@ -29,14 +29,15 @@ func TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry(t *testing.T) {
 	}{
 		{"entries in both forms pass", enabled + goodRule, goodSource, ""},
 		{"an expired entry fails from its date", enabled + goodRule, strings.Replace(goodSource, "2027-12-07", "2026-12-07", 1), "GS-2: expired on 2026-12-07"},
-		{"a rule without its entry fails", enabled + strings.Replace(goodRule, "# GS-1: Windows' address becomes the grammar's memory; expires=2027-12-07", "# Windows' address", 1), goodSource, `needs the entry "GS-<n>`},
+		{"a rule without its entry fails", enabled + strings.Replace(goodRule, "# GS-1: Windows' address becomes the grammar's memory; expires=2027-12-07", "# Windows' address", 1), goodSource, `.golangci.yml:7: a gosec exception needs the entry`},
 		{"a nolint without its entry fails", enabled + goodRule, strings.Replace(goodSource, "GS-2: running git is this package's purpose; expires=2027-12-07", "G204: running git", 1), `needs the entry "GS-<n>`},
 		{"a repeated ID fails", enabled + goodRule, strings.Replace(goodSource, "GS-2", "GS-1", 1), "GS-1 is already the ID at"},
 		{"a date that is no day fails", enabled + goodRule, strings.Replace(goodSource, "2027-12-07", "2027-02-30", 1), "GS-2: malformed date 2027-02-30"},
 		{"a nosec comment fails", enabled + goodRule, goodSource + "\n// #nosec G204\n", "#nosec silences gosec"},
 		{"a rule that names no linters fails", enabled + goodRule + "      - path: _test\\.go$\n        text: G404\n", goodSource, "starts with its linters"},
-		{"gosec beside another linter in a rule fails", enabled + "      - linters:\n          - errcheck\n          - gosec\n        path: x\n", goodSource, "first linter of its own rule"},
-		{"gosec in a form the check does not know fails", enabled + goodRule + "  settings:\n    gosec:\n      excludes: [G204]\n", goodSource, "form this check does not know"},
+		{"gosec beside another linter in a rule fails", enabled + "      - linters:\n          - errcheck\n          - gosec\n        path: x\n", goodSource, ".golangci.yml:8: gosec is excepted only as the first linter"},
+		{"a rule for another linter needs no entry", enabled + goodRule + "      - linters:\n          - errcheck\n        path: x\n", goodSource, ""},
+		{"gosec in a form the check does not know fails", enabled + goodRule + "  settings:\n    gosec:\n      excludes: [G204]\n", goodSource, ".golangci.yml:12: gosec is configured here in a form"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -53,5 +54,15 @@ func TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry(t *testing.T) {
 				t.Errorf("check(%s) = %q, error %v; want %q", c.name, got, err, c.want)
 			}
 		})
+	}
+	// A file named but unreadable, such as one deleted but still listed by git, fails rather than passing unread.
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(enabled), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, files := range [][]string{{".golangci.yml", "p.go"}, {"absent.yml"}} {
+		if _, err := check(dir, files[0], files[1:], "2026-12-07"); err == nil {
+			t.Errorf("check(%v) = nil error, want the missing file's error", files)
+		}
 	}
 }
