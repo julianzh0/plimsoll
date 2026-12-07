@@ -18,8 +18,7 @@ type token struct {
 	start, end int  // byte offsets into the text
 	word       bool // a name or a quoted literal
 	identifier bool // a name
-	scanned    bool // a literal piece of a string form the language's scanner reads
-	comment    bool // a comment: only eachPart yields one, and gives it no hash and no line
+	comment    bool // a comment: only eachPart's spans yield one
 }
 
 // tokensOf splits text by a language's token pattern; comments and white space are no tokens.
@@ -49,30 +48,28 @@ func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[t
 	return eachPart(tokens, text, firstLine, false)
 }
 
-// eachPart is eachToken that yields the comments too when comments is true.
-func eachPart(tokens conventions.Tokens, text []byte, firstLine int, comments bool) iter.Seq[token] {
+// eachPart is eachToken; with spans it yields the comments too, and only where each part stands: no hash, no line.
+func eachPart(tokens conventions.Tokens, text []byte, firstLine int, spans bool) iter.Seq[token] {
 	pattern := tokens.Pattern
 	ws, com := pattern.SubexpIndex("ws"), pattern.SubexpIndex("com")
 	id, lit := pattern.SubexpIndex("id"), pattern.SubexpIndex("lit")
 	return func(yield func(token) bool) {
 		line, last := firstLine, 0
-		part := func(start, end int, word, identifier, scanned bool) bool {
+		emit := func(start, end int, word, identifier bool) bool {
+			if spans {
+				return yield(token{start: start, end: end, word: word, identifier: identifier})
+			}
 			line += bytes.Count(text[last:start], []byte("\n"))
 			last = start
 			h := fnv.New64a()
 			_, _ = h.Write(text[start:end]) // a hash's Write never fails
-			return yield(token{hash: h.Sum64(), line: line, start: start, end: end, word: word, identifier: identifier, scanned: scanned})
-		}
-		emit := func(start, end int, word, identifier bool) bool { return part(start, end, word, identifier, false) }
-		// a piece of a string the scanner reads, or a name its $ hands out
-		emitScanned := func(start, end int, word, identifier bool) bool {
-			return part(start, end, word, identifier, !identifier)
+			return yield(token{hash: h.Sum64(), line: line, start: start, end: end, word: word, identifier: identifier})
 		}
 		var stack []scanFrame
 		for at := 0; at < len(text); {
 			if n := len(stack); n > 0 && !stack[n-1].hole {
 				var ok bool
-				if stack, at, ok = scanString(text, stack, at, emitScanned); !ok {
+				if stack, at, ok = scanString(text, stack, at, emit); !ok {
 					return
 				}
 				continue
@@ -105,13 +102,15 @@ func eachPart(tokens conventions.Tokens, text []byte, firstLine int, comments bo
 				return
 			}
 			start, end := at+m[0], at+m[1]
-			if m[2*com] >= 0 && tokens.NestedComments && text[start+1] == '*' {
-				end = nestedCommentEnd(text, start)
+			if m[2*com] >= 0 {
+				if tokens.NestedComments && text[start+1] == '*' {
+					end = nestedCommentEnd(text, start)
+				}
+				if spans && !yield(token{start: start, end: end, comment: true}) {
+					return
+				}
 			}
 			at = end
-			if m[2*com] >= 0 && comments && !yield(token{start: start, end: end, comment: true}) {
-				return
-			}
 			if m[2*ws] >= 0 || m[2*com] >= 0 {
 				continue
 			}

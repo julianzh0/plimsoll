@@ -2,7 +2,6 @@ package conventions
 
 import (
 	"regexp"
-	"strings"
 )
 
 // FunctionKinds names, by the kinds of a grammar's nodes, what a function is and what counts in it.
@@ -89,6 +88,7 @@ const (
 	character    = `'(?:\\[^'\n]{1,10}|[^'\\\n])'`
 	backQuoted   = "`[^`]*`" // a raw string: no escape
 	tripleQuoted = `"""(?:\\[\s\S]|[^\\])*?"""`
+	tripleSingle = `'''(?:\\[\s\S]|[^\\])*?'''`
 )
 
 // Tokens is how a language's code is split into tokens: the pattern, with the groups ws, com, lit, id and p, and the
@@ -134,6 +134,7 @@ func nestingTokens(literals string, strings StringSyntax) Tokens {
 	return tokens
 }
 
+// commentedTokens splits code with line comments of the form line and /* */ comments into tokens.
 func commentedTokens(line, literals string, strings StringSyntax) Tokens {
 	if literals != "" { // "" for a language whose scanner reads every string
 		literals += "|"
@@ -143,7 +144,7 @@ func commentedTokens(line, literals string, strings StringSyntax) Tokens {
 }
 
 func pythonTokens() Tokens {
-	return Tokens{Strings: PythonStrings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>#[^\n]*)|(?P<lit>(?i:[rbu]{0,2})(?:` + tripleQuoted + "|" + strings.ReplaceAll(tripleQuoted, `"`, `'`) + `|` + doubleQuoted + `|` + singleQuoted + `)|[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_][\pL\pN_]*)|(?P<p>.)`)}
+	return Tokens{Strings: PythonStrings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>#[^\n]*)|(?P<lit>(?i:[rbu]{0,2})(?:` + tripleQuoted + "|" + tripleSingle + `|` + doubleQuoted + `|` + singleQuoted + `)|[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_][\pL\pN_]*)|(?P<p>.)`)}
 }
 
 // rustLiterals are Rust's strings and characters the token pattern reads; the scanner reads raw strings.

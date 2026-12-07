@@ -1,34 +1,33 @@
 package snapshot
 
 import (
+	"bytes"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
+	"github.com/julianzh0/plimsoll/internal/parse"
 )
 
-// masked returns the content with its comments, and the strings its language's scanner reads (C++'s raw strings), as
-// spaces, line ends kept, so offsets and line numbers stay those of the file: a line inside either is no directive. The
-// strings the token pattern reads stay as written, so a quoted include stays.
+// masked returns the content with its comments, and its strings that span a line end, as spaces, line ends kept, so
+// offsets and line numbers stay those of the file: a line inside either is no directive. A string on one line stays as
+// written, so a quoted include stays.
 func masked(language conventions.Language, content []byte) []byte {
-	return withPartsBlanked(language.Tokens, content, func(t token) bool { return t.comment || t.scanned })
+	return withPartsBlanked(language.Tokens, content, func(t token) bool {
+		return t.comment || t.word && !t.identifier && bytes.IndexByte(content[t.start:t.end], '\n') >= 0
+	})
 }
 
-// withPartsBlanked returns the content with the parts its scanner reads that blank picks as spaces, line ends kept; the content
-// itself when it picks none.
+// withPartsBlanked returns a copy of the content with the parts its scanner reads that blank picks as spaces, line ends
+// kept.
 func withPartsBlanked(tokens conventions.Tokens, content []byte, blank func(token) bool) []byte {
-	out, cloned := content, false
+	var picked []parse.Capture
 	for t := range eachPart(tokens, content, 1, true) {
-		if !blank(t) {
-			continue
+		if blank(t) {
+			picked = append(picked, parse.Capture{Start: t.start, End: t.end})
 		}
-		if !cloned {
-			out, cloned = slices.Clone(content), true
-		}
-		blankKeepingLines(out[t.start:t.end])
 	}
-	return out
+	return blanked(content, 0, picked)
 }
 
 // span is a stretch of a file's text, both ends included, and the name of the block that opens it, if it has one.
