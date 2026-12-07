@@ -208,7 +208,7 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   first mark and the count of the others, the first row of each name and the first note of each detector) is sent
   whole, even past 23,300 bytes. `report` with `paths` keeps, of the marks, blast-radius files and file rows, only
   those that lie there, and counts there what a list leaves out (the headline, footprint, history and rows that name
-  no file stay the whole change's), and each list that leaves items out names the places they lie in
+  no file stay the whole change's, but for a count that says "in the places asked"), and each list that leaves items out names the places they lie in
   (`left.*.folders`, `left.marksIn`, `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
   down to single files and a pair's other file, a folder of more files than it can name by the starts of their names
   (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and
