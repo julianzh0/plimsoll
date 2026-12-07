@@ -181,12 +181,7 @@ func (l *ledger) config(name, text string) {
 		case key == "exclusions:" && line == "    rules:":
 			continue
 		case key == "exclusions:" && line == "      - linters:":
-			end := i + 1
-			for next := end; next < len(lines) && (strings.TrimSpace(lines[next]) == "" || strings.HasPrefix(lines[next], "        ")); next++ {
-				if strings.TrimSpace(lines[next]) != "" {
-					end = next + 1
-				}
-			}
+			end := ruleEnd(lines, i)
 			l.rule(name, i+1, lines[i-1], lines[i:end])
 			i = end - 1
 			continue
@@ -201,6 +196,18 @@ func (l *ledger) config(name, text string) {
 	if enabled != 1 {
 		l.problem(name, "gosec is enabled once, as the item \"    - gosec\" of linters.enable")
 	}
+}
+
+// ruleEnd returns the index after the last line of the rule that starts at lines[start]: the lines indented deeper than
+// the rule's item, with blank lines between them.
+func ruleEnd(lines []string, start int) int {
+	end := start + 1
+	for next := end; next < len(lines) && (strings.TrimSpace(lines[next]) == "" || strings.HasPrefix(lines[next], "        ")); next++ {
+		if strings.TrimSpace(lines[next]) != "" {
+			end = next + 1
+		}
+	}
+	return end
 }
 
 // rule checks one exclusion rule, which starts at line start, with the line above it: its linters come first, one a
