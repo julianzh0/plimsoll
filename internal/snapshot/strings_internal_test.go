@@ -125,7 +125,7 @@ func TestDeeplyNestedHolesAreRead(t *testing.T) {
 }
 
 func FuzzEachToken(f *testing.F) {
-	for _, seed := range []string{"`${`${a}`}`", `f"{x!r:{y}}"`, "f'{x:{y:\nz", `#"\#(a)"#`, `$$"""{{b}}"""`, `R"d(x)d"`, `r#"x"#`} {
+	for _, seed := range []string{"`${`${a}`}`", `f"{x!r:{y}}"`, "f'{x:{y:\nz", `#"\#(a)"#`, `$$"""{{b}}"""`, `R"d(x)d"`, `r#"x"#`, `f"a\`} {
 		f.Add(seed)
 	}
 	var entries []conventions.Language

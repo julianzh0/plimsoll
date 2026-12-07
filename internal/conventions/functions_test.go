@@ -96,8 +96,11 @@ func stringEnd(text string, continuation int) int {
 
 func TestAStringEndsWhereTheCompilerEndsIt(t *testing.T) {
 	const alphabet = "a\\\"\r\n"
-	for file, continuation := range map[string]int{"a.c": splicedLines, "a.cpp": splicedLines, "a.go": noContinuation,
-		"a.java": noContinuation, "a.cs": noContinuation, "a.py": escapedLineEnd, "a.ts": escapedLineEnd} {
+	for file, c := range map[string]struct {
+		continuation int
+		other        string // a form the pattern reads first: a text starting with it is that form's
+	}{"a.c": {splicedLines, ""}, "a.cpp": {splicedLines, ""}, "a.go": {noContinuation, ""}, "a.java": {noContinuation, `"""`},
+		"a.cs": {noContinuation, `"""`}, "a.py": {escapedLineEnd, `"""`}, "a.ts": {escapedLineEnd, ""}} {
 		language, _ := Default().LanguageOf(file)
 		pattern := language.Tokens.Pattern
 		literal := pattern.SubexpIndex("lit")
@@ -109,7 +112,7 @@ func TestAStringEndsWhereTheCompilerEndsIt(t *testing.T) {
 			if m := pattern.FindStringSubmatchIndex(text); m != nil && m[0] == 0 && m[2*literal] == 0 {
 				got = m[2*literal+1]
 			}
-			if want := stringEnd(text, continuation); got != want && !strings.HasPrefix(text, `"""`) { // a triple-quoted string is another form
+			if want := stringEnd(text, c.continuation); got != want && (c.other == "" || !strings.HasPrefix(text, c.other)) {
 
 				t.Errorf("%s: the literal of %q ends at %d, want %d", file, text, got, want)
 			}
