@@ -31,7 +31,6 @@ func TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry(t *testing.T) {
 		{"an expired entry fails from its date", enabled + goodRule, strings.Replace(goodSource, "2027-12-07", "2026-12-07", 1), "GS-2: expired on 2026-12-07"},
 		{"a rule without its entry fails", enabled + strings.Replace(goodRule, "# GS-1: Windows' address becomes the grammar's memory; expires=2027-12-07", "# Windows' address", 1), goodSource, `needs the entry "GS-<n>`},
 		{"a nolint without its entry fails", enabled + goodRule, strings.Replace(goodSource, "GS-2: running git is this package's purpose; expires=2027-12-07", "G204: running git", 1), `needs the entry "GS-<n>`},
-		{"nolint for all linters needs an entry", enabled + goodRule, strings.Replace(goodSource, "nolint:gosec // GS-2: running git is this package's purpose; expires=2027-12-07", "nolint:all // no reason", 1), `needs the entry "GS-<n>`},
 		{"a repeated ID fails", enabled + goodRule, strings.Replace(goodSource, "GS-2", "GS-1", 1), "GS-1 is already the ID at"},
 		{"a date that is no day fails", enabled + goodRule, strings.Replace(goodSource, "2027-12-07", "2027-02-30", 1), "GS-2: malformed date 2027-02-30"},
 		{"a nosec comment fails", enabled + goodRule, goodSource + "\n// #nosec G204\n", "#nosec silences gosec"},
@@ -50,7 +49,7 @@ func TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry(t *testing.T) {
 			}
 			entries, err := check(dir, ".golangci.yml", []string{"p.go"}, "2026-12-07")
 			got := strings.Join(entries.problems, "\n")
-			if err != nil || (got == "") != (c.want == "") || !strings.Contains(got, c.want) {
+			if err != nil || (c.want == "" && got != "") || !strings.Contains(got, c.want) {
 				t.Errorf("check(%s) = %q, error %v; want %q", c.name, got, err, c.want)
 			}
 		})

@@ -19,10 +19,6 @@ GOLANGCI_LINT_SHA256_darwin-arm64 := d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0
 GOLANGCI_LINT_SHA256_linux-amd64 := 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
 GOLANGCI_LINT_SHA256_linux-arm64 := b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
 BETTERLEAKS_VERSION := 1.10.1
-BETTERLEAKS_ASSET_darwin-amd64 := darwin_x64
-BETTERLEAKS_ASSET_darwin-arm64 := darwin_arm64
-BETTERLEAKS_ASSET_linux-amd64 := linux_x64
-BETTERLEAKS_ASSET_linux-arm64 := linux_arm64
 BETTERLEAKS_SHA256_darwin-amd64 := 1ae2e3885d161918d8ad2e911e205e73f0d9ffba52c85b38126586c52d355ef4
 BETTERLEAKS_SHA256_darwin-arm64 := ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403
 BETTERLEAKS_SHA256_linux-amd64 := c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
@@ -185,7 +181,7 @@ install-golangci-lint:
 	@$(call TOOL,golangci-lint,$(GOLANGCI_LINT_SHA256_$(PLATFORM)),https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION)/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(PLATFORM).tar.gz,golangci-lint-$(GOLANGCI_LINT_VERSION)-$(PLATFORM)/golangci-lint)
 
 install-betterleaks:
-	@$(call TOOL,betterleaks,$(BETTERLEAKS_SHA256_$(PLATFORM)),https://github.com/betterleaks/betterleaks/releases/download/v$(BETTERLEAKS_VERSION)/betterleaks_$(BETTERLEAKS_VERSION)_$(BETTERLEAKS_ASSET_$(PLATFORM)).tar.gz,betterleaks)
+	@$(call TOOL,betterleaks,$(BETTERLEAKS_SHA256_$(PLATFORM)),https://github.com/betterleaks/betterleaks/releases/download/v$(BETTERLEAKS_VERSION)/betterleaks_$(BETTERLEAKS_VERSION)_$(subst -,_,$(subst amd64,x64,$(PLATFORM))).tar.gz,betterleaks)
 
 # The CI jobs that check the MCP bundle and publish it put bin/ on their PATH for mcpb/publisher.sh.
 install-cosign:
@@ -196,8 +192,8 @@ export BETTERLEAKS = $(CURDIR)/bin/betterleaks
 
 # The secret scans run only the pinned build and never download it: a commit without it fails with the install line.
 betterleaks-version:
-	@out=$$(bin/betterleaks version 2>&1) && printf '%s\n' "$$out" | grep -qxF '$(BETTERLEAKS_VERSION)' \
-		|| { echo "betterleaks $(BETTERLEAKS_VERSION) is required at bin/betterleaks: run make install-betterleaks"; exit 1; }
+	@out=$$("$(BETTERLEAKS)" version 2>&1) && printf '%s\n' "$$out" | grep -qxF '$(BETTERLEAKS_VERSION)' \
+		|| { echo "betterleaks $(BETTERLEAKS_VERSION) is required at $(BETTERLEAKS): run make install-betterleaks"; exit 1; }
 
 # The allow lists (commons README, "Allow lists"): canonical, none expired, no other ignore file, and the probe fires.
 allowlists: betterleaks-version

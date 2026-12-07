@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -110,7 +111,6 @@ func (l *ledger) config(name, text string) {
 	lines := strings.Split(text, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
-		place := fmt.Sprintf("%s:%d", name, i+1)
 		switch {
 		case ruleStart.MatchString(line):
 			end := i + 1
@@ -124,7 +124,7 @@ func (l *ledger) config(name, text string) {
 			l.rule(name, i+1, above, lines[i:end])
 			i = end - 1
 		case strings.Contains(line, "gosec") && line != "    - gosec" && !strings.HasPrefix(strings.TrimSpace(line), "#"):
-			l.problem(place, "gosec is configured here in a form this check does not know")
+			l.problem(fmt.Sprintf("%s:%d", name, i+1), "gosec is configured here in a form this check does not know")
 		}
 	}
 }
@@ -148,8 +148,8 @@ func (l *ledger) rule(name string, start int, above string, rule []string) {
 	}
 }
 
-// goFile reads the comments of a Go file: a nolint comment naming gosec, or all linters, carries its entry as its
-// explanation; a nosec comment, which gosec itself honours, is refused.
+// goFile reads the comments of a Go file: a nolint comment naming gosec carries its entry as its explanation (nolintlint
+// refuses one naming no linter or all); a nosec comment, which gosec itself honours, is refused.
 func (l *ledger) goFile(name string, text []byte) {
 	files := token.NewFileSet()
 	var scan scanner.Scanner
@@ -170,11 +170,8 @@ func (l *ledger) goFile(name string, text []byte) {
 		if match == nil {
 			continue
 		}
-		for linter := range strings.SplitSeq(match[1], ",") {
-			if linter == "gosec" || linter == "all" {
-				l.entry(place, match[2])
-				break
-			}
+		if slices.Contains(strings.Split(match[1], ","), "gosec") {
+			l.entry(place, match[2])
 		}
 	}
 }
