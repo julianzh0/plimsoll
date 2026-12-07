@@ -74,11 +74,11 @@ done
 if [ "$mode" = check ]; then
   if [ -s "$work/failed" ]; then exit 1; fi
   echo "every module matches the pins"
-  # The file of each row of memory.txt, named by its SHA-256, for the test that measures what it needs.
+  # The file of each row of memory.txt, fetched on every run and named by its SHA-256, for the test that measures
+  # what it needs.
   table=bin/_grammars/table
   mkdir -p "$table"
   grep -v '^#' "$here/memory.txt" | while read -r grammar _ file_sha repository commit file; do
-    [ -f "$table/$file_sha" ] && continue
     url=https://raw.githubusercontent.com/${repository#https://github.com/}/$commit/$(printf %s "$file" | sed 's/ /%20/g')
     curl -fsSL "$url" -o "$table/$file_sha.part"
     got=$(sha "$table/$file_sha.part")

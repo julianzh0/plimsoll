@@ -55,7 +55,7 @@ type Result struct {
 // other parser working. Read may be called from any number of goroutines.
 //
 // One parse runs at a time for the whole parser: that keeps memory bounded (docs/guarantees.md), at the cost of one
-// core for cold reading (6 to 10 MB of source a second). Each further lane would cost one MemoryCapPages of memory.
+// core for cold reading (6 to 10 MB of source a second). Each further lane would cost a cap of memory, MemoryCapPages pages.
 type Parser struct {
 	mu        sync.Mutex
 	ctx       context.Context

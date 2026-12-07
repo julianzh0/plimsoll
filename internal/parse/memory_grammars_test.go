@@ -35,23 +35,28 @@ func TestEachGrammarNeedsWhatTheMemoryTableRecords(t *testing.T) {
 		}
 		// as a question reads a changed file: every query of its entry, with snapshot's syntax-error pattern, then the walk
 		query := language.Query + language.Declarations + language.Units + "\n(ERROR) @error\n(MISSING) @error\n"
-		readsAt := func(capPages uint32) bool {
+		// readErr is nil when the file reads at capPages
+		readErr := func(capPages uint32) error {
 			parser, err := newParser(context.Background(), capPages)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer parser.Close()
 			if _, err := parser.Read(row.grammar, query, content); err != nil {
-				return false
+				return err
 			}
 			_, err = parser.Nodes(row.grammar, content)
-			return err == nil
+			return err
+		}
+		readsAt := func(capPages uint32) bool { return readErr(capPages) == nil }
+		// with all the memory a WebAssembly module can have, every row reads: a refusal is the cap's alone
+		if err := readErr(wasmPages); err != nil {
+			t.Errorf("%s %s is not read at %d pages: %v", row.grammar, row.file, wasmPages, err)
+			continue
 		}
 		if row.pages == refused {
-			// refused by the cap alone: with all the memory a WebAssembly module can have, it reads
-			if readsAt(MemoryCapPages) || !readsAt(wasmPages) {
-				t.Errorf("%s %s: reads at the cap of %d pages %t, at %d pages %t; want refused, then read",
-					row.grammar, row.file, MemoryCapPages, readsAt(MemoryCapPages), wasmPages, readsAt(wasmPages))
+			if readsAt(MemoryCapPages) {
+				t.Errorf("%s %s reads at the cap of %d pages, want it refused", row.grammar, row.file, MemoryCapPages)
 			}
 			continue
 		}
