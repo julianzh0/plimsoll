@@ -96,6 +96,11 @@ func TestAnswerWithoutMarksReadsWordForWord(t *testing.T) {
 	if got := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", ran}}), wording()); got != want {
 		t.Fatalf("Render(no marks) =\n%s\nwant\n%s", got, want)
 	}
+	// a detector that ran while its same-named area is not analysed is named with that state, not as a plain run
+	settings := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", ran}, {"settings", Findings{}}}), wording())
+	if want := "Detectors run: shape, settings (its area not analysed).\n"; !strings.Contains(settings, want) {
+		t.Errorf("Render(settings ran, its area not analysed) lacks %q:\n%s", want, settings)
+	}
 	wantReport := "plimsoll 0.1.0 report: base `main` 1a2b3c4d5e, head 1a2b3c4d5e\n" +
 		"Areas: none worse; not analysed: settings\n" +
 		"Blast radius: 0 files outside the change use or import what it altered or removed\n" +
@@ -239,20 +244,27 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 	if text := Render(report, wording()); !strings.Contains(text, "  product lines: 1 line (net +1)\n") {
 		t.Errorf("Render(one line) lacks the singular:\n%s", text)
 	}
-	// pronoun and verb agree with the count of files, for one and for several
-	for _, files := range [][]string{{"a.ts"}, {"a.ts", "b.ts"}} {
-		s.Missing, s.Unparsed = files, files
-		its, are := "their", "are"
-		if len(files) == 1 {
-			its, are = "its", "is"
+	// pronoun and verb agree with the count of files, for one and for several; files changed without a counted line
+	// make the footprint say so from the counts, claiming no cause
+	for _, tc := range []struct {
+		files               []string
+		its, are, footprint string
+	}{
+		{[]string{"a.ts"}, "its", "is", "1 file; it has no counted line of product, test or documentation code.\n"},
+		{[]string{"a.ts", "b.ts"}, "their", "are", "2 files; none of them has a counted line of product, test or documentation code.\n"},
+	} {
+		s.Footprint = snapshot.Footprint{Commits: 1, Files: len(tc.files)}
+		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+tc.footprint) {
+			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), tc.footprint, text)
 		}
+		s.Missing, s.Unparsed = tc.files, tc.files
 		gaps := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{}}}).NotAnalysed
 		for _, want := range []string{
-			fmt.Sprintf("the content of %s %s not in this partial clone, so %s lines, history, links and blast radius are not counted: %s", Plural(len(files), "file"), are, its, Named(files)),
-			fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted", Plural(len(files), "file"), its),
+			fmt.Sprintf("the content of %s %s not in this partial clone, so %s lines, history, links and blast radius are not counted: %s", Plural(len(tc.files), "file"), tc.are, tc.its, Named(tc.files)),
+			fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted", Plural(len(tc.files), "file"), tc.its),
 		} {
 			if !slices.ContainsFunc(gaps, func(g NotAnalysed) bool { return strings.HasPrefix(g.What, want) }) {
-				t.Errorf("Assemble(%d files missing and unparsed).NotAnalysed = %+v, want an entry %q", len(files), gaps, want)
+				t.Errorf("Assemble(%d files missing and unparsed).NotAnalysed = %+v, want an entry %q", len(tc.files), gaps, want)
 			}
 		}
 	}

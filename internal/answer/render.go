@@ -70,8 +70,15 @@ func header(text *strings.Builder, a Answer) {
 		if f.TestPerProduct != nil {
 			ratio = Decimal(*f.TestPerProduct) + " test lines added per product line added"
 		}
-		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; product %s, test %s, documentation %s; %s.\n",
-			Plural(f.Commits, "commit"), Plural(f.Files, "file"), lines(f.Product), lines(f.Test), lines(f.Docs), ratio)
+		counts := fmt.Sprintf("product %s, test %s, documentation %s; %s", lines(f.Product), lines(f.Test), lines(f.Docs), ratio)
+		// files changed, none with a counted line: said from the counts alone, as the snapshot records no cause
+		if f.Files > 0 && f.Product == (Lines{}) && f.Test == (Lines{}) && f.Docs == (Lines{}) {
+			counts = "none of them has a counted line of product, test or documentation code"
+			if f.Files == 1 {
+				counts = "it has no counted line of product, test or documentation code"
+			}
+		}
+		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; %s.\n", Plural(f.Commits, "commit"), Plural(f.Files, "file"), counts)
 	}
 }
 
@@ -218,7 +225,16 @@ func explain(text *strings.Builder, a Answer, w Wording) {
 
 func trailer(text *strings.Builder, a Answer) {
 	fmt.Fprintf(text, "History: %s read, %s usable.\n", Plural(a.History.Read, "commit"), Count(float64(a.History.Usable)))
-	fmt.Fprintf(text, "Detectors run: %s.\n", strings.Join(a.Detectors, ", "))
+	// a detector whose same-named area is not analysed ran, but measured nothing there: the line says the area's state
+	detectors := slices.Clone(a.Detectors)
+	if a.Headline != nil {
+		for i, detector := range detectors {
+			if slices.ContainsFunc(a.Headline.Areas, func(area HeadlineArea) bool { return area.Name == detector && area.State == AreaNotAnalysed }) {
+				detectors[i] += " (its area not analysed)"
+			}
+		}
+	}
+	fmt.Fprintf(text, "Detectors run: %s.\n", strings.Join(detectors, ", "))
 }
 
 // counted is the status lines that count whole lists: those fit wrote before it shortened them, else written now.
