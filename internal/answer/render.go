@@ -118,7 +118,12 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	}
 	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", c.Standing)
 	if len(a.Acknowledged) > 0 {
-		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged)+Items(a.Left.Acknowledged), "standing item"), a.AcknowledgedIn)
+		acknowledged := len(a.Acknowledged) + Items(a.Left.Acknowledged)
+		them := "them"
+		if acknowledged == 1 {
+			them = "it"
+		}
+		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists %s.\n", Plural(acknowledged, "standing item"), a.AcknowledgedIn, them)
 	}
 	trailer(text, a)
 	whats := make([]string, 0, len(a.NotAnalysed))
@@ -382,10 +387,12 @@ func reach(n int, places []FolderCount) string {
 		counted -= place.Files
 	}
 	switch {
+	case counted == n && n == 1:
+		return "; it has no place to narrow to and is only counted"
 	case counted == n:
 		return "; they have no place to narrow to and are only counted"
 	case counted > 0:
-		return placesText(places) + "; " + narrowHint + "; " + Count(float64(counted)) + " of them have no place to narrow to and are only counted"
+		return placesText(places) + "; " + narrowHint + "; " + Agree(counted, "of them has no place to narrow to and is", "of them have no place to narrow to and are") + " only counted"
 	default:
 		return placesText(places) + "; " + narrowHint
 	}

@@ -142,8 +142,8 @@ func functionsNotAnalysed(fs snapshot.Functions) []string {
 			"functions could not be read by the parser, now or at the base (a macro or a syntax its grammar does not know), and are not measured")+": "+where)
 	}
 	if len(fs.Minified) > 0 {
-		found = append(found, fmt.Sprintf("%s more than %d bytes a line on average, so its functions were not measured: %s",
-			answer.Agree(len(fs.Minified), "changed file has", "changed files have"), fs.MinifiedLineBytes, answer.Named(fs.Minified)))
+		found = append(found, fmt.Sprintf("%s more than %d bytes a line on average, so %s functions were not measured: %s",
+			answer.Agree(len(fs.Minified), "changed file has", "changed files have"), fs.MinifiedLineBytes, answer.Its(len(fs.Minified)), answer.Named(fs.Minified)))
 	}
 	if len(fs.Unread) > 0 {
 		found = append(found, fmt.Sprintf("the parser could not read the functions of %s: %s", answer.Plural(len(fs.Unread), "changed file"), answer.Named(fs.Unread)))

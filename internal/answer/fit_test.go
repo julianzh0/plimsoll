@@ -312,3 +312,20 @@ func reachEveryItemTheWayAReaderGoes(t *testing.T, whole Answer) {
 		t.Fatalf("Fit(report) and the places it names never show %d of %d items, such as %v", len(left), len(all), left[:min(len(left), 3)])
 	}
 }
+
+func TestItemsWithoutAPlaceAreCountedInTheirNumber(t *testing.T) {
+	for _, c := range []struct {
+		n      int
+		places []FolderCount
+		want   string
+	}{
+		{1, nil, "; it has no place to narrow to and is only counted"},
+		{2, nil, "; they have no place to narrow to and are only counted"},
+		{3, []FolderCount{{"src/", 2}}, placesText([]FolderCount{{"src/", 2}}) + "; " + narrowHint + "; 1 of them has no place to narrow to and is only counted"},
+		{4, []FolderCount{{"src/", 2}}, placesText([]FolderCount{{"src/", 2}}) + "; " + narrowHint + "; 2 of them have no place to narrow to and are only counted"},
+	} {
+		if got := reach(c.n, c.places); got != c.want {
+			t.Errorf("reach(%d, %v) = %q, want %q", c.n, c.places, got, c.want)
+		}
+	}
+}

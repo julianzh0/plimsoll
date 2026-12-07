@@ -69,7 +69,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error now or at the base, so an import after the error may be missed: `src/a.py`; 2 changed files hold a syntax error now or at the base, so an import after the error may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; the content of 1 file is not in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`; the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error now or at the base, so an import after the error may be missed: `src/a.py`; 2 changed files hold a syntax error now or at the base, so an import after the error may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -157,7 +157,7 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"- shape: no `.env.example`, so no settings count\n" +
 		"- repository: not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file)\n" +
 		"- repository: 3 untracked files\n" +
-		"- repository: content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`)\n" +
+		"- repository: the content of 1 file is not in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`\n" +
 		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
 		"- repository: 1 changed file holds a syntax error now or at the base, so an import after the error may be missed: `src/a.py`\n" +
 		"- repository: 2 changed files hold a syntax error now or at the base, so an import after the error may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`\n"
@@ -238,6 +238,23 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 	report := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{Statistics: []Statistic{{Name: "product lines", Value: &one, Before: &zero, Unit: "lines"}}}}})
 	if text := Render(report, wording()); !strings.Contains(text, "  product lines: 1 line (net +1)\n") {
 		t.Errorf("Render(one line) lacks the singular:\n%s", text)
+	}
+	// pronoun and verb agree with the count of files, for one and for several
+	for _, files := range [][]string{{"a.ts"}, {"a.ts", "b.ts"}} {
+		s.Missing, s.Unparsed = files, files
+		its, are := "their", "are"
+		if len(files) == 1 {
+			its, are = "its", "is"
+		}
+		gaps := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{}}}).NotAnalysed
+		for _, want := range []string{
+			fmt.Sprintf("the content of %s %s not in this partial clone, so %s lines, history, links and blast radius are not counted: %s", Plural(len(files), "file"), are, its, Named(files)),
+			fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted", Plural(len(files), "file"), its),
+		} {
+			if !slices.ContainsFunc(gaps, func(g NotAnalysed) bool { return strings.HasPrefix(g.What, want) }) {
+				t.Errorf("Assemble(%d files missing and unparsed).NotAnalysed = %+v, want an entry %q", len(files), gaps, want)
+			}
+		}
 	}
 }
 
@@ -471,7 +488,7 @@ func TestAcknowledgedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 	s.OwnFile = ".plimsoll.toml"
 	s.Acknowledged = snapshot.Acknowledged{Table: "acknowledged", IDs: []string{"shape.file-size:src/b.ts"}}
 	status := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", findings()}}), wording())
-	if !strings.Contains(status, "Standing (already at the base, not grown): none.\n1 standing item acknowledged in `.plimsoll.toml`; `report` lists them.\n") {
+	if !strings.Contains(status, "Standing (already at the base, not grown): none.\n1 standing item acknowledged in `.plimsoll.toml`; `report` lists it.\n") {
 		t.Errorf("Render(status) =\n%s\nwant standing none and the acknowledged line after it", status)
 	}
 	report := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording())

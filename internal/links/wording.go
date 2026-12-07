@@ -69,7 +69,7 @@ func testImportWording(m answer.Mark) string {
 	has := fmt.Sprintf("`%s` is product code and imports %s of test code", path, targets)
 	switch {
 	case m.Change == answer.Touched && m.Measured.Before != nil:
-		return has + ", " + answer.Count(*m.Measured.Before) + " at the base; this change added none of their imports."
+		return has + ", " + answer.Count(*m.Measured.Before) + " at the base; this change added none of its imports."
 	case m.Measured.Before == nil:
 		return has + "; it did not exist at the base."
 	case *m.Measured.Before == 0:

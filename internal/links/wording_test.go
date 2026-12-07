@@ -26,7 +26,7 @@ func TestLinksWordingStandingAndEvidence(t *testing.T) {
 		new(testImport(answer.Grown, 3, &two)):    "`src/a.ts` is product code and imports 3 files or packages of test code, 2 at the base.",
 		new(testImport(answer.Standing, 3, &two)): "`src/a.ts` is product code and imports 3 files or packages of test code, 2 at the base.",
 		new(testImport(answer.Resolved, 0, &two)): "No import of test code found in `src/a.ts` now; it had 2 at the base.",
-		new(testImport(answer.Touched, 2, &zero)): "`src/a.ts` is product code and imports 2 files or packages of test code, 0 at the base; this change added none of their imports.",
+		new(testImport(answer.Touched, 2, &zero)): "`src/a.ts` is product code and imports 2 files or packages of test code, 0 at the base; this change added none of its imports.",
 	} {
 		if got := (Detector{}).Wording(*m); got != want {
 			t.Errorf("Wording(%s, %v) = %q, want %q", m.Change, m.Measured.Value, got, want)

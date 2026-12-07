@@ -192,12 +192,12 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 		add(fmt.Sprintf("`%s` could not be read", path))
 	}
 	if len(s.Missing) > 0 {
-		add(fmt.Sprintf("content not in this partial clone, so its lines, history, links and blast radius are not counted: %s (%s)",
-			Plural(len(s.Missing), "file"), Named(s.Missing)))
+		add(fmt.Sprintf("the content of %s not in this partial clone, so %s lines, history, links and blast radius are not counted: %s",
+			Agree(len(s.Missing), "file is", "files are"), Its(len(s.Missing)), Named(s.Missing)))
 	}
 	if len(s.Unparsed) > 0 {
-		add(fmt.Sprintf("the parser could not read %s, so their imports, test code and settings reads are not counted "+
-			"(a file may need at most %.1f MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
+		add(fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted "+
+			"(a file may need at most %.1f MiB to parse): %s", Plural(len(s.Unparsed), "file"), Its(len(s.Unparsed)), snapshot.ParserCapMiB,
 			Named(s.Unparsed)))
 	}
 	syntaxError := func(files []string, note string) {
@@ -271,6 +271,14 @@ func Agree(n int, one, many string) string {
 		return "1 " + one
 	}
 	return Count(float64(n)) + " " + many
+}
+
+// Its is the possessive of n things: "its" for one, else "their".
+func Its(n int) string {
+	if n == 1 {
+		return "its"
+	}
+	return "their"
 }
 
 // Plural prints a count with its noun: "1 file", "3 files".
