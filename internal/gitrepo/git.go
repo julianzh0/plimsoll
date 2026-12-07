@@ -37,7 +37,6 @@ func git(ctx context.Context, env []string, folder string, input []byte, args ..
 	// Two values come from outside: the folder, which -C takes as its value, and the asked base, which rev-parse
 	// --verify makes a commit hash before any other command gets it (TestIntegrationReadRefuses).
 	command := exec.CommandContext(ctx, "git", append([]string{"-C", folder, "-c", "core.fsmonitor=false"}, args...)...) //nolint:gosec // G204: running git is this package's purpose
-
 	command.Env = env
 	if input != nil {
 		command.Stdin = bytes.NewReader(input)

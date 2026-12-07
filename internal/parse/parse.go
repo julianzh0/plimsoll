@@ -18,13 +18,12 @@ import (
 )
 
 // MemoryCapPages is the memory, in 64 KiB WebAssembly pages, one grammar may use to read one file. Without it one
-// generated bundle takes hundreds of MiB (a 3 MB vendored Yarn release reads with 4 GiB), and the memory bound of G-12
-// goes. measured: the most
-// a file of source a person writes needs in the field repositories at the pins of grammars/pins.txt (Python, 678 KB,
-// 46.8 MiB), each grammar's worst file in grammars/memory.txt, which make grammars-check measures again. A file's need
-// is the smallest cap at which it reads: with more room the grammar's allocator takes more than it needs. A file that
-// needs more, in practice a generated or minified bundle, is not read: the call returns an error and the grammar
-// starts afresh on its next file.
+// generated bundle takes hundreds of MiB (truss's 3 MB vendored yarn-4.9.2.cjs peaks at 4,241 pages, 265 MiB), and the
+// memory bound of G-12 goes. measured: the most a file of source a person writes needs in the field repositories at
+// the pins of grammars/pins.txt (Python, 678 KB, 46.8 MiB), each grammar's worst file in grammars/memory.txt, which
+// make grammars-check measures again. A file's need is the smallest cap at which it reads: with more room the grammar's
+// allocator takes more than it needs. A file that needs more, in practice a generated or minified bundle, is not read:
+// the call returns an error and the grammar starts afresh on its next file.
 const MemoryCapPages = 749
 
 // MemoryCapMiB is MemoryCapPages in MiB.
@@ -37,13 +36,15 @@ const SyntaxErrorPattern = "\n(ERROR) @error\n(MISSING) @error\n"
 
 const (
 	pageBytes = 65536 // a WebAssembly page
-	// recyclePages is the memory a grammar may keep between files: half the product's cap, whatever cap a parser is
-	// made with, so grammars/memory.txt measures each need at the product's recycle size. Memory of a WebAssembly module never
-	// shrinks, so a grammar that grew past it for one large file is closed and made again on its next file. measured: at
-	// the cap, every field repository read whole on kept instances reads each file it reads on a fresh one; without
-	// recycling, json's json_v3_10_5.hpp is not read after the files before it, and localsend peaks at 407 to 489 MB
-	// against 350 MB.
-	recyclePages = MemoryCapPages / 2
+	// recyclePages is the memory a grammar may keep between files. Memory of a WebAssembly module never shrinks, so a
+	// grammar that grew past it for one large file is closed and made again on its next file. measured (2026-12-07,
+	// Mac, every code file of the 19 field repositories on kept instances at the cap of 749 pages, two runs per size):
+	// at 650 pages and above a kept, grown instance leaves a file unread that a fresh one reads (json's
+	// use_current.cpp; at 749 also json_v3_10_5.hpp and lifecycle.py); at 470 and below instances are made again so
+	// often that the field takes 235 to 515 s against 33 to 43 s from 500 up. 550 lies midway between the two edges
+	// (500 and 600, both measured); peak memory does not differ between sizes beyond its spread (316 to 472 MB). A change
+	// of the cap or of this size measures it again, and grammars/memory.txt with it.
+	recyclePages = 550
 )
 
 // Capture is one captured node of a match.
