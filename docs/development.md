@@ -4,11 +4,11 @@
 
 To build from source, clone the repository and run `make build`. The binary is `bin/plimsoll`.
 
-You need Go 1.27.4 and golangci-lint 2.15.0, exactly. `make qa` fails on any other version. Install the verified golangci-lint release into your Go binary folder with:
-
-```sh
-make install-golangci-lint
-```
+You need Go 1.27.4, exactly; `make qa` fails on any other version. The other tools are release binaries pinned by
+version and SHA-256 in the `Makefile` (golangci-lint, Betterleaks, cosign): `make qa` installs golangci-lint and
+Betterleaks into `bin/` and runs only those copies. A bump changes a version and its hashes together, 7 days after the
+release; Dependabot does not see these pins. govulncheck has no release binary; `go install` fetches it into `bin/` at
+its pinned version, which Go's checksum database verifies.
 
 After a fresh clone, enable the Git hook with:
 
@@ -20,7 +20,13 @@ make hooks
 
 | Command | What it does |
 |---|---|
-| `make qa` | Runs the tool-version, formatting, vet and lint checks (also for Windows), the tidy, `go fix`, agent-file, test-map and limits checks, `make cover` and the vulnerability check, stopping at the first failure |
+| `make qa` | Runs the tool-version, formatting, vet and lint checks (also for Windows), the tidy, `go fix`, agent-file, test-map and limits checks, the security checks below, the vulnerability check and `make cover`, stopping at the first failure |
+| `make secrets-history` | Scans every commit since `SCAN_SINCE` for secrets with Betterleaks (`--redact`; needs the full history) |
+| `make secrets-staged` | Scans what is staged; the pre-commit hook runs it first |
+| `make allowlists` | Checks `.betterleaks.toml`, the one Betterleaks allow list: its layout, an ID, reason and expiry per entry, no other ignore file, and that the scan still reports a planted token; `make allowlists-proof` shows the check failing on each fixture in `test/allowlists/` |
+| `make gosec-entries` | Checks that every gosec exception (a rule in `.golangci.yml` or a `nolint` comment) carries `GS-<n>: <reason>; expires=YYYY-MM-DD` and that no other form silences gosec |
+| `make actions` | Fails when a workflow uses an action other than `actions/checkout` and `actions/setup-go` pinned by commit |
+| `make check-scripts` | Fails when a file `scripts/shared.list` names differs from the commons release `COMMONS`; `make sync-scripts` copies them again |
 | `make fix` | Formats the code, applies lint and `go fix` rewrites, tidies `go.mod` |
 | `make unit` | Unit tests |
 | `make integration` | Tests against real git in temporary repositories |
@@ -34,7 +40,7 @@ make hooks
 | `make grammars` | Builds the grammar modules from the sources `internal/parse/grammars/pins.txt` names, with zig 0.17.1, and records their hashes |
 | `make grammars-check` | Rebuilds the grammar modules and fails when one differs from its pin or from the committed file, then fetches each file of `internal/parse/grammars/memory.txt` and fails when it needs other pages than recorded. A change of a grammar, a pin, the shim, a query, the cap, the recycle size or the way snapshot reads a file also reads the field repositories whole at the cap and names any file newly unread, since another file may become a grammar's worst |
 
-Tests run with `-race` and `-shuffle=on`, and record coverage in `bin/cover/`. CI shows the coverage table in each run's summary. `make qa` also checks formatting, `go vet` and lint for Linux and Windows, `go mod tidy`, `go fix`, agent files, the test map, the counts of limits and workarounds (`workarounds`) and known vulnerabilities, so it needs network access. It fails when a tracked (or, when the project is not its own Git top level, present) `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/` or `.vscode/tasks.json` file is not listed in `AGENT_FILES_ALLOWED` in the `Makefile`. The shipped `CLAUDE.md` is listed.
+Tests run with `-race` and `-shuffle=on`, and record coverage in `bin/cover/`. CI shows the coverage table in each run's summary. `make qa` also checks formatting, `go vet` and lint for Linux and Windows, `go mod tidy`, `go fix`, agent files, the test map, the counts of limits and workarounds (`workarounds`), secrets in the history, the allow lists, the copied commons scripts and known vulnerabilities, so it needs network access. Scanner results stay in the job log: the repository is public and uploads no SARIF. `scripts/` and `test/allowlists/` are commons' shared scanning files (Trivy and ZAP parts unused here; `.trivyignore.yaml` exists because the copied check requires it). It fails when a tracked (or, when the project is not its own Git top level, present) `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/` or `.vscode/tasks.json` file is not listed in `AGENT_FILES_ALLOWED` in the `Makefile`. The shipped `CLAUDE.md` is listed.
 
 ### Structure
 
@@ -53,6 +59,8 @@ internal/links/                  # import links: importers of the change, produc
 internal/mcpserver/              # the only code that knows MCP, through the official MCP Go SDK
 internal/parse/                  # the only code that knows WebAssembly: runs the tree-sitter grammars through wazero
 internal/parse/grammars/         # the grammar modules, their pins, the C shim and the build script
+internal/cmd/gosec-entries/      # the check of gosec's allow list (make gosec-entries)
+scripts/, test/allowlists/       # commons' shared scanning scripts and their fixtures, copied unchanged
 mcpb/                            # the MCP bundle: its manifest, the launcher, the packing and publisher scripts
 server.json                      # the entry the release lists in the official MCP registry
 glama.json                       # who maintains plimsoll's listing on Glama

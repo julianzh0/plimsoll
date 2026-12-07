@@ -36,7 +36,7 @@ func (e *gitError) Error() string {
 func git(ctx context.Context, env []string, folder string, input []byte, args ...string) ([]byte, error) {
 	// Two values come from outside: the folder, which -C takes as its value, and the asked base, which rev-parse
 	// --verify makes a commit hash before any other command gets it (TestIntegrationReadRefuses).
-	command := exec.CommandContext(ctx, "git", append([]string{"-C", folder, "-c", "core.fsmonitor=false"}, args...)...) //nolint:gosec // G204: running git is this package's purpose
+	command := exec.CommandContext(ctx, "git", append([]string{"-C", folder, "-c", "core.fsmonitor=false"}, args...)...) //nolint:gosec // GS-4: G204, running git is this package's purpose; expires=2027-12-07
 	command.Env = env
 	if input != nil {
 		command.Stdin = bytes.NewReader(input)

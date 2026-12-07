@@ -73,6 +73,7 @@ runs: scan
 | `TestNoAnswerUsesForbiddenWords` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestSampleAnswersAreTheSameFromTheirOwnJSON` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainAnswersForOneItem` | `internal/answer/questions_test.go` | unit | — | — |
+| `TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry` | `internal/cmd/gosec-entries/main_test.go` | unit | R-10 | — |
 | `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/mcpserver/tools_test.go` | unit | — | G-14 |
 | `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | G-11 |
@@ -419,3 +420,5 @@ file.
 - **R-8**: the embedded grammar modules are the ones `internal/parse/grammars/pins.txt` records.
 - **R-9**: the parser's memory cap is the largest need recorded in `internal/parse/grammars/memory.txt`, and each
   recorded file needs exactly its pages at the pins.
+- **R-10**: every gosec exception, a rule in `.golangci.yml` or a `nolint` comment, carries an entry with an ID, a
+  reason and an expiry, and no other form silences gosec.

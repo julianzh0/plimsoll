@@ -1,0 +1,3 @@
+# workaround: an empty Trivy allow list, kept only because commons' check-allowlists.sh requires the file (plimsoll
+# runs no Trivy); remove when commons' check-allowlists.sh treats .trivyignore.yaml as optional.
+vulnerabilities: []

@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
-make fmt-check vet
-golangci-lint run --fast-only
+make -s secrets-staged fmt-check vet
+bin/golangci-lint run --fast-only

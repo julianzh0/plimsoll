@@ -21,7 +21,8 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     steps:
       - name: Install with the README's command
-        run: curl -fsSL https://raw.githubusercontent.com/julianzh0/plimsoll/main/install.sh | sh
+        # The README's line names main; the test reads install.sh at the commit it runs for, so nothing it runs moves.
+        run: curl -fsSL "https://raw.githubusercontent.com/julianzh0/plimsoll/${GITHUB_SHA}/install.sh" | sh
       - name: A repository to ask about
         run: |
           git init -q sample && cd sample
