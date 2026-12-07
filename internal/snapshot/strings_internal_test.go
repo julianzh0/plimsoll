@@ -74,6 +74,7 @@ func TestStringsAreLiteralPiecesAndTheirHolesCode(t *testing.T) {
 		{"a.py", "f\"a\\\r\nb\" x", []string{"=f\"a\\\r\nb\"", "@x"}},
 		{"a.c", "\"a\\\\\nn\" x", []string{"=\"a\\\\\nn\"", "@x"}}, // C joins the lines before it reads escapes
 		{"a.rs", "\"a\nb\" x", []string{"=\"a\nb\"", "@x"}},
+		{"a.go", "\"a\\\nb\" x", []string{"\"", "@a", "\\", "@b", "\"", "@x"}}, // not in Go, Java or C#
 		// still open at a line end or the end of the text: what was handed out stays, the rest is one literal piece
 		{"a.py", `f"""a {b} c`, []string{`=f"""a {`, "@b", `=} c`}},
 		{"a.ts", "`a ${b", []string{"=`a ${", "@b"}},
