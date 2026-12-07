@@ -4,7 +4,6 @@ package parse
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"testing"
 
@@ -33,8 +32,8 @@ func TestEachGrammarNeedsWhatTheMemoryTableRecords(t *testing.T) {
 		if grammar := language.GrammarOf(row.file); grammar != row.grammar {
 			t.Fatalf("%s is read by %q, want %q", row.file, grammar, row.grammar)
 		}
-		// as a question reads a changed file: every query of its entry, with snapshot's syntax-error pattern, then the walk
-		query := language.Query + language.Declarations + language.Units + "\n(ERROR) @error\n(MISSING) @error\n"
+		// as a question reads a changed file: every query of its entry with the syntax-error pattern, then the walk
+		query := language.Query + language.Declarations + language.Units + SyntaxErrorPattern
 		// readErr is nil when the file reads at capPages
 		readErr := func(capPages uint32) error {
 			parser, err := newParser(context.Background(), capPages)
@@ -48,30 +47,26 @@ func TestEachGrammarNeedsWhatTheMemoryTableRecords(t *testing.T) {
 			_, err = parser.Nodes(row.grammar, content)
 			return err
 		}
-		readsAt := func(capPages uint32) bool { return readErr(capPages) == nil }
 		// with all the memory a WebAssembly module can have, every row reads: a refusal is the cap's alone
 		if err := readErr(wasmPages); err != nil {
 			t.Errorf("%s %s is not read at %d pages: %v", row.grammar, row.file, wasmPages, err)
 			continue
 		}
-		if row.pages == refused {
-			if readsAt(MemoryCapPages) {
+		if row.pages == 0 {
+			if readErr(MemoryCapPages) == nil {
 				t.Errorf("%s %s reads at the cap of %d pages, want it refused", row.grammar, row.file, MemoryCapPages)
 			}
 			continue
 		}
-		var pages uint32
-		if _, err := fmt.Sscan(row.pages, &pages); err != nil {
-			t.Fatalf("%s: pages %q: %v", row.file, row.pages, err)
-		}
-		if readsAt(pages) && !readsAt(pages-1) {
+		pages := row.pages
+		if readErr(pages) == nil && readErr(pages-1) != nil {
 			t.Logf("%s %s needs %d pages, as recorded", row.grammar, row.file, pages)
 			continue
 		}
 		// the smallest cap that reads it
 		low, high := uint32(0), uint32(wasmPages)
 		for high-low > 1 {
-			if middle := (low + high) / 2; readsAt(middle) {
+			if middle := (low + high) / 2; readErr(middle) == nil {
 				high = middle
 			} else {
 				low = middle

@@ -3,11 +3,11 @@
 #   record: writes <name>.wasm.gz and fills the archive and module hashes still marked "-" in pins.txt.
 #   check:  rebuilds and fails, naming each module, when a hash differs from pins.txt or from the committed file; then
 #           fetches the files memory.txt names into bin/_grammars/table and fails when one has another SHA-256.
-# GRAMMAR_WORK is the folder for archives and builds (default bin/_grammars). Run from the repository's root.
+# Archives and builds go to bin/_grammars. Run from the repository's root.
 set -eu
 mode=$1
 here=internal/parse/grammars
-work=${GRAMMAR_WORK:-bin/_grammars}
+work=bin/_grammars
 mkdir -p "$work"
 # sha <file or ->: the SHA-256, by sha256sum where there is one (Linux), else shasum (macOS).
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
@@ -76,7 +76,7 @@ if [ "$mode" = check ]; then
   echo "every module matches the pins"
   # The file of each row of memory.txt, fetched on every run and named by its SHA-256, for the test that measures
   # what it needs.
-  table=bin/_grammars/table
+  table=$work/table
   mkdir -p "$table"
   grep -v '^#' "$here/memory.txt" | while read -r grammar _ file_sha repository commit file; do
     url=https://raw.githubusercontent.com/${repository#https://github.com/}/$commit/$(printf %s "$file" | sed 's/ /%20/g')

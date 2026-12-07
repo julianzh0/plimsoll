@@ -924,15 +924,13 @@ func TestBuildReadsImportsAroundASyntaxError(t *testing.T) {
 			t.Errorf("Build(an unfinished edit): Links = %+v, want %s:%d -> %s", s.Now.Links.List, want.From, want.Line, want.To)
 		}
 	}
-	if want := []string{"pkg/a.py"}; !slices.Equal(s.SyntaxErrors, want) || len(s.Unparsed) != 0 {
-		t.Errorf("Build(an unfinished edit) = syntax errors %q, unparsed %q; want %q and nothing unparsed", s.SyntaxErrors, s.Unparsed, want)
-	}
-	// The Go files are named with the Go entry's note instead. When a grammar release reads new(expr), c/c.go drops out
-	// here: the note, its marker in conventions/golang.go and this file go in that change.
+	// The Go files are named with the Go entry's note. When a grammar release reads new(expr), c/c.go drops out here:
+	// the note, its marker in conventions/golang.go and this file go in that change.
 	golang, _ := conventions.Default().LanguageOf("main.go")
 	goNote := golang.SyntaxNote
-	if want := []snapshot.SyntaxNote{{Note: goNote, Files: []string{"c/c.go", "main.go"}}}; goNote == "" || fmt.Sprintf("%q", s.SyntaxNotes) != fmt.Sprintf("%q", want) {
-		t.Errorf("Build(an unfinished edit) = syntax notes %q, want %q", s.SyntaxNotes, want)
+	want := []snapshot.SyntaxErrors{{Files: []string{"pkg/a.py"}}, {Note: goNote, Files: []string{"c/c.go", "main.go"}}}
+	if goNote == "" || fmt.Sprintf("%q", s.SyntaxErrors) != fmt.Sprintf("%q", want) || len(s.Unparsed) != 0 {
+		t.Errorf("Build(an unfinished edit) = syntax errors %q, unparsed %q; want %q and nothing unparsed", s.SyntaxErrors, s.Unparsed, want)
 	}
 	source, err := os.ReadFile("../conventions/golang.go")
 	if err != nil || !strings.Contains(string(source), "new(expr) named, not parsed; remove when a tree-sitter-go release parses it") {

@@ -10,16 +10,17 @@ import (
 	"testing"
 )
 
-// refused is the pages of a table row whose file must stay unread under the cap.
+// refused is the pages column of a table row whose file must stay unread under the cap.
 const refused = "refused"
 
 // tableRow is a row of grammars/memory.txt: the file comes last, so a blank in its path survives, and its path holds
 // only what build.sh's fetch carries into a URL (it encodes a blank, nothing else).
-var tableRow = regexp.MustCompile(`^(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+([\w./@+-]+(?: [\w./@+-]+)*)$`)
+var tableRow = regexp.MustCompile(`^(\S+)\s+(\S+)\s+(\S+)\s+\S+\s+\S+\s+([\w./@+-]+(?: [\w./@+-]+)*)$`)
 
-// need is one row of grammars/memory.txt.
+// need is one row of grammars/memory.txt; build.sh reads its repository and commit.
 type need struct {
-	grammar, pages, sha256, repository, commit, file string
+	grammar, sha256, file string
+	pages                 uint32 // 0 for a file the cap refuses
 }
 
 // memoryTable reads grammars/memory.txt.
@@ -40,7 +41,15 @@ func memoryTable(t *testing.T) []need {
 		if fields == nil {
 			t.Fatalf("grammars/memory.txt: %q, want five fields and a path of letters, digits, ._/@+- and single blanks", lines.Text())
 		}
-		rows = append(rows, need{fields[1], fields[2], fields[3], fields[4], fields[5], fields[6]})
+		row := need{grammar: fields[1], sha256: fields[3], file: fields[4]}
+		if fields[2] != refused {
+			pages, err := strconv.ParseUint(fields[2], 10, 32)
+			if err != nil || pages == 0 {
+				t.Fatalf("grammars/memory.txt: %s's pages %q, want a number or %q", row.grammar, fields[2], refused)
+			}
+			row.pages = uint32(pages)
+		}
+		rows = append(rows, row)
 	}
 	if err := lines.Err(); err != nil {
 		t.Fatal(err)
@@ -50,19 +59,15 @@ func memoryTable(t *testing.T) []need {
 
 func TestTheCapIsTheLargestNeedOfTheMemoryTable(t *testing.T) {
 	var measured []string
-	var largest uint64
+	var largest uint32
 	refusals := 0
 	for _, row := range memoryTable(t) {
-		if row.pages == refused {
+		if row.pages == 0 {
 			refusals++
 			continue
 		}
-		pages, err := strconv.ParseUint(row.pages, 10, 32)
-		if err != nil {
-			t.Fatalf("grammars/memory.txt: %s's pages %q, want a number or %q", row.grammar, row.pages, refused)
-		}
 		measured = append(measured, row.grammar)
-		largest = max(largest, pages)
+		largest = max(largest, row.pages)
 	}
 	slices.Sort(measured)
 	if grammars := Grammars(); !slices.Equal(measured, grammars) {

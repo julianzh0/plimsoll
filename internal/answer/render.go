@@ -70,9 +70,10 @@ func header(text *strings.Builder, a Answer) {
 		if f.TestPerProduct != nil {
 			ratio = Decimal(*f.TestPerProduct) + " test lines added per product line added"
 		}
-		// files changed without a counted line: said of the change, as the snapshot records no cause
+		// files changed without a counted line: said of the counted code, as other files' lines are not counted and
+		// the snapshot records no cause
 		if f.Files > 0 && f.Product == (Lines{}) && f.Test == (Lines{}) && f.Docs == (Lines{}) {
-			ratio = "no line added or removed"
+			ratio = "no line of product, test or documentation code added or removed"
 		}
 		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; product %s, test %s, documentation %s; %s.\n",
 			Plural(f.Commits, "commit"), Plural(f.Files, "file"), lines(f.Product), lines(f.Test), lines(f.Docs), ratio)
@@ -126,11 +127,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", c.Standing)
 	if len(a.Acknowledged) > 0 {
 		acknowledged := len(a.Acknowledged) + Items(a.Left.Acknowledged)
-		them := "them"
-		if acknowledged == 1 {
-			them = "it"
-		}
-		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists %s.\n", Plural(acknowledged, "standing item"), a.AcknowledgedIn, them)
+		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists %s.\n", Plural(acknowledged, "standing item"), a.AcknowledgedIn, Them(acknowledged))
 	}
 	trailer(text, a)
 	whats := make([]string, 0, len(a.NotAnalysed))

@@ -200,19 +200,13 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 			"(the parser has at most %.1f MiB per file): %s", Plural(len(s.Unparsed), "file"), Its(len(s.Unparsed)), snapshot.ParserCapMiB,
 			Named(s.Unparsed)))
 	}
-	syntaxError := func(files []string, note string) {
+	for _, group := range s.SyntaxErrors {
 		text := fmt.Sprintf("the parser met a syntax error in %s now or at the base, so an import after it may be missed",
-			Plural(len(files), "changed file"))
-		if note != "" {
-			text += " (" + note + ")"
+			Plural(len(group.Files), "changed file"))
+		if group.Note != "" {
+			text += " (" + group.Note + ")"
 		}
-		add(text + ": " + Named(files))
-	}
-	if len(s.SyntaxErrors) > 0 {
-		syntaxError(s.SyntaxErrors, "")
-	}
-	for _, n := range s.SyntaxNotes {
-		syntaxError(n.Files, n.Note)
+		add(text + ": " + Named(group.Files))
 	}
 	return entries
 }
@@ -275,6 +269,14 @@ func Its(n int) string {
 		return "its"
 	}
 	return "their"
+}
+
+// Them is the object pronoun of n things: "it" for one, else "them".
+func Them(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
 }
 
 // Plural prints a count with its noun: "1 file", "3 files".

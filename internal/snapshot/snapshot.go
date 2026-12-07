@@ -8,7 +8,7 @@ import (
 )
 
 // ParserCapMiB is the memory the parser may use to read one file; a file that needs more is listed in Unparsed.
-const ParserCapMiB = parse.MemoryCapPages * 64.0 / 1024
+const ParserCapMiB = parse.MemoryCapMiB
 
 // NamesShown is how many items an answer names in one list before it counts the rest.
 const NamesShown = conventions.NamesShown
@@ -61,10 +61,9 @@ type Snapshot struct {
 	Additions       []Addition // the top-level names the change declared in product files, with their uses; sorted
 	// SkippedChanges are the skipped folders that hold changed files, each with how many: "`dist/` (3 files)", sorted.
 	SkippedChanges []string
-	// SyntaxErrors are the changed code files whose reading on either side met a syntax error, sorted, each once; a file
-	// whose language has a syntax note is in SyntaxNotes instead.
-	SyntaxErrors []string
-	SyntaxNotes  []SyntaxNote // by note, sorted
+	// SyntaxErrors are the changed code files whose reading on either side met a syntax error, each once, grouped by
+	// their language's syntax note: the files without one first, then by note.
+	SyntaxErrors []SyntaxErrors
 	// Functions are the functions of the changed product files that the change made complex or nested deeper.
 	Functions Functions
 	// Radius is the state of each changed code file and the files that use what it altered or removed.
@@ -376,9 +375,9 @@ type Acknowledged struct {
 	Problems []string
 }
 
-// SyntaxNote is a language entry's note on the changed files of that language that met a syntax error: a construct its
-// pinned grammar cannot read, which they may use.
-type SyntaxNote struct {
+// SyntaxErrors are changed files that met a syntax error and the note their language entry gives on them: a construct
+// its pinned grammar cannot read, which they may use; "" for none.
+type SyntaxErrors struct {
 	Note  string
 	Files []string // sorted
 }

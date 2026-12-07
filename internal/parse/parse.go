@@ -25,9 +25,18 @@ import (
 // starts afresh on its next file.
 const MemoryCapPages = 749
 
+// MemoryCapMiB is MemoryCapPages in MiB.
+const MemoryCapMiB = MemoryCapPages * pageBytes / float64(1<<20)
+
+// SyntaxErrorPattern is added to every query that reads a changed file: a node the grammar could not fit into the
+// language, or a token it had to assume (a missing parenthesis), as an unfinished edit leaves. The grammar recovers
+// after it, but a statement next to it may be lost, and nothing else says so.
+const SyntaxErrorPattern = "\n(ERROR) @error\n(MISSING) @error\n"
+
 const (
 	pageBytes = 65536 // a WebAssembly page
-	// recyclePages is the memory a grammar may keep between files: half the cap. Memory of a WebAssembly module never
+	// recyclePages is the memory a grammar may keep between files: half the product's cap, whatever cap a parser is
+	// made with, so grammars/memory.txt measures each need at the product's recycle size. Memory of a WebAssembly module never
 	// shrinks, so a grammar that grew past it for one large file is closed and made again on its next file. measured: at
 	// the cap, every field repository read whole on kept instances reads each file it reads on a fresh one; without
 	// recycling, json's json_v3_10_5.hpp is not read after the files before it, and localsend peaks at 407 to 489 MB

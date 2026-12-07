@@ -24,9 +24,9 @@ func sample() snapshot.Snapshot {
 		},
 		History:    snapshot.History{Read: 12, Usable: 11},
 		Unverified: []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}, {Suffix: ".awk", Files: 1, Lines: 41}},
-		Untracked:  3, Missing: []string{"data/big.bin"}, Unparsed: []string{"src/big.ts", "src/huge.ts"}, SyntaxErrors: []string{"src/a.py"},
-		SyntaxNotes: []snapshot.SyntaxNote{{Note: "the pinned grammar cannot read `x`, a possible cause", Files: []string{"a.go", "b.go"}}},
-		Areas:       conventions.Default().Areas,
+		Untracked:  3, Missing: []string{"data/big.bin"}, Unparsed: []string{"src/big.ts", "src/huge.ts"},
+		SyntaxErrors: []snapshot.SyntaxErrors{{Files: []string{"src/a.py"}}, {Note: "the pinned grammar cannot read `x`, a possible cause", Files: []string{"a.go", "b.go"}}},
+		Areas:        conventions.Default().Areas,
 	}
 }
 
@@ -245,7 +245,8 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		t.Errorf("Render(one line) lacks the singular:\n%s", text)
 	}
 	// pronoun and verb agree with the count of files, for one and for several; files changed without a counted line
-	// make the footprint say that no line was added or removed, claiming no cause and nothing about the files' content
+	// make the footprint say that no counted line was added or removed, claiming no cause and nothing about the files'
+	// content; other files' lines are not counted
 	for _, tc := range []struct {
 		files    []string
 		its, are string
@@ -254,7 +255,7 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		{[]string{"a.ts", "b.ts"}, "their", "are"},
 	} {
 		s.Footprint = snapshot.Footprint{Commits: 1, Files: len(tc.files)}
-		footprint := Plural(len(tc.files), "file") + "; product +0 -0, test +0 -0, documentation +0 -0; no line added or removed.\n"
+		footprint := Plural(len(tc.files), "file") + "; product +0 -0, test +0 -0, documentation +0 -0; no line of product, test or documentation code added or removed.\n"
 		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+footprint) {
 			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), footprint, text)
 		}

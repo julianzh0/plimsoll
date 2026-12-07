@@ -57,7 +57,8 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	for i := range 3000 { // a partial clone without thousands of files, thousands the parser could not read, rows of
 		// thousands of new files, and thousands of marks status only counts and of items the repository acknowledges
 		s.Missing = append(s.Missing, fmt.Sprintf("data/blob%04d.bin", i))
-		s.Unparsed, s.SyntaxErrors = append(s.Unparsed, fmt.Sprintf("src/big%04d.ts", i)), append(s.SyntaxErrors, fmt.Sprintf("src/bad%04d.ts", i))
+		s.Unparsed = append(s.Unparsed, fmt.Sprintf("src/big%04d.ts", i))
+		s.SyntaxErrors[0].Files = append(s.SyntaxErrors[0].Files, fmt.Sprintf("src/bad%04d.ts", i))
 		f.Statistics = append(f.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("src/n%04d.ts", i)})
 		only := fileMark(fmt.Sprintf("src/only%04d.ts", i), New)
 		only.ID = ID("shape", "test-ratio", only.Subject.Paths[0])
