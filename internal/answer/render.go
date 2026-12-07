@@ -460,7 +460,8 @@ func placeOf(paths, places []string) string {
 func within(p string, places []string) bool {
 	return slices.ContainsFunc(places, func(place string) bool {
 		prefix, isPrefix := strings.CutSuffix(place, "*")
-		return place == "." || p == place || strings.HasPrefix(p, place+"/") || isPrefix && strings.HasPrefix(p, prefix)
+		inFolder := len(p) > len(place) && p[len(place)] == '/' && strings.HasPrefix(p, place)
+		return place == "." || p == place || inFolder || isPrefix && strings.HasPrefix(p, prefix)
 	})
 }
 

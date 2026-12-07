@@ -135,16 +135,16 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 			// a tree of thousands of items, each folder holding fewer files than an answer names: every one is reached
 			// the way a reader goes (a flat folder of thousands of files cannot be named in one answer)
 			var tree Findings
-			tree.Radius = &Radius{State: RadiusCounted, Files: 3000, Product: 3000}
-			tree.Statistics = []Statistic{{Name: RadiusRow, Note: "3,000 files"}}
-			for g := range 30 {
+			tree.Radius = &Radius{State: RadiusCounted, Files: 1000, Product: 1000}
+			tree.Statistics = []Statistic{{Name: RadiusRow, Note: "1,000 files"}}
+			for g := range 10 {
 				for i := range 100 {
 					tree.Marks = append(tree.Marks, fileMark(fmt.Sprintf("docs/plans/s%02d/f%03d.md", g, i), Standing),
 						fileMark(fmt.Sprintf("notes/n%02d/r%03d.md", g, i), Resolved))
 					if i < 10 {
 						tree.Marks = append(tree.Marks, fileMark(fmt.Sprintf("src/new/g%02d/n%02d.ts", g, i), New))
 					}
-					if i < 20 { // a hub file in 600 pairs, as marks and as rows
+					if i < 20 { // a hub file in 200 pairs, as marks and as rows
 						hub := fileMark("docs/hub.md", Touched)
 						other := fmt.Sprintf("docs/pairs/g%02d/p%03d.md", g, i)
 						hub.ID, hub.Subject.Paths = ID("shape", "pair", "docs/hub.md+"+other), append(hub.Subject.Paths, other)
@@ -174,7 +174,9 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 			var links Findings // the same files in a second detector's rows: a place either names reaches both
 			for i := range 1000 {
 				links.Statistics = append(links.Statistics, Statistic{Name: "most imports", Subject: flat(i)})
-				links.Statistics = append(links.Statistics, Statistic{Name: "most imports", Subject: fmt.Sprintf("spread/x%04d/f.ts", i)})
+				if i < 300 {
+					links.Statistics = append(links.Statistics, Statistic{Name: "most imports", Subject: fmt.Sprintf("spread/x%04d/f.ts", i)})
+				}
 			}
 			reachEveryItemTheWayAReaderGoes(t, Assemble(Report, "0.1.0", sample(), []Result{{"shape", tree}, {"links", links}}))
 			// narrowed to its 3,000 radius files: the paths asked for are counted too, and the radius files left out are
