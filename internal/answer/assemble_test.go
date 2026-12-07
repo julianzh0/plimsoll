@@ -393,7 +393,8 @@ func TestReportOnlyMarksAreCountedInStatusAndListedInReport(t *testing.T) {
 	if text := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording()); !strings.Contains(text, block) {
 		t.Errorf("Render(report) =\n%s\nwant it to hold %q", text, block)
 	}
-	// narrowed: the report-only count is of the asked places, and the header says which counts are the whole change's
+	// narrowed: the marks listed and the report-only count are of the asked places, and the header says which counts
+	// are the whole change's
 	s.ReportOnly = []string{"shape.file-size"}
 	whole := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{Marks: []Mark{fileMark("src/in/a.ts", New), fileMark("src/out/b.ts", New)}}}})
 	footprint := "\nFootprint of the change since the base: 5 commits, 5 files;"
@@ -402,8 +403,9 @@ func TestReportOnlyMarksAreCountedInStatusAndListedInReport(t *testing.T) {
 		"src/other": "\n0 new, 0 grown, 0 resolved\n",
 	} {
 		text := Render(narrow(whole, []string{places}), wording())
-		scope := ": of the marks, blast-radius files and file rows, only those that lie there are listed; the counts are those of the whole change unless they say \"in the places asked\".\n"
-		if !strings.Contains(text, want) || !strings.Contains(text, scope) || !strings.Contains(text, footprint) {
+		scope := ": of the marks, blast-radius files and file rows, only those that lie there are listed, and what a list leaves out is counted there; the lines above, the history and the rows that name no file are the whole change's, but for a count that says \"in the places asked\".\n"
+		listed := strings.Contains(text, "src/in/a.ts") == (places == "src/in") && !strings.Contains(text, "src/out/b.ts")
+		if !strings.Contains(text, want) || !strings.Contains(text, scope) || !strings.Contains(text, footprint) || !listed {
 			t.Errorf("Render(report narrowed to %s) =\n%s\nwant %q, %q and the whole change's %q", places, text, want, scope, footprint)
 		}
 	}
