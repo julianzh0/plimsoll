@@ -93,7 +93,7 @@ func marks(text *strings.Builder, a Answer, w Wording) {
 		fmt.Fprintf(text, "%d. [%s, %s] %s\n   verify: %s id: %s\n", i+1, m.Change, m.Confidence, sentence(w, m), m.Hint, m.ID)
 	}
 	if a.Left.Marks > 0 {
-		text.WriteString("- " + leftOutPhrase(a.Left.Marks) + placesText(a.Left.MarksIn) + "; " + narrowHint + ".\n")
+		text.WriteString("- " + leftOutPhrase(a.Left.Marks) + reach(a.Left.Marks, a.Left.MarksIn) + ".\n")
 	}
 	text.WriteString("\n")
 }
@@ -162,7 +162,7 @@ func report(text *strings.Builder, a Answer, w Wording) {
 			text.WriteString("  " + note + "\n")
 		}
 		if section.Omitted > 0 {
-			text.WriteString("  " + leftOutPhrase(section.Omitted) + placesText(section.OmittedIn) + "; " + rowsHint + "\n")
+			text.WriteString("  " + leftOutPhrase(section.Omitted) + reach(section.Omitted, section.OmittedIn) + "\n")
 		}
 		text.WriteString("\n")
 	}
@@ -319,16 +319,10 @@ func list(text *strings.Builder, marks []Mark, left []Group, w Wording, verify b
 		}
 		for _, g := range left {
 			if g.Rule == ruleKey(m) && last[g.Rule] == i {
-				fmt.Fprintf(text, "- %s%s; %s\n", Plural(g.Items, "more `"+g.Rule+"` item"), inFolders(g), narrowHint)
+				fmt.Fprintf(text, "- %s%s\n", Plural(g.Items, "more `"+g.Rule+"` item"), reach(g.Items, g.Folders))
 			}
 		}
 	}
-}
-
-// inFolders is where a group's marks are, the largest folders first: ", in `src/` 3, `docs/plans/` 1"; "" when its
-// marks have no path.
-func inFolders(g Group) string {
-	return placesText(g.Folders)
 }
 
 // placesText is ", in " and the places of items left out; "" when there are none.
@@ -345,11 +339,11 @@ func placesText(places []FolderCount) string {
 func radiusFiles(r Radius, narrowed bool) string {
 	listed := QuotedList(r.Paths)
 	if r.Omitted > 0 && narrowed {
-		listed += fmt.Sprintf(" and %s more%s; %s", Count(float64(r.Omitted)), placesText(r.OmittedIn), narrowHint)
+		listed += fmt.Sprintf(" and %s more%s", Count(float64(r.Omitted)), reach(r.Omitted, r.OmittedIn))
 	} else if r.Omitted > 0 {
 		other := min(r.Omitted, r.Other)
 		tests := min(r.Omitted-other, r.Tests)
-		listed += fmt.Sprintf(" and %s more (%s)%s; %s", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other), placesText(r.OmittedIn), narrowHint)
+		listed += fmt.Sprintf(" and %s more (%s)%s", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other), reach(r.Omitted, r.OmittedIn))
 	}
 	return "  " + RadiusRow + " files: " + listed
 }
@@ -377,7 +371,24 @@ func reachableInline(groups []Group) string {
 	for _, g := range groups {
 		places = append(places, g.Folders...)
 	}
-	return ", and " + leftOutPhrase(Items(groups)) + placesText(places) + "; " + narrowHint
+	return ", and " + leftOutPhrase(Items(groups)) + reach(Items(groups), places)
+}
+
+// reach says where n items a list leaves out lie and how to reach them: the places named, and the items no place holds
+// (those without a path), which are only counted.
+func reach(n int, places []FolderCount) string {
+	counted := n
+	for _, place := range places {
+		counted -= place.Files
+	}
+	switch {
+	case counted == n:
+		return "; they have no place to narrow to and are only counted"
+	case counted > 0:
+		return placesText(places) + "; " + narrowHint + "; " + Count(float64(counted)) + " of them have no place to narrow to and are only counted"
+	default:
+		return placesText(places) + "; " + narrowHint
+	}
 }
 
 // inline is leftOutPhrase at the end of a one-line list; "" when nothing is left out.

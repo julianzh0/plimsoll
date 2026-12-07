@@ -19,7 +19,7 @@ const (
 	baseProperty       = `"base":{"type":"string","description":"The revision to compare with: a commit, a tag or a branch. When it is not an ancestor of the head, their merge base is used and the answer says so. Without it, the default base the repository declares in .plimsoll.toml is used."}`
 	markProperty       = `"mark":{"type":"string","description":"The identifier of one mark, as status or report printed it, for example shape.file-size:src/store.ts."}`
 	filesProperty      = `"files":{"type":"array","items":{"type":"string"},"description":"Paths of tracked files, relative to the repository's top folder. The report then also gives the files that import each of them."}`
-	pathsProperty      = `"paths":{"type":"array","items":{"type":"string"},"description":"Folders, files or starts of names ending in * (src/user_*), relative to the repository's top folder, as an answer names them. The report then keeps only the marks, blast-radius files and rows that lie in them, to reach what a longer answer left out (name both files of a pair); the headline and counts stay those of the whole change."}`
+	pathsProperty      = `"paths":{"type":"array","items":{"type":"string"},"description":"Folders, files or starts of names ending in * (src/user_*), relative to the repository's top folder (\"\" or \".\" is the top folder itself), as an answer names them. The report then keeps only the marks, blast-radius files and rows that lie in them, to reach what a longer answer left out (name both files of a pair); the headline and counts stay those of the whole change."}`
 )
 
 // outputSchema is the schema of every answer, the same for all three tools.
@@ -62,7 +62,7 @@ func questions() []question {
 		"leaves items out and counts them, the least important first. `paths` (folders or " +
 		"files) narrows the answer to the marks, blast-radius files and detector rows that lie there, and an answer that leaves " +
 		"marks, files or rows out names the folders, files or starts of names they lie in; asking again with those, and " +
-		"then with what that answer names (a pair with both its files), reaches each of them. Notes and what was not analysed are only counted."
+		"then with what that answer names (a pair with both its files), reaches each of them. Marks without a path (settings), notes and what was not analysed lie in no place and are only counted."
 	explainDescription := "The evidence behind one mark, computed again from the repository: the files, lines and patterns it rests" +
 		" on, the counts, and what was left out. `mark` is the identifier exactly as `status` or `report` printed" +
 		" it, with the same `base`. Use this to check one mark; use `status` or `report` to find the marks."

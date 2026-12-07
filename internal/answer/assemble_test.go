@@ -511,9 +511,9 @@ func TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius(t *test
 // The report lists the radius files under the radius row, and splits those left out by part: the list holds product
 // files first, then tests, then the rest.
 func TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut(t *testing.T) {
-	a := Answer{Question: Report, Radius: &Radius{State: RadiusCounted, Files: 7, Product: 3, Tests: 3, Other: 1, Paths: []string{"a.ts", "b.ts", "c.ts", "a_test.ts", "b_test.ts"}, Omitted: 2},
+	a := Answer{Question: Report, Radius: &Radius{State: RadiusCounted, Files: 7, Product: 3, Tests: 3, Other: 1, Paths: []string{"a.ts", "b.ts", "c.ts", "a_test.ts", "b_test.ts"}, Omitted: 2, OmittedIn: []FolderCount{{Folder: "", Files: 2}}},
 		Sections: []Section{{Detector: "links", Statistics: []Statistic{{Name: RadiusRow, Note: "7 files"}, {Name: "imports", Note: "7"}}}}}
-	want := "  blast radius: 7 files\n  blast radius files: `a.ts`, `b.ts`, `c.ts`, `a_test.ts`, `b_test.ts` and 2 more (0 product, 1 test, 1 other); " + narrowHint + "\n  imports: 7\n"
+	want := "  blast radius: 7 files\n  blast radius files: `a.ts`, `b.ts`, `c.ts`, `a_test.ts`, `b_test.ts` and 2 more (0 product, 1 test, 1 other), in the root 2; " + narrowHint + "\n  imports: 7\n"
 	if text := Render(a, wording()); !strings.Contains(text, want) {
 		t.Errorf("Render(report) =\n%s\nwant it to hold\n%s", text, want)
 	}

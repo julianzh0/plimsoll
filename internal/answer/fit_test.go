@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -178,7 +179,18 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 					links.Statistics = append(links.Statistics, Statistic{Name: "most imports", Subject: fmt.Sprintf("spread/x%04d/f.ts", i)})
 				}
 			}
-			reachEveryItemTheWayAReaderGoes(t, Assemble(Report, "0.1.0", sample(), []Result{{"shape", tree}, {"links", links}}))
+			var settings Findings // marks without a path: no place leads to them, so they are only counted
+			for i := range 400 {
+				key := fmt.Sprintf("KEY_%03d", i)
+				settings.Marks = append(settings.Marks, Mark{ID: ID("settings", "compose-only", key), Change: []Change{New, Standing}[i%2], Confidence: Exact,
+					Subject: Subject{Kind: "setting", Names: []string{key}}, Hint: "read compose.yaml."})
+			}
+			whole := Assemble(Report, "0.1.0", sample(), []Result{{"shape", tree}, {"links", links}, {"settings", settings}})
+			if text := Render(Fit(whole, wording()), wording()); !strings.Contains(text, "more `settings.compose-only` items; they have no place to narrow to and are only counted\n") ||
+				!regexp.MustCompile(`; [0-9]+ of them have no place to narrow to and are only counted\.\n`).MatchString(text) {
+				t.Fatalf("Render(Fit(report with 400 marks without a path)) = %s, want them only counted", text)
+			}
+			reachEveryItemTheWayAReaderGoes(t, whole)
 			// narrowed to its 3,000 radius files: the paths asked for are counted too, and the radius files left out are
 			// not split by the whole change's parts
 			n := Fit(narrow(asked, asked.Radius.Paths), wording())
@@ -188,8 +200,8 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 				t.Errorf("Fit(report narrowed to 3,000 files) = %d bytes, %d+%d paths asked:\n%s\nwant at most %d bytes, both lists counted without parts",
 					len(encoded), len(n.Narrowed), n.Left.Narrowed, text, answerBytes)
 			}
-			if kept := narrow(Answer{Marks: []Mark{{ID: "process.planning-files"}}}, []string{"src"}); len(kept.Marks) != 1 {
-				t.Errorf("narrow(a mark without paths) = %v, want it kept", kept.Marks)
+			if kept := narrow(Answer{Marks: []Mark{{ID: "process.planning-files"}}}, []string{"src"}); len(kept.Marks) != 0 {
+				t.Errorf("narrow(a mark without paths) = %v, want it gone: it lies in no place", kept.Marks)
 			}
 		}
 	}
@@ -259,6 +271,12 @@ func reachEveryItemTheWayAReaderGoes(t *testing.T, whole Answer) {
 		}
 		for _, section := range a.Sections {
 			named = append(named, section.OmittedIn...)
+		}
+		further := slices.DeleteFunc(slices.Clone(named), func(place FolderCount) bool {
+			return slices.Contains(paths, cmp.Or(strings.TrimSuffix(place.Folder, "/"), "."))
+		})
+		if text := Render(a, wording()); len(further) == 0 && strings.Contains(text, narrowHint) {
+			t.Fatalf("Render(Fit(narrowed to %v)) names no other place but says %q", paths, narrowHint)
 		}
 		for _, place := range named {
 			p := cmp.Or(strings.TrimSuffix(place.Folder, "/"), ".")

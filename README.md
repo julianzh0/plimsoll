@@ -211,7 +211,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
   down to single files and a pair's other file, a folder of more files than it can name by the starts of their names
   (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and
-  row; notes and what was not analysed are only counted.
+  row that has a path. Marks without one (settings), notes and what was not analysed lie in no place and are only
+  counted, and a narrowed answer leaves those marks out.
 
 ## What plimsoll does not read
 
