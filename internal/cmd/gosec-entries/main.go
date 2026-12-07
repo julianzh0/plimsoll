@@ -117,26 +117,33 @@ func (l *ledger) config(name, text string) {
 			for end < len(lines) && strings.HasPrefix(lines[end], "        ") {
 				end++
 			}
-			rule := lines[i:end]
-			if line != "      - linters:" {
-				l.problem(place, "an exclusion rule starts with its linters, or it silences gosec too")
-			} else if len(rule) > 1 && strings.TrimSpace(rule[1]) == "- gosec" {
-				comment := ""
-				if i > 0 {
-					if match := ruleEntry.FindStringSubmatch(lines[i-1]); match != nil {
-						comment = match[1]
-					}
-				}
-				l.entry(place, comment)
+			above := ""
+			if i > 0 {
+				above = lines[i-1]
 			}
-			for j, ruleLine := range rule[1:] {
-				if j != 0 && ruleLine == "          - gosec" {
-					l.problem(fmt.Sprintf("%s:%d", name, i+j+2), "gosec is excepted only as the first linter of its own rule")
-				}
-			}
+			l.rule(name, i+1, above, lines[i:end])
 			i = end - 1
 		case strings.Contains(line, "gosec") && line != "    - gosec" && !strings.HasPrefix(strings.TrimSpace(line), "#"):
 			l.problem(place, "gosec is configured here in a form this check does not know")
+		}
+	}
+}
+
+// rule checks one exclusion rule, which starts at line start, with the line above it.
+func (l *ledger) rule(name string, start int, above string, rule []string) {
+	place := fmt.Sprintf("%s:%d", name, start)
+	if rule[0] != "      - linters:" {
+		l.problem(place, "an exclusion rule starts with its linters, or it silences gosec too")
+	} else if len(rule) > 1 && rule[1] == "          - gosec" {
+		comment := ""
+		if match := ruleEntry.FindStringSubmatch(above); match != nil {
+			comment = match[1]
+		}
+		l.entry(place, comment)
+	}
+	for j, line := range rule {
+		if j > 1 && line == "          - gosec" {
+			l.problem(fmt.Sprintf("%s:%d", name, start+j), "gosec is excepted only as the first linter of its own rule")
 		}
 	}
 }
