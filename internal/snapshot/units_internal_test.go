@@ -6,18 +6,13 @@ import (
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
-	"github.com/julianzh0/plimsoll/internal/parse"
+	"github.com/julianzh0/plimsoll/internal/parse/parsetest"
 )
 
 // readUnits reads one file with its declarations.
 func readUnits(t *testing.T, path, content string) reading {
 	t.Helper()
-	parser, err := parse.New(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(parser.Close)
-	readings := NewReadings(parser)
+	readings := NewReadings(parsetest.Parser(t))
 	language, _ := conventions.Default().LanguageOf(path)
 	return readings.of(language, language.GrammarOf(path), []byte(content), readings.begin(), wanted{declarations: true})
 }
