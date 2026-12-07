@@ -49,6 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, ubuntu-24.04]
+    # The golang image has sha256sum but not xz, which zig's archive needs.
     container:
       image: golang:1.27.4-trixie@sha256:b54b2639de8c1bfe538ec5ffc45f29b1932235ac5f6d63c059853646677112d9
     env:
@@ -64,11 +65,14 @@ jobs:
           $(awk -v row="zig-linux-$(uname -m)" '$1 == row' internal/parse/grammars/pins.txt)
           EOF
           file=${url##*/}
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends xz-utils >/dev/null
           for source in $(curl -fsSL https://ziglang.org/download/community-mirrors.txt) "${url%/*}"; do
             case $source in *ziglang.org*) from=$source/$file ;; *) from="$source/$file?source=plimsoll-ci" ;; esac
             if curl -fsSL "$from" -o zig.tar.xz && echo "$sha  zig.tar.xz" | sha256sum -c --status; then
               echo "zig $version from $source"
-              mkdir -p /opt/zig && tar -xJf zig.tar.xz -C /opt/zig --strip-components 1 && echo /opt/zig >> "$GITHUB_PATH"
+              mkdir -p /opt/zig
+              tar -xJf zig.tar.xz -C /opt/zig --strip-components 1
+              echo /opt/zig >> "$GITHUB_PATH"
               exit 0
             fi
             echo "zig from $source failed"
