@@ -93,7 +93,7 @@ func marks(text *strings.Builder, a Answer, w Wording) {
 		fmt.Fprintf(text, "%d. [%s, %s] %s\n   verify: %s id: %s\n", i+1, m.Change, m.Confidence, sentence(w, m), m.Hint, m.ID)
 	}
 	if a.Left.Marks > 0 {
-		text.WriteString("- " + reachable(a.Left.Marks) + ".\n")
+		text.WriteString("- " + leftOutPhrase(a.Left.Marks) + placesText(a.Left.MarksIn) + "; " + narrowHint + ".\n")
 	}
 	text.WriteString("\n")
 }
@@ -104,7 +104,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 		for _, m := range a.Resolved {
 			ids = append(ids, m.ID)
 		}
-		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), reachableInline(Items(a.Left.Resolved)))
+		fmt.Fprintf(text, "Resolved: %s%s.\n", strings.Join(ids, "; "), reachableInline(a.Left.Resolved))
 	}
 	c := counted(a, w)
 	if c.ReportOnly != "" {
@@ -162,7 +162,7 @@ func report(text *strings.Builder, a Answer, w Wording) {
 			text.WriteString("  " + note + "\n")
 		}
 		if section.Omitted > 0 {
-			text.WriteString("  " + leftOutPhrase(section.Omitted) + "; " + rowsHint + "\n")
+			text.WriteString("  " + leftOutPhrase(section.Omitted) + placesText(section.OmittedIn) + "; " + rowsHint + "\n")
 		}
 		text.WriteString("\n")
 	}
@@ -328,10 +328,15 @@ func list(text *strings.Builder, marks []Mark, left []Group, w Wording, verify b
 // inFolders is where a group's marks are, the largest folders first: ", in `src/` 3, `docs/plans/` 1"; "" when its
 // marks have no path.
 func inFolders(g Group) string {
-	if len(g.Folders) == 0 && g.Others == 0 {
+	return placesText(g.Folders)
+}
+
+// placesText is ", in " and the places of items left out; "" when there are none.
+func placesText(places []FolderCount) string {
+	if len(places) == 0 {
 		return ""
 	}
-	return ", in " + FoldersText(g.Folders, g.Others)
+	return ", in " + FoldersText(places, 0)
 }
 
 // radiusFiles is the report row of the radius files the answer keeps, and how many more of each part it leaves out:
@@ -340,11 +345,11 @@ func inFolders(g Group) string {
 func radiusFiles(r Radius, narrowed bool) string {
 	listed := QuotedList(r.Paths)
 	if r.Omitted > 0 && narrowed {
-		listed += fmt.Sprintf(" and %s more; %s", Count(float64(r.Omitted)), narrowHint)
+		listed += fmt.Sprintf(" and %s more%s; %s", Count(float64(r.Omitted)), placesText(r.OmittedIn), narrowHint)
 	} else if r.Omitted > 0 {
 		other := min(r.Omitted, r.Other)
 		tests := min(r.Omitted-other, r.Tests)
-		listed += fmt.Sprintf(" and %s more (%s); %s", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other), narrowHint)
+		listed += fmt.Sprintf(" and %s more (%s)%s; %s", Count(float64(r.Omitted)), RoleSplit(r.Omitted-other-tests, tests, other), placesText(r.OmittedIn), narrowHint)
 	}
 	return "  " + RadiusRow + " files: " + listed
 }
@@ -362,17 +367,17 @@ func leftOut(n int) string {
 	return "- " + leftOutPhrase(n) + ".\n"
 }
 
-// reachable is leftOutPhrase for marks, which report narrowed to their folders lists.
-func reachable(n int) string {
-	return leftOutPhrase(n) + "; " + narrowHint
-}
-
-// reachableInline is reachable at the end of a one-line list; "" when nothing is left out.
-func reachableInline(n int) string {
-	if n == 0 {
+// reachableInline counts the marks of groups at the end of a one-line list, with their places and how to reach them;
+// "" when nothing is left out.
+func reachableInline(groups []Group) string {
+	if len(groups) == 0 {
 		return ""
 	}
-	return ", and " + reachable(n)
+	var places []FolderCount
+	for _, g := range groups {
+		places = append(places, g.Folders...)
+	}
+	return ", and " + leftOutPhrase(Items(groups)) + placesText(places) + "; " + narrowHint
 }
 
 // inline is leftOutPhrase at the end of a one-line list; "" when nothing is left out.
@@ -386,21 +391,86 @@ func inline(n int) string {
 // Folders counts paths by their first two folders ("" for the root), the largest first. Two levels keep a tree of
 // records per story as one count.
 func Folders(paths []string) []FolderCount {
-	counts := map[string]int{}
+	subjects := make([][]string, 0, len(paths))
 	for _, p := range paths {
-		folders := strings.Split(path.Dir(p), "/")
+		subjects = append(subjects, []string{p})
+	}
+	return Places(subjects, nil)
+}
+
+// Places counts items by the place a reader narrows to next to reach them, the largest first, an item given by its
+// paths. Without places, the first path's first two folders ("" for the root). Within places (an answer narrowed to
+// them), a path outside them as a whole file (the other file of a pair), else the first path one level below the
+// place that holds it: a folder ending in "/", or the file itself. Each narrowing to a place named so goes a level
+// deeper, down to files.
+func Places(subjects [][]string, places []string) []FolderCount {
+	counts := map[string]int{}
+	for _, paths := range subjects {
+		if len(paths) > 0 {
+			counts[placeOf(paths, places)]++
+		}
+	}
+	keys := slices.Collect(maps.Keys(counts))
+	named := make([]FolderCount, 0, len(keys))
+	for _, key := range keys {
+		named = append(named, FolderCount{Folder: key, Files: counts[key]})
+	}
+	sortPlaces(named)
+	return named
+}
+
+// sortPlaces orders places the largest first, then by name.
+func sortPlaces(named []FolderCount) {
+	slices.SortFunc(named, func(a, b FolderCount) int {
+		return cmp.Or(cmp.Compare(b.Files, a.Files), strings.Compare(a.Folder, b.Folder))
+	})
+}
+
+func placeOf(paths, places []string) string {
+	if len(places) == 0 {
+		folders := strings.Split(path.Dir(paths[0]), "/")
 		folder := strings.Join(folders[:min(len(folders), groupLevels)], "/") + "/"
 		if folder == "./" {
-			folder = ""
+			return ""
 		}
-		counts[folder]++
+		return folder
 	}
-	folders := slices.SortedFunc(maps.Keys(counts), func(a, b string) int { return cmp.Or(cmp.Compare(counts[b], counts[a]), strings.Compare(a, b)) })
-	named := make([]FolderCount, 0, len(folders))
-	for _, folder := range folders {
-		named = append(named, FolderCount{Folder: folder, Files: counts[folder]})
+	if outside := slices.IndexFunc(paths, func(p string) bool { return !within(p, places) }); outside >= 0 {
+		return paths[outside]
 	}
-	return named
+	p, depth := paths[0], 0
+	for _, place := range places {
+		if place == p {
+			return p
+		}
+		if prefix, ok := strings.CutSuffix(place, "*"); ok && strings.HasPrefix(p, prefix) {
+			depth = max(depth, strings.Count(place, "/"))
+		} else if place != "." && strings.HasPrefix(p, place+"/") {
+			depth = max(depth, strings.Count(place, "/")+1)
+		}
+	}
+	parts := strings.Split(p, "/")
+	if depth+1 >= len(parts) {
+		return p
+	}
+	return strings.Join(parts[:depth+1], "/") + "/"
+}
+
+// within says whether p lies in one of places, folders or files relative to the top folder ("." for all).
+func within(p string, places []string) bool {
+	return slices.ContainsFunc(places, func(place string) bool {
+		prefix, isPrefix := strings.CutSuffix(place, "*")
+		return place == "." || p == place || strings.HasPrefix(p, place+"/") || isPrefix && strings.HasPrefix(p, prefix)
+	})
+}
+
+// parentPlace is the folder that holds a place: "a/" for "a/b/", "a/b.go" and "a/b*", "" (the root) for "a/".
+func parentPlace(place string) string {
+	trimmed := strings.TrimSuffix(strings.TrimSuffix(place, "/"), "*")
+	if i := strings.LastIndex(trimmed, "/"); i >= 0 {
+		return trimmed[:i+1]
+	}
+	return ""
 }
 
 // FoldersText says folder counts: "`src/` 3, `docs/plans/` 1, 2 in other folders".

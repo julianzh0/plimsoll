@@ -21,6 +21,10 @@ What changed for those who call plimsoll's tools. Versions follow the tags.
   elsewhere comes first, so a pair is reached by naming both its files; marks without a path stay; the
   headline and counts stay those of the whole change. A long list of `paths` is itself cut and counted in
   `left.narrowed`.
+- `left.marksIn`, `radius.omittedIn` and `sections[].omittedIn` name the folders or files that what was left out
+  lies in, like `left.*.folders`. A narrowed answer names places one level below the paths asked for, down to single
+  files, and a folder of more files than an answer names by the starts of their names (`src/user_*`), which `paths`
+  takes too; following the places each answer names reaches every item left out.
 - `counted`, `subject.pathsLeft`, `subject.namesLeft`, `sections[].omitted`, `radius.omitted` and
   `evidence.omitted` count what an answer left out of a list.
 

@@ -207,8 +207,11 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   headline counts each area's marks rather than listing them. What each list keeps (its first item, each rule's
   first mark and the count of the others, the first row of each name and the first note of each detector) is sent
   whole, even past 23,300 bytes. `report` with `paths` keeps only the marks, blast-radius files and rows that lie
-  there, so every mark, file and row left out is reached by narrowing to its folder or file, a pair to both its files (a
-  mark with more of its files in `paths` comes first); notes and what was not analysed are only counted.
+  there, and each list that leaves items out names the places they lie in (`left.*.folders`, `left.marksIn`,
+  `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
+  down to single files and a pair's other file, a folder of more files than it can name by the starts of their names
+  (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and
+  row; notes and what was not analysed are only counted.
 
 ## What plimsoll does not read
 

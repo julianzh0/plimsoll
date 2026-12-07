@@ -11,6 +11,8 @@ permissions:
   contents: read
 
 jobs:
+  # No timeout-minutes: a public repository on GitHub's standard runners; if it turns private or moves to a
+  # self-hosted runner, each job gets a bound measured from its slowest run again.
   govulncheck:
     runs-on: ubuntu-24.04
     # No timeout-minutes: GitHub's job limit ends a hung run. The scheduled runs of 2026-11-16, -23 and -30 took 41 to

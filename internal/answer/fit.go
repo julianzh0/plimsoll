@@ -21,22 +21,22 @@ const answerBytes = 23_300
 // the numbered marks and the not-analysed entries by number; radius paths and evidence lines count theirs in
 // Radius.Omitted and Evidence.Omitted.
 type Left struct {
-	Marks        int     `json:"marks,omitempty"`
-	Resolved     []Group `json:"resolved,omitempty"`
-	ReportOnly   []Group `json:"reportOnly,omitempty"`
-	Touched      []Group `json:"touched,omitempty"`
-	Standing     []Group `json:"standing,omitempty"`
-	Acknowledged []Group `json:"acknowledged,omitempty"`
-	NotAnalysed  int     `json:"notAnalysed,omitempty"`
-	Narrowed     int     `json:"narrowed,omitempty"`
+	Marks        int           `json:"marks,omitempty"`
+	MarksIn      []FolderCount `json:"marksIn,omitempty"` // where the numbered marks left out lie, the places to narrow to
+	Resolved     []Group       `json:"resolved,omitempty"`
+	ReportOnly   []Group       `json:"reportOnly,omitempty"`
+	Touched      []Group       `json:"touched,omitempty"`
+	Standing     []Group       `json:"standing,omitempty"`
+	Acknowledged []Group       `json:"acknowledged,omitempty"`
+	NotAnalysed  int           `json:"notAnalysed,omitempty"`
+	Narrowed     int           `json:"narrowed,omitempty"`
 }
 
-// Group counts the marks of one rule a list leaves out, by the folders of their first paths.
+// Group counts the marks of one rule a list leaves out, by the places to narrow to (Places).
 type Group struct {
 	Rule    string        `json:"rule"` // the identifiers' part before the colon, such as co-change.pair
 	Items   int           `json:"items"`
 	Folders []FolderCount `json:"folders"`
-	Others  int           `json:"others,omitempty"` // the items in folders not named
 }
 
 // Items is how many marks groups count.
@@ -76,6 +76,16 @@ func Fit(a Answer, w Wording) Answer {
 		e := *a.Evidence
 		a.Evidence = &e
 	}
+	places := a.Narrowed // Fit may cut the list it shows; what is left out is placed by all of it
+	wholeRows := make([][]Statistic, len(a.Sections))
+	for i, s := range a.Sections {
+		wholeRows[i] = s.Statistics
+	}
+	wholeMarks := a.Marks
+	var wholeRadius []string
+	if a.Radius != nil {
+		wholeRadius = a.Radius.Paths
+	}
 	lists := []struct {
 		items *[]Mark
 		left  *[]Group
@@ -108,40 +118,140 @@ func Fit(a Answer, w Wording) Answer {
 		over = cut(&a.Marks, &a.Left.Marks, over, 1)
 		over = cut(&a.Narrowed, &a.Left.Narrowed, over, 1)
 		floor := over > 0 // every list is down to what it keeps: nothing more to shorten
+		// the places of what was left out are set last and cut only at the floor: an item left out is reached through
+		// its place, a place left out would hide every item there
+		var named []*[]FolderCount
 		for _, l := range lists {
-			*l.left = groups(l.whole, *l.items)
+			*l.left = groups(l.whole, *l.items, places)
+			for i := range *l.left {
+				named = append(named, &(*l.left)[i].Folders)
+			}
 		}
-		over = cutFolders(a.Left, size(a)-answerBytes) // the counts just set take bytes of their own
+		a.Left.MarksIn = nil
+		if left := wholeMarks[len(a.Marks):]; len(left) > 0 {
+			var paths [][]string
+			for _, m := range left {
+				paths = append(paths, m.Subject.Paths)
+			}
+			a.Left.MarksIn = Places(paths, places)
+			named = append(named, &a.Left.MarksIn)
+		}
+		if a.Radius != nil {
+			a.Radius.OmittedIn = nil
+			if left := wholeRadius[len(a.Radius.Paths):]; len(left) > 0 {
+				a.Radius.OmittedIn = Places(subjects(left), places)
+				named = append(named, &a.Radius.OmittedIn)
+			}
+		}
+		for i := range a.Sections {
+			a.Sections[i].OmittedIn = nil
+			if left := rowsLeft(wholeRows[i], a.Sections[i].Statistics); len(left) > 0 {
+				a.Sections[i].OmittedIn = Places(left, places)
+				named = append(named, &a.Sections[i].OmittedIn)
+			}
+		}
+		over = size(a) - answerBytes // the places just set take bytes of their own
 		if floor {
+			coarsen(named, over)
 			return a
 		}
 	}
 	return a
 }
 
-// cutFolders drops the last folders of the groups that count what the lists left out, the group with most folders
-// first and keeping each group's first, counting their items in Others, and says how many bytes are still over.
-func cutFolders(left Left, over int) int {
-	var all []*Group
-	for _, groups := range [][]Group{left.Acknowledged, left.Standing, left.Touched, left.ReportOnly, left.Resolved} {
-		for i := range groups {
-			all = append(all, &groups[i])
+// subjects gives each path as the one path of an item.
+func subjects(paths []string) [][]string {
+	all := make([][]string, 0, len(paths))
+	for _, p := range paths {
+		all = append(all, []string{p})
+	}
+	return all
+}
+
+// rowsLeft gives the paths of each row of whole that kept leaves out, a pair's two files from its subject.
+func rowsLeft(whole, kept []Statistic) [][]string {
+	shown := map[string]int{}
+	for _, row := range kept {
+		shown[row.Name+"\x00"+row.Subject]++
+	}
+	var left [][]string
+	for _, row := range whole {
+		if key := row.Name + "\x00" + row.Subject; shown[key] > 0 {
+			shown[key]--
+		} else if row.Subject != "" {
+			left = append(left, strings.Split(row.Subject, " + "))
 		}
+	}
+	return left
+}
+
+// coarsen joins places, from the longest list, until about over bytes are gone or every list names one place: the one
+// whose join names the most specific place (joinedInto) first, the smallest on a tie, so the starts of names shared
+// most closely join before a folder takes in what it holds. A folder or start of a name still reaches all it holds, and
+// the places that stay named are the largest.
+func coarsen(lists []*[]FolderCount, over int) {
+	byName := func(x, y FolderCount) int { return strings.Compare(x.Folder, y.Folder) }
+	for _, list := range lists {
+		slices.SortFunc(*list, byName) // a place's closest sibling is beside it
 	}
 	for over > 0 {
-		g := slices.MaxFunc(append([]*Group{{}}, all...), func(x, y *Group) int { return cmp.Compare(len(x.Folders), len(y.Folders)) })
-		if len(g.Folders) <= 1 {
-			return over
+		longest := slices.MaxFunc(append([]*[]FolderCount{{}}, lists...), func(x, y *[]FolderCount) int { return cmp.Compare(len(*x), len(*y)) })
+		places := *longest
+		if len(places) <= 1 {
+			break
 		}
-		last := g.Folders[len(g.Folders)-1]
-		over -= size(last) + len(",")
-		if g.Others == 0 {
-			over += len(`,"others":`) - len("0")
+		at, into := -1, ""
+		for i, p := range places {
+			target := joinedInto(places, i)
+			if target == p.Folder { // the top: a join into itself would change nothing
+				continue
+			}
+			if at < 0 || cmp.Or(cmp.Compare(len(target), len(into)), cmp.Compare(places[at].Files, p.Files)) > 0 {
+				at, into = i, target
+			}
 		}
-		over += len(strconv.Itoa(g.Others+last.Files)) - len(strconv.Itoa(g.Others))
-		g.Folders, g.Others = g.Folders[:len(g.Folders)-1], g.Others+last.Files
+		joined := places[at]
+		places = slices.Delete(places, at, at+1)
+		over -= size(joined) + len(",")
+		if i, found := slices.BinarySearchFunc(places, FolderCount{Folder: into}, byName); found {
+			over += len(strconv.Itoa(places[i].Files+joined.Files)) - len(strconv.Itoa(places[i].Files))
+			places[i].Files += joined.Files
+		} else {
+			places = slices.Insert(places, i, FolderCount{Folder: into, Files: joined.Files})
+			over += size(places[i]) + len(",")
+		}
+		*longest = places
 	}
-	return over
+	for _, list := range lists {
+		sortPlaces(*list)
+	}
+}
+
+// joinedInto is the place that places[i] joins: the longest start of its name it shares with a place of its folder
+// beside it in name order ("a/ab*" for "a/abc.go" beside "a/abd.go"), so a folder of more files than an answer names is
+// reached part by part, and otherwise its folder.
+func joinedInto(places []FolderCount, i int) string {
+	place := places[i].Folder
+	folder := parentPlace(place)
+	name := func(p string) string {
+		return strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(p, folder), "/"), "*")
+	}
+	own, shared := name(place), 0
+	for _, j := range []int{i - 1, i + 1} {
+		if j < 0 || j >= len(places) || parentPlace(places[j].Folder) != folder {
+			continue
+		}
+		n := name(places[j].Folder)
+		common := 0
+		for common < min(len(own), len(n)) && own[common] == n[common] {
+			common++
+		}
+		shared = max(shared, common)
+	}
+	if shared = min(shared, len(own)-1); shared <= 0 {
+		return folder
+	}
+	return folder + own[:shared] + "*"
 }
 
 // ruleKey is the part of a mark's identifier that names its rule: co-change.pair in co-change.pair:a|b.
@@ -221,13 +331,13 @@ func cutRows(sections []Section, over int) int {
 
 // groups counts the marks of whole that kept leaves out, by rule in the order rules first appear in whole. kept holds
 // the first marks of each rule of whole.
-func groups(whole, kept []Mark) []Group {
+func groups(whole, kept []Mark, places []string) []Group {
 	shown := map[string]int{}
 	for _, m := range kept {
 		shown[ruleKey(m)]++
 	}
 	var order []string
-	paths := map[string][]string{}
+	paths := map[string][][]string{}
 	items := map[string]int{}
 	for _, m := range whole {
 		key := ruleKey(m)
@@ -240,12 +350,12 @@ func groups(whole, kept []Mark) []Group {
 		}
 		items[key]++
 		if len(m.Subject.Paths) > 0 {
-			paths[key] = append(paths[key], m.Subject.Paths[0])
+			paths[key] = append(paths[key], m.Subject.Paths)
 		}
 	}
 	var left []Group
 	for _, key := range order {
-		left = append(left, Group{Rule: key, Items: items[key], Folders: Folders(paths[key])})
+		left = append(left, Group{Rule: key, Items: items[key], Folders: Places(paths[key], places)})
 	}
 	return left
 }

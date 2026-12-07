@@ -1,9 +1,11 @@
 package answer
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -119,7 +121,7 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if len(a.Radius.Paths)+a.Radius.Omitted != 3000 || a.Radius.Omitted == 0 {
 			t.Errorf("Fit(%s) radius = %d paths + %d omitted, want 3000 with some omitted", q, len(a.Radius.Paths), a.Radius.Omitted)
 		}
-		if q == Report && !strings.Contains(Render(a, wording()), fmt.Sprintf(" and %s more (%s product, 0 test); %s\n", Count(float64(a.Radius.Omitted)), Count(float64(a.Radius.Omitted)), narrowHint)) {
+		if q == Report && !strings.Contains(Render(a, wording()), fmt.Sprintf(" and %s more (%s product, 0 test)%s; %s\n", Count(float64(a.Radius.Omitted)), Count(float64(a.Radius.Omitted)), placesText(a.Radius.OmittedIn), narrowHint)) {
 			t.Errorf("Render(report) does not count the %d radius files left out", a.Radius.Omitted)
 		}
 		if !slices.ContainsFunc(a.Standing, func(m Mark) bool { return m.ID == ring.ID }) {
@@ -130,13 +132,57 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		}
 		if q == Report {
 			asked.Evidence = nil // report carries none
-			reachEveryItemByNarrowing(t, asked, a)
+			// a tree of thousands of items, each folder holding fewer files than an answer names: every one is reached
+			// the way a reader goes (a flat folder of thousands of files cannot be named in one answer)
+			var tree Findings
+			tree.Radius = &Radius{State: RadiusCounted, Files: 3000, Product: 3000}
+			tree.Statistics = []Statistic{{Name: RadiusRow, Note: "3,000 files"}}
+			for g := range 30 {
+				for i := range 100 {
+					tree.Marks = append(tree.Marks, fileMark(fmt.Sprintf("docs/plans/s%02d/f%03d.md", g, i), Standing),
+						fileMark(fmt.Sprintf("notes/n%02d/r%03d.md", g, i), Resolved))
+					if i < 10 {
+						tree.Marks = append(tree.Marks, fileMark(fmt.Sprintf("src/new/g%02d/n%02d.ts", g, i), New))
+					}
+					if i < 20 { // a hub file in 600 pairs, as marks and as rows
+						hub := fileMark("docs/hub.md", Touched)
+						other := fmt.Sprintf("docs/pairs/g%02d/p%03d.md", g, i)
+						hub.ID, hub.Subject.Paths = ID("shape", "pair", "docs/hub.md+"+other), append(hub.Subject.Paths, other)
+						tree.Marks = append(tree.Marks, hub)
+						tree.Statistics = append(tree.Statistics, Statistic{Name: "co-changing pair", Subject: fmt.Sprintf("src/hub.ts + src/h/g%02d/h%03d.ts", g, i)})
+					}
+					if g == 0 { // files at the top, named in several lists: the top place joins no other
+						tree.Marks = append(tree.Marks, fileMark(fmt.Sprintf("top%03d.md", i), Resolved))
+						tree.Statistics = append(tree.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("top%03d.md", i)})
+					}
+					tree.Radius.Paths = append(tree.Radius.Paths, fmt.Sprintf("src/user/g%02d/u%03d.ts", g, i))
+					tree.Statistics = append(tree.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("src/n/g%02d/f%03d.ts", g, i)})
+				}
+			}
+			words := strings.Fields("tcp udp pipe fs poll timer signal spawn tty thread loop handle async idle ref walk dlerror getaddrinfo ip env")
+			flat := func(i int) string {
+				return fmt.Sprintf("flat/test-%s-%s.c", words[i%len(words)], strconv.Itoa(i*7919%10007))
+			}
+			for i := range 1000 { // a folder of more files than one answer names, reached by the starts of their names
+				tree.Statistics = append(tree.Statistics, Statistic{Name: "largest code file", Subject: flat(i)})
+			}
+			for c := 'A'; c <= 'Z'; c++ { // short starts of names, which only their folder holds
+				for i := range 2 {
+					tree.Statistics = append(tree.Statistics, Statistic{Name: "largest code file", Subject: fmt.Sprintf("flat/%c%d.ts", c, i)})
+				}
+			}
+			var links Findings // the same files in a second detector's rows: a place either names reaches both
+			for i := range 1000 {
+				links.Statistics = append(links.Statistics, Statistic{Name: "most imports", Subject: flat(i)})
+				links.Statistics = append(links.Statistics, Statistic{Name: "most imports", Subject: fmt.Sprintf("spread/x%04d/f.ts", i)})
+			}
+			reachEveryItemTheWayAReaderGoes(t, Assemble(Report, "0.1.0", sample(), []Result{{"shape", tree}, {"links", links}}))
 			// narrowed to its 3,000 radius files: the paths asked for are counted too, and the radius files left out are
 			// not split by the whole change's parts
 			n := Fit(narrow(asked, asked.Radius.Paths), wording())
 			text := Render(n, wording())
 			if encoded, _ := json.Marshal(n); len(encoded) > answerBytes || len(n.Narrowed)+n.Left.Narrowed != 3000 || n.Left.Narrowed == 0 ||
-				!strings.Contains(text, fmt.Sprintf(" and %s more; %s\n", Count(float64(n.Radius.Omitted)), narrowHint)) || !strings.Contains(text, inline(n.Left.Narrowed)) {
+				!strings.Contains(text, fmt.Sprintf(" and %s more%s; %s\n", Count(float64(n.Radius.Omitted)), placesText(n.Radius.OmittedIn), narrowHint)) || !strings.Contains(text, inline(n.Left.Narrowed)) {
 				t.Errorf("Fit(report narrowed to 3,000 files) = %d bytes, %d+%d paths asked:\n%s\nwant at most %d bytes, both lists counted without parts",
 					len(encoded), len(n.Narrowed), n.Left.Narrowed, text, answerBytes)
 			}
@@ -168,64 +214,81 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	}
 }
 
-// reachEveryMarkByNarrowing asks again, narrowed to the files of the marks the fitted answer left out, twenty files a
-// time, and wants each of those marks back.
-func reachEveryItemByNarrowing(t *testing.T, whole, fitted Answer) {
+// reachEveryItemTheWayAReaderGoes asks as a reader can: from the fitted answer, again narrowed to the places it names
+// for what it left out (twenty places at a time, a place named again after that alone, a file named outside the one
+// place asked together with it, as a pair's two files), then to the places those answers name; and wants every mark,
+// radius file and row with a path shown by one of the answers.
+func reachEveryItemTheWayAReaderGoes(t *testing.T, whole Answer) {
 	t.Helper()
-	type item struct {
-		key   string
-		paths []string
-	}
-	items := func(a Answer) []item {
-		var all []item
+	type item struct{ kind, key string }
+	shown := map[item]bool{}
+	var all []item
+	items := func(a Answer, add func(item)) {
 		for _, m := range slices.Concat(a.Marks, a.Standing, a.Touched, a.ReportOnly, a.Resolved, a.Acknowledged) {
-			switch len(m.Subject.Paths) {
-			case 0:
-			case 2: // a pair is asked for with both its files
-				all = append(all, item{"mark " + m.ID, m.Subject.Paths})
-			default:
-				all = append(all, item{"mark " + m.ID, m.Subject.Paths[:1]})
+			if len(m.Subject.Paths) > 0 {
+				add(item{"marks", m.ID})
 			}
 		}
 		for _, p := range a.Radius.Paths {
-			all = append(all, item{"radius file " + p, []string{p}})
+			add(item{"radius", p})
 		}
 		for _, section := range a.Sections {
 			for _, row := range section.Statistics {
 				if row.Subject != "" {
-					all = append(all, item{"row " + row.Name + " " + row.Subject, strings.Split(row.Subject, " + ")})
+					add(item{"rows", row.Name + " " + row.Subject})
 				}
 			}
 		}
-		return all
 	}
-	keys := func(a Answer) map[string]bool {
-		found := map[string]bool{}
-		for _, i := range items(a) {
-			found[i.key] = true
+	items(whole, func(i item) { all = append(all, i) })
+	type visit struct {
+		place string
+		alone bool
+	}
+	asked := map[visit]bool{}
+	var queue []visit
+	ask := func(a Answer, paths []string) {
+		a = Fit(a, wording())
+		items(a, func(i item) { shown[i] = true })
+		named := a.Left.MarksIn
+		named = append(named, a.Radius.OmittedIn...)
+		for _, g := range slices.Concat(a.Left.Acknowledged, a.Left.Standing, a.Left.Touched, a.Left.ReportOnly, a.Left.Resolved) {
+			named = append(named, g.Folders...)
 		}
-		return found
-	}
-	kept := keys(fitted)
-	left := slices.DeleteFunc(items(whole), func(i item) bool { return kept[i.key] })
-	if len(left) < 15000 {
-		t.Fatalf("Fit(report) left out %d marks, radius files and rows with a path, want the thousands of the lists", len(left))
-	}
-	// each list is asked for on its own: the files of 20 pairs of one hub bring back all 600 pairs, which leave out
-	// radius files asked in the same call
-	for _, kind := range []string{"mark ", "radius file ", "row "} {
-		of := slices.DeleteFunc(slices.Clone(left), func(i item) bool { return !strings.HasPrefix(i.key, kind) })
-		for chunk := range slices.Chunk(of, 20) {
-			var paths []string
-			for _, i := range chunk {
-				paths = append(paths, i.paths...)
+		for _, section := range a.Sections {
+			named = append(named, section.OmittedIn...)
+		}
+		for _, place := range named {
+			p := cmp.Or(strings.TrimSuffix(place.Folder, "/"), ".")
+			if len(paths) == 1 && !slices.ContainsFunc(paths, func(asked string) bool { return p == asked || strings.HasPrefix(p, strings.TrimSuffix(asked, "*")) }) {
+				p = paths[0] + "\n" + p // a pair's other file: both files named
 			}
-			found := keys(Fit(narrow(whole, paths), wording()))
-			for _, i := range chunk {
-				if !found[i.key] {
-					t.Fatalf("Fit(report narrowed to %q) leaves out %s", paths, i.key)
-				}
+			v := visit{p, strings.Contains(p, "\n")}
+			if asked[v] { // named again after a visit with others: alone, as a pair always is
+				v.alone = true
+			}
+			if !asked[v] && !slices.Contains(queue, v) {
+				queue = append(queue, v)
 			}
 		}
+	}
+	ask(whole, nil)
+	for len(queue) > 0 { // twenty places at a time, a place named again alone
+		var paths []string
+		taken := 0
+		for _, v := range queue[:min(20, len(queue))] {
+			if v.alone != queue[0].alone || v.alone && taken == 1 {
+				break
+			}
+			asked[v] = true
+			paths = append(paths, strings.Split(v.place, "\n")...)
+			taken++
+		}
+		queue = queue[taken:]
+		ask(narrow(whole, paths), paths)
+	}
+	left := slices.DeleteFunc(all, func(i item) bool { return shown[i] })
+	if len(left) > 0 {
+		t.Fatalf("Fit(report) and the places it names never show %d of %d items, such as %v", len(left), len(all), left[:min(len(left), 3)])
 	}
 }

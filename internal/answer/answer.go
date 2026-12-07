@@ -157,10 +157,11 @@ type NotAnalysed struct {
 
 // Section is one detector's part of the report.
 type Section struct {
-	Detector   string      `json:"detector"`
-	Statistics []Statistic `json:"statistics"`
-	Notes      []string    `json:"notes"`
-	Omitted    int         `json:"omitted,omitempty"` // rows and notes left out to keep the answer within its size
+	Detector   string        `json:"detector"`
+	Statistics []Statistic   `json:"statistics"`
+	Notes      []string      `json:"notes"`
+	Omitted    int           `json:"omitted,omitempty"`   // rows and notes left out to keep the answer within its size
+	OmittedIn  []FolderCount `json:"omittedIn,omitempty"` // where the rows left out lie, the places to narrow to
 }
 
 // Statistic is one number of the report, with its value at the base.
@@ -197,6 +198,7 @@ type Radius struct {
 	InChange          int           `json:"inChange"` // users the change itself touched, apart
 	Paths             []string      `json:"paths"`
 	Omitted           int           `json:"omitted"`
+	OmittedIn         []FolderCount `json:"omittedIn,omitempty"` // where the paths left out lie, the places to narrow to
 	Changed           ChangedFiles  `json:"changed"`
 	Direct            Importers     `json:"direct"`
 	Total             Importers     `json:"total"`

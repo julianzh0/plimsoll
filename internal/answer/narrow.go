@@ -6,22 +6,18 @@ import (
 )
 
 // narrowHint says how to reach what a list of marks, radius paths or rows leaves out.
-const narrowHint = "`report` with `paths` set to their folder or file (both files of a pair) lists them"
+const narrowHint = "`report` with `paths` set to a place named here lists them"
 
-// narrow keeps the marks, radius paths and subject rows of a report that lie in one of paths (folders or files,
-// relative to the top folder): an answer too long for its size is asked again for less. A mark or row lies there when
-// one of its paths does, and those with fewer paths elsewhere come first, so a pair whose two files are named is kept
-// before the other pairs of either file; a mark or row without a path stays. The headline and counts stay those of the
-// whole change.
+// narrow keeps the marks, radius paths and subject rows of a report that lie in one of paths (folders, files or starts
+// of names ending in "*", relative to the top folder): an answer too long for its size is asked again for less. A mark
+// or row lies there when one of its paths does, and those with fewer paths elsewhere come first, so a pair whose two
+// files are named is kept before the other pairs of either file; a mark or row without a path stays. The headline and
+// counts stay those of the whole change.
 func narrow(a Answer, paths []string) Answer {
 	if len(paths) == 0 {
 		return a
 	}
-	in := func(p string) bool {
-		return slices.ContainsFunc(paths, func(place string) bool {
-			return place == "." || p == place || strings.HasPrefix(p, place+"/")
-		})
-	}
+	in := func(p string) bool { return within(p, paths) }
 	// outside is how many of ps lie elsewhere, or -1 when none lies in paths.
 	outside := func(ps []string) int {
 		if len(ps) > 0 && !slices.ContainsFunc(ps, in) {
@@ -58,4 +54,4 @@ func narrow(a Answer, paths []string) Answer {
 }
 
 // rowsHint says which rows a section left out can be reached: those with a subject; the notes cannot.
-const rowsHint = "`report` with `paths` set to a folder or file lists the rows of files there; notes left out are only counted"
+const rowsHint = "`report` with `paths` set to a place named here lists the rows of files there; notes left out are only counted"
