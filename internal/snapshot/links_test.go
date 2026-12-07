@@ -871,12 +871,13 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 		t.Errorf("an include inside a raw string: List = %+v, want only src/a.cpp to src/b.h", raw.List)
 	}
 	// A file the grammar cannot read without an error is read line by line: every include counts, and the file is
-	// not named as one whose imports may be missed.
+	// not named as one whose imports may be missed. A line comment ending in a backslash goes on into the next line,
+	// so an include there is comment.
 	broken := snapshot.Build(snapshottest.Files(nil, map[string]string{
-		"src/a.c": "#include \"b.h\"\nint f( {\nstruct S {\n#include \"c.h\"\n", "src/b.h": "#pragma once\n",
-		"src/c.h": "#pragma once\n",
+		"src/a.c": "#include \"b.h\"\n// a note \\\n#include \"e.h\"\nint f( {\nstruct S {\n#include \"c.h\"\n", "src/b.h": "#pragma once\n",
+		"src/c.h": "#pragma once\n", "src/e.h": "#pragma once\n",
 	}), conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.Link{added(link("src/a.c", 1, "src/b.h")), added(link("src/a.c", 4, "src/c.h"))}; fmt.Sprintf("%#v", broken.Now.Links.List) != fmt.Sprintf("%#v", want) || len(broken.SyntaxErrors) != 0 {
+	if want := []snapshot.Link{added(link("src/a.c", 1, "src/b.h")), added(link("src/a.c", 6, "src/c.h"))}; fmt.Sprintf("%#v", broken.Now.Links.List) != fmt.Sprintf("%#v", want) || len(broken.SyntaxErrors) != 0 {
 		t.Errorf("a file with a syntax error: List = %+v, syntax errors %q; want %+v and none", broken.Now.Links.List, broken.SyntaxErrors, want)
 	}
 	// Read line by line, an include inside a raw string is text too; a quoted include stays an include, and so does

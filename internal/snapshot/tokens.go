@@ -18,6 +18,8 @@ type token struct {
 	start, end int  // byte offsets into the text
 	word       bool // a name or a quoted literal
 	identifier bool // a name
+	scanned    bool // a literal piece of a string form the language's scanner reads
+	comment    bool // a comment: only eachPart yields one, and gives it no hash and no line
 }
 
 // tokensOf splits text by a language's token pattern; comments and white space are no tokens.
@@ -44,23 +46,33 @@ type scanFrame struct {
 // holes and from the last hole to its closing delimiter, and the code in a hole as code, until the hole's closer at
 // its own bracket level. A string still open at the end of the text ends there.
 func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[token] {
+	return eachPart(tokens, text, firstLine, false)
+}
+
+// eachPart is eachToken that yields the comments too when comments is true.
+func eachPart(tokens conventions.Tokens, text []byte, firstLine int, comments bool) iter.Seq[token] {
 	pattern := tokens.Pattern
 	ws, com := pattern.SubexpIndex("ws"), pattern.SubexpIndex("com")
 	id, lit := pattern.SubexpIndex("id"), pattern.SubexpIndex("lit")
 	return func(yield func(token) bool) {
 		line, last := firstLine, 0
-		emit := func(start, end int, word, identifier bool) bool {
+		part := func(start, end int, word, identifier, scanned bool) bool {
 			line += bytes.Count(text[last:start], []byte("\n"))
 			last = start
 			h := fnv.New64a()
 			_, _ = h.Write(text[start:end]) // a hash's Write never fails
-			return yield(token{hash: h.Sum64(), line: line, start: start, end: end, word: word, identifier: identifier})
+			return yield(token{hash: h.Sum64(), line: line, start: start, end: end, word: word, identifier: identifier, scanned: scanned})
+		}
+		emit := func(start, end int, word, identifier bool) bool { return part(start, end, word, identifier, false) }
+		// a piece of a string the scanner reads, or a name its $ hands out
+		emitScanned := func(start, end int, word, identifier bool) bool {
+			return part(start, end, word, identifier, !identifier)
 		}
 		var stack []scanFrame
 		for at := 0; at < len(text); {
 			if n := len(stack); n > 0 && !stack[n-1].hole {
 				var ok bool
-				if stack, at, ok = scanString(text, stack, at, emit); !ok {
+				if stack, at, ok = scanString(text, stack, at, emitScanned); !ok {
 					return
 				}
 				continue
@@ -93,7 +105,13 @@ func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[t
 				return
 			}
 			start, end := at+m[0], at+m[1]
+			if m[2*com] >= 0 && tokens.NestedComments && text[start+1] == '*' {
+				end = nestedCommentEnd(text, start)
+			}
 			at = end
+			if m[2*com] >= 0 && comments && !yield(token{start: start, end: end, comment: true}) {
+				return
+			}
 			if m[2*ws] >= 0 || m[2*com] >= 0 {
 				continue
 			}
@@ -112,6 +130,28 @@ func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[t
 			}
 		}
 	}
+}
+
+// nestedCommentEnd is the end of the block comment that starts at start, in a language whose block comments nest:
+// after the */ that closes its own /*, or the end of the text.
+func nestedCommentEnd(text []byte, start int) int {
+	depth := 0
+	for i := start; i+1 < len(text); {
+		switch {
+		case text[i] == '/' && text[i+1] == '*':
+			depth++
+			i += 2
+		case text[i] == '*' && text[i+1] == '/':
+			depth--
+			i += 2
+			if depth == 0 {
+				return i
+			}
+		default:
+			i++
+		}
+	}
+	return len(text)
 }
 
 // scanString reads the string on top of the stack from at: to its closer, which pops it, to a hole's opener, which

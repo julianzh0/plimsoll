@@ -427,13 +427,9 @@ type Limit struct {
 // Language is a language's entry: only what the shared rules cannot know for that language.
 type Language struct {
 	Name       string
-	Extensions []string // the suffixes the entry speaks for
-	// Literals are comments, strings and character literals; comments are blanked before imports are read, and
-	// strings and character literals are kept as written, so a comment marker inside one starts no comment. Nil reads
-	// the text as written.
-	Literals *regexp.Regexp
-	Imports  Imports       // how its imports are written and what they name
-	Layout   []Declaration // the standard files and keys in which a project declares its layout; nil for none
+	Extensions []string      // the suffixes the entry speaks for
+	Imports    Imports       // how its imports are written and what they name
+	Layout     []Declaration // the standard files and keys in which a project declares its layout; nil for none
 	// Grammar is the tree-sitter grammar that reads the entry's files; "" reads them by the text patterns above.
 	Grammar string
 	// SyntaxNote names a construct the pinned grammar cannot read, said beside the entry's files that met a syntax

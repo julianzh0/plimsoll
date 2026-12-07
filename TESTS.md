@@ -98,7 +98,6 @@ runs: scan
 | `TestJavaScriptFilesAreReadByTheTSXGrammar` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestImportFormsFindEachStatement` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestComputedAndWholeFilePatterns` | `internal/conventions/imports_test.go` | unit | — | — |
-| `TestLiteralsBlankCommentsAndKeepStrings` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestHeadersAreTheSuffixesRunOnlyThroughAnInclude` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestTestDefinitionMatchesOnlyStatementStarts` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestSuffixIsTheLastExtension` | `internal/conventions/rules_test.go` | unit | — | — |
@@ -386,7 +385,8 @@ runs: scan
 | `TestStringsAreLiteralPiecesAndTheirHolesCode` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestDeeplyNestedHolesAreRead` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `FuzzEachToken` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
-| `TestRawStringOpenersAreReadInOnePass` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
+| `TestCommentsEndWhereTheirLanguageEndsThem` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
+| `TestMaskedBlanksCommentsAndRawStringsAndKeepsStrings` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestGlobMatchesTriesNoFailedPositionAgain` | `internal/snapshot/tsconfig_internal_test.go` | unit | — | — |
 | `TestUnitsAreTheDeclarationsOfAFileWithTheNamesTheyDeclareDirectly` | `internal/snapshot/units_internal_test.go` | unit | — | — |
 | `TestAnAttributeBeforeAUnitIsPartOfIt` | `internal/snapshot/units_internal_test.go` | unit | — | — |

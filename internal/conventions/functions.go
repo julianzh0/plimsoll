@@ -1,6 +1,9 @@
 package conventions
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
 
 // FunctionKinds names, by the kinds of a grammar's nodes, what a function is and what counts in it.
 type FunctionKinds struct {
@@ -82,15 +85,17 @@ const (
 	doubleQuoted = `"(?:\\.|[^"\\\n])*"`
 	singleQuoted = `'(?:\\.|[^'\\\n])*'`
 	character    = `'(?:\\[^'\n]{1,10}|[^'\\\n])'`
-	backQuoted   = "`(?:\\\\.|[^`\\\\])*`"
-	tripleQuoted = `"""[\s\S]*?"""`
+	backQuoted   = "`[^`]*`" // a raw string: no escape
+	tripleQuoted = `"""(?:\\[\s\S]|[^\\])*?"""`
 )
 
 // Tokens is how a language's code is split into tokens: the pattern, with the groups ws, com, lit, id and p, and the
-// string forms a scanner reads before the pattern, whose holes are read as code.
+// string forms a scanner reads before the pattern, whose holes are read as code. NestedComments says that a /* inside
+// a block comment opens another, which needs its own */.
 type Tokens struct {
-	Pattern *regexp.Regexp
-	Strings StringSyntax
+	Pattern        *regexp.Regexp
+	Strings        StringSyntax
+	NestedComments bool
 }
 
 // StringSyntax names the string forms the scanner reads for a language; the others the token pattern reads.
@@ -108,17 +113,35 @@ const (
 	DartStrings                         // "…", '…', triple-quoted, raw r"…"; holes ${…} and $name
 )
 
+// Line comments: one ends at its line's end; in C and C++ a backslash right before the line's end joins the next
+// line to it first, comment included.
+const (
+	lineComment          = `//[^\n]*`
+	continuedLineComment = `//(?:\\\r?\n|[^\n])*`
+)
+
 // cLikeTokens splits code with // and /* */ comments into tokens; literals are the language's string forms.
 func cLikeTokens(literals string, strings StringSyntax) Tokens {
+	return commentedTokens(lineComment, literals, strings)
+}
+
+// nestingTokens are cLikeTokens for a language whose block comments nest.
+func nestingTokens(literals string, strings StringSyntax) Tokens {
+	tokens := cLikeTokens(literals, strings)
+	tokens.NestedComments = true
+	return tokens
+}
+
+func commentedTokens(line, literals string, strings StringSyntax) Tokens {
 	if literals != "" { // "" for a language whose scanner reads every string
 		literals += "|"
 	}
-	return Tokens{Strings: strings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>//[^\n]*|/\*[\s\S]*?(?:\*/|\z))|(?P<lit>` + literals +
+	return Tokens{Strings: strings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>` + line + `|/\*[\s\S]*?(?:\*/|\z))|(?P<lit>` + literals +
 		`[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_$][\pL\pN_$]*)|(?P<p>.)`)}
 }
 
 func pythonTokens() Tokens {
-	return Tokens{Strings: PythonStrings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>#[^\n]*)|(?P<lit>(?i:[rbu]{0,2})(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_][\pL\pN_]*)|(?P<p>.)`)}
+	return Tokens{Strings: PythonStrings, Pattern: regexp.MustCompile(`(?P<ws>\s+)|(?P<com>#[^\n]*)|(?P<lit>(?i:[rbu]{0,2})(?:` + tripleQuoted + "|" + strings.ReplaceAll(tripleQuoted, `"`, `'`) + `|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|[0-9][\pL\pN_.]*|\.[0-9][\pL\pN_]*)|(?P<id>[\pL_][\pL\pN_]*)|(?P<p>.)`)}
 }
 
 // rustLiterals are Rust's strings and characters the token pattern reads; the scanner reads raw strings.
