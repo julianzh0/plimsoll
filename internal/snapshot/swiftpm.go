@@ -21,8 +21,6 @@ var (
 	swiftName = regexp.MustCompile(`^[ \t\r\n]*name:[ \t\r\n]*"(?P<value>[^"\n]*)"`)
 	// swiftPath is a path argument.
 	swiftPath = regexp.MustCompile(`\bpath:[ \t\r\n]*"(?P<value>[^"\n]*)"`)
-	// swiftTokens find a manifest's comments, and its strings that may hold "//" (a url).
-	swiftTokens = conventions.SwiftTokens()
 	// swiftPackageDeclaration is the Package(...) a manifest declares.
 	swiftPackageDeclaration = regexp.MustCompile(`\bPackage\(`)
 )
@@ -113,7 +111,8 @@ func swiftTargetFolders(content []byte) (map[string]string, bool) {
 
 // swiftManifest is a Package.swift's text with its comments blanked, and whether it declares a Package.
 func swiftManifest(content []byte) (string, bool) {
-	text := string(withPartsBlanked(swiftTokens, content, func(t token) bool { return t.comment }))
+	// the scanner finds the comments, past strings that may hold "//" (a url)
+	text := string(withPartsBlanked(conventions.SwiftTokens(), content, func(t token) bool { return t.comment }))
 	return text, swiftPackageDeclaration.MatchString(text)
 }
 
