@@ -28,7 +28,7 @@ runs: scan
 | `TestNoticesNameEveryRedistributedComponent` | `cmd/plimsoll/guard_test.go` | unit | R-5 | — |
 | `TestTheSetupPageCarriesTheReadmeCommands` | `cmd/plimsoll/guard_test.go` | unit | R-6 | — |
 | `TestTheGuardTableAsImportRulesFindsWhatTheGuardFinds` | `cmd/plimsoll/import_rules_test.go` | unit | R-4 | — |
-| `TestE2EProgramAnswersAndEndsOnASignal` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | G-6 |
+| `TestE2EProgramAnswersAndEndsOnASignal` | `cmd/plimsoll/signal_e2e_test.go` | e2e | — | G-6 |
 | `TestE2EEndOfInputEndsTheProcess` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | G-6 |
 | `TestE2EArgumentsOnlyPrint` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
 | `TestE2EATerminalAsInputGetsAHintAndStillServes` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |

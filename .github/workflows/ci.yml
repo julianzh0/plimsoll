@@ -1,7 +1,7 @@
 name: CI
 
-# Every push to main and every pull request runs make qa on GitHub-hosted arm64 and amd64 runners, and the unit and
-# integration tests on a Windows runner.
+# Every push to main and every pull request runs make qa on GitHub-hosted arm64 and amd64 runners, and the unit,
+# integration and end-to-end tests on a Windows runner.
 on:
   push:
     branches: [main]
@@ -152,7 +152,7 @@ jobs:
             unit.json
             unit.log
 
-  # The unit and integration tests on Windows with Git for Windows' defaults (line endings converted on checkout), so
+  # The unit, integration and end-to-end tests on Windows with Git for Windows' defaults (line endings converted on checkout), so
   # paths with spaces or other letters, separators and CRLF files are checked where users meet them.
   windows:
     runs-on: windows-latest
@@ -167,6 +167,7 @@ jobs:
       - run: git --version
       - run: go test -count=1 -shuffle=on -p 1 ./...
       - run: go test -count=1 -shuffle=on -p 1 -tags integration -run '^TestIntegration' ./...
+      - run: go test -count=1 -shuffle=on -p 1 -tags e2e -run '^TestE2E' ./...
 
   # The MCP bundle the release attaches: packed from this tree, started as a client starts it on this runner's
   # processor, and its server.json validated by the MCP registry.

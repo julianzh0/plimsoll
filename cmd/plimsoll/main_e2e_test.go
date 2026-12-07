@@ -3,18 +3,16 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"slices"
 	"strings"
-	"syscall"
 	"testing"
-
-	"github.com/julianzh0/plimsoll/internal/gitrepo/gitrepotest"
 )
 
 const (
@@ -31,7 +29,14 @@ func TestMain(m *testing.M) {
 		return
 	}
 	binary := filepath.Join(directory, "plimsoll")
-	build := []string{"build", "-race", "-buildvcs=false", "-o", binary}
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+	build := []string{"build", "-buildvcs=false", "-o", binary}
+	// The program is built with the race detector when these tests are: Windows runs them without it (no cgo).
+	if info, ok := debug.ReadBuildInfo(); ok && slices.Contains(info.Settings, debug.BuildSetting{Key: "-race", Value: "true"}) {
+		build = append(build, "-race")
+	}
 	// make e2e collects coverage. go test sets GOCOVERDIR to a folder of its own, so the folder comes under another
 	// name, and the program, which inherits this environment, writes its coverage there.
 	if coverage := os.Getenv("PLIMSOLL_COVERDIR"); coverage != "" {
@@ -63,38 +68,6 @@ func runBinary(t *testing.T, stdin string, args ...string) (stdout, stderr strin
 	p.Stdout, p.Stderr = &out, &errOut
 	code = p.exitCode(t, p.Run())
 	return out.String(), errOut.String(), code
-}
-
-func TestE2EProgramAnswersAndEndsOnASignal(t *testing.T) {
-	repo := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: map[string]string{"src/a.ts": "a\n"}})
-	command := runCommand(t)
-	stdin, err := command.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stdoutPipe, err := command.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = stdin.Close() })
-	request := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{"repository":"` + repo.Dir +
-		`","base":"HEAD"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}` + "\n"
-	if _, err := io.WriteString(stdin, request); err != nil {
-		t.Fatal(err)
-	}
-	line, err := bufio.NewReader(stdoutPipe).ReadString('\n')
-	if err != nil || !strings.Contains(line, `"question":"status"`) || !strings.HasPrefix(line, `{"jsonrpc":"2.0","id":1,"result":`) {
-		t.Fatalf("the program's first line = %q, %v; want the status result", line, err)
-	}
-	if err := command.Process.Signal(syscall.SIGTERM); err != nil {
-		t.Fatal(err)
-	}
-	if code := command.exitCode(t, command.Wait()); code != 0 {
-		t.Errorf("the program ended with exit code %d after SIGTERM, want 0", code)
-	}
 }
 
 func TestE2EEndOfInputEndsTheProcess(t *testing.T) {

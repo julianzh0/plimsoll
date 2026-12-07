@@ -106,7 +106,7 @@ fmt-check:
 vet:
 	go vet $(TAGS) ./...
 
-# vet-windows checks the Windows build from any machine: no Windows runner tests it.
+# vet-windows checks the Windows build before a push; CI's Windows job runs the tests there, and Windows arm64 only builds.
 vet-windows:
 	GOOS=windows GOARCH=amd64 go vet $(TAGS) ./...
 	GOOS=windows GOARCH=arm64 go build -o /dev/null ./cmd/plimsoll
