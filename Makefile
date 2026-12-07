@@ -51,8 +51,9 @@ export GOFLAGS := -mod=readonly
 .NOTPARALLEL:
 .PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
 
-qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map workarounds check-scripts \
-	allowlists-proof gosec-entries actions secrets-history vuln cover
+# The secret scans run first: a check that prints source must not run while a secret is in the code.
+qa: check-tools allowlists-proof secrets-history fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files \
+	test-map workarounds check-scripts gosec-entries actions vuln cover
 
 fix: install-golangci-lint
 	$(LINT) fmt

@@ -6,6 +6,13 @@ run:
     - e2e
     - grammars
 
+# A finding prints as file:line: message, without its source line, so a secret in the code reaches no log.
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: false
+
 linters:
   default: none
   enable:
