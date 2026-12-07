@@ -386,7 +386,7 @@ runs: scan
 | `TestDeeplyNestedHolesAreRead` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `FuzzEachToken` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestCommentsEndWhereTheirLanguageEndsThem` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
-| `TestMaskedBlanksCommentsAndRawStringsAndKeepsStrings` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
+| `TestMaskedBlanksCommentsAndMultilineStringsAndKeepsStrings` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestGlobMatchesTriesNoFailedPositionAgain` | `internal/snapshot/tsconfig_internal_test.go` | unit | — | — |
 | `TestUnitsAreTheDeclarationsOfAFileWithTheNamesTheyDeclareDirectly` | `internal/snapshot/units_internal_test.go` | unit | — | — |
 | `TestAnAttributeBeforeAUnitIsPartOfIt` | `internal/snapshot/units_internal_test.go` | unit | — | — |

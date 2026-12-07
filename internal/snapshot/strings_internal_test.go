@@ -147,9 +147,9 @@ func FuzzEachToken(f *testing.F) {
 	})
 }
 
-// Before includes are read line by line, comments and raw strings are blanked and other strings kept, line ends
-// kept; many R" that open no raw string are read in one pass.
-func TestMaskedBlanksCommentsAndRawStringsAndKeepsStrings(t *testing.T) {
+// Before includes are read line by line, comments and strings that span a line end are blanked and other strings kept,
+// line ends kept; many R" that open no raw string are read in one pass.
+func TestMaskedBlanksCommentsAndMultilineStringsAndKeepsStrings(t *testing.T) {
 	opener := strings.Repeat("x = R\"\n", 50000)
 	cases := map[string]string{
 		"a // b\nc": "a     \nc",
@@ -170,7 +170,12 @@ func TestMaskedBlanksCommentsAndRawStringsAndKeepsStrings(t *testing.T) {
 		}
 	}
 	cpp, _ := conventions.Default().LanguageOf("a.cpp")
-	if got := string(masked(cpp, []byte("s = R\"(\n#include \"x.h\"\n)\";"))); got != "s =    \n              \n  ;" {
-		t.Errorf("masked(a raw string) = %q, want it blanked", got)
+	for text, want := range map[string]string{
+		"s = R\"(\n#include \"x.h\"\n)\";": "s =    \n              \n  ;",
+		"s = \"a\\\n#include <x.h>\";":     "s =    \n               ;",
+	} {
+		if got := string(masked(cpp, []byte(text))); got != want {
+			t.Errorf("masked(%q) = %q, want the multi-line string blanked", text, got)
+		}
 	}
 }

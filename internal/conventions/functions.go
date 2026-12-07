@@ -1,8 +1,6 @@
 package conventions
 
-import (
-	"regexp"
-)
+import "regexp"
 
 // FunctionKinds names, by the kinds of a grammar's nodes, what a function is and what counts in it.
 type FunctionKinds struct {
