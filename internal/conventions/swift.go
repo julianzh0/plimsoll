@@ -2,11 +2,16 @@ package conventions
 
 import "regexp"
 
+// SwiftTokens is how Swift's code is split into tokens: its own files' and its package manifest's.
+func SwiftTokens() Tokens {
+	return nestingTokens("", SwiftStrings)
+}
+
 // swiftLanguage is the entry for Swift. An import names a module: a target of Package.swift, whose folder holds every
 // file of it, at any depth.
 func swiftLanguage() Language {
 	return Language{
-		Name: "swift", Functions: swiftFunctions(), Tokens: cLikeTokens("", SwiftStrings), Extensions: []string{".swift"}, Grammar: "swift", Query: swiftQuery, Declarations: swiftDeclarations,
+		Name: "swift", Functions: swiftFunctions(), Tokens: SwiftTokens(), Extensions: []string{".swift"}, Grammar: "swift", Query: swiftQuery, Declarations: swiftDeclarations,
 		Units: swiftUnits, LayoutCode: LayoutCode{LineBreaks: true}, Peers: TargetPeers,
 		Library: &Library{Manifest: "Package.swift", Is: regexp.MustCompile(`\.library\(`)},
 		Imports: Imports{

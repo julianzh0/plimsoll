@@ -12,9 +12,6 @@ func cLanguage() Language {
 }
 
 var (
-	// cComments are a string, a character literal, a line comment and a block comment; the strings are matched so a
-	// comment marker inside one starts no comment.
-	cComments = regexp.MustCompile(`"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/`)
 	// cIncludeQuoted is an include in quotes: looked for beside the including file first, then in the include folders.
 	// An include under #if is read whatever its condition, so the includes of every platform and option count: the
 	// build's flags decide which branch is taken.
@@ -35,7 +32,7 @@ func cFamily(name string, extensions, units []string) Language {
 		functions, macros, strings = cppFunctions(), cppMacros(), CppRawStrings
 	}
 	return Language{
-		Name: name, Extensions: extensions, Literals: cComments, Functions: functions, Macros: macros, Tokens: cLikeTokens(`(?:u8|[uUL])?(?:`+doubleQuoted+"|"+character+`)`, strings),
+		Name: name, Extensions: extensions, Functions: functions, Macros: macros, Tokens: commentedTokens(continuedLineComment, `(?:u8|[uUL])?(?:`+cDoubleQuoted+"|"+character+`)`, strings),
 		Grammar: name, Query: cQuery, Declarations: declarations, Units: unitQuery, Peers: HeaderPeers, LineReadWhenBroken: true,
 		Imports: Imports{
 			Statements: []ImportForm{{Pattern: cIncludeQuoted}, {Pattern: cIncludeAngled}},

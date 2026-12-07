@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/julianzh0/plimsoll/internal/conventions"
 )
 
 var (
@@ -19,8 +21,6 @@ var (
 	swiftName = regexp.MustCompile(`^[ \t\r\n]*name:[ \t\r\n]*"(?P<value>[^"\n]*)"`)
 	// swiftPath is a path argument.
 	swiftPath = regexp.MustCompile(`\bpath:[ \t\r\n]*"(?P<value>[^"\n]*)"`)
-	// swiftComment is a comment of a manifest, after the strings that may hold "//" (a url).
-	swiftComment = regexp.MustCompile(`"(?:[^"\\\n]|\\.)*"|//[^\n]*|/\*(?s:.*?)\*/`)
 	// swiftPackageDeclaration is the Package(...) a manifest declares.
 	swiftPackageDeclaration = regexp.MustCompile(`\bPackage\(`)
 )
@@ -111,7 +111,8 @@ func swiftTargetFolders(content []byte) (map[string]string, bool) {
 
 // swiftManifest is a Package.swift's text with its comments blanked, and whether it declares a Package.
 func swiftManifest(content []byte) (string, bool) {
-	text := withoutComments(swiftComment, string(content))
+	// the scanner finds the comments, past strings that may hold "//" (a url)
+	text := string(withPartsBlanked(conventions.SwiftTokens(), content, func(t token) bool { return t.comment }))
 	return text, swiftPackageDeclaration.MatchString(text)
 }
 

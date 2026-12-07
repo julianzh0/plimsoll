@@ -92,13 +92,13 @@ runs: scan
 | `TestEveryKindOfMarkIsInExactlyOneArea` | `internal/conventions/areas_test.go` | unit | — | — |
 | `TestDocumentsNameEveryMarkOfTheCode` | `internal/conventions/areas_test.go` | unit | R-7 | — |
 | `TestEveryKindAFunctionTableNamesIsInItsGrammar` | `internal/conventions/functions_test.go` | unit | — | — |
+| `TestAStringEndsWhereTheCompilerEndsIt` | `internal/conventions/functions_test.go` | unit | — | — |
 | `TestEveryLanguageNamesItsImportForms` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestEveryEntryQueryCompiles` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestNoEntryReadsAFactBothWays` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestJavaScriptFilesAreReadByTheTSXGrammar` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestImportFormsFindEachStatement` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestComputedAndWholeFilePatterns` | `internal/conventions/imports_test.go` | unit | — | — |
-| `TestLiteralsBlankCommentsAndKeepStrings` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestHeadersAreTheSuffixesRunOnlyThroughAnInclude` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestTestDefinitionMatchesOnlyStatementStarts` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestSuffixIsTheLastExtension` | `internal/conventions/rules_test.go` | unit | — | — |
@@ -386,7 +386,8 @@ runs: scan
 | `TestStringsAreLiteralPiecesAndTheirHolesCode` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestDeeplyNestedHolesAreRead` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `FuzzEachToken` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
-| `TestRawStringOpenersAreReadInOnePass` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
+| `TestCommentsEndWhereTheirLanguageEndsThem` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
+| `TestMaskedBlanksCommentsFillsMultilineStringsAndKeepsStrings` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestGlobMatchesTriesNoFailedPositionAgain` | `internal/snapshot/tsconfig_internal_test.go` | unit | — | — |
 | `TestUnitsAreTheDeclarationsOfAFileWithTheNamesTheyDeclareDirectly` | `internal/snapshot/units_internal_test.go` | unit | — | — |
 | `TestAnAttributeBeforeAUnitIsPartOfIt` | `internal/snapshot/units_internal_test.go` | unit | — | — |

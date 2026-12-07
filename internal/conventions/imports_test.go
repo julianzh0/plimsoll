@@ -304,36 +304,6 @@ func computedCases() map[string]map[string]int {
 	}
 }
 
-func TestLiteralsBlankCommentsAndKeepStrings(t *testing.T) {
-	cases := map[string]map[string]string{ // per language with a Literals pattern: a text, and what stays of it
-		"c":   commentCases(),
-		"cpp": commentCases(),
-	}
-	blank := func(match string) string {
-		if match[0] == '"' || match[0] == '\'' {
-			return match
-		}
-		return strings.Map(func(r rune) rune {
-			if r == '\n' {
-				return r
-			}
-			return ' '
-		}, match)
-	}
-	for _, l := range Default().Languages {
-		texts, has := cases[l.Name]
-		if (l.Literals != nil) != has {
-			t.Errorf("%s: a Literals pattern %v, cases %v", l.Name, l.Literals != nil, has)
-			continue
-		}
-		for text, want := range texts {
-			if got := l.Literals.ReplaceAllStringFunc(text, blank); got != want {
-				t.Errorf("%s Literals in %q leaves %q, want %q", l.Name, text, got, want)
-			}
-		}
-	}
-}
-
 // includeCases are the import cases of the C and C++ entries, which read includes alike.
 func includeCases() map[string][]string {
 	return map[string][]string{
@@ -350,18 +320,6 @@ func includeComputedCases() map[string]int {
 	return map[string]int{
 		"#include CONFIG_H": 1, "  #  include FT_FREETYPE_H\n#include BOOST_PP_ITERATE()": 2,
 		"#include \"a.h\"": 0, "#include <a.h>": 0, "#include_next <a.h>": 0, "#includes": 0, "// #include X": 0,
-	}
-}
-
-// commentCases are texts and what stays of them once their comments are blanked.
-func commentCases() map[string]string {
-	return map[string]string{
-		"a // b\nc": "a     \nc",
-		"/*\n#include \"x.h\"\n*/\n#include \"y.h\"": "  \n              \n  \n#include \"y.h\"",
-		"#include <a.h> /* b */ // c":                "#include <a.h>             ",
-		"x = 1; /* a // b */ y = 2; // z":            "x = 1;              y = 2;     ",
-		"/**/ a /***/ b":                             "     a       b",
-		"s = \"/*\"; c = '\"'; x /* y */":            "s = \"/*\"; c = '\"'; x        ",
 	}
 }
 

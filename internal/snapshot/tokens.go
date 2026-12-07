@@ -18,6 +18,7 @@ type token struct {
 	start, end int  // byte offsets into the text
 	word       bool // a name or a quoted literal
 	identifier bool // a name
+	comment    bool // a comment: only eachPart's spans yield one
 }
 
 // tokensOf splits text by a language's token pattern; comments and white space are no tokens.
@@ -44,12 +45,20 @@ type scanFrame struct {
 // holes and from the last hole to its closing delimiter, and the code in a hole as code, until the hole's closer at
 // its own bracket level. A string still open at the end of the text ends there.
 func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[token] {
+	return eachPart(tokens, text, firstLine, false)
+}
+
+// eachPart is eachToken; with spans it yields the comments too, and only where each part stands: no hash, no line.
+func eachPart(tokens conventions.Tokens, text []byte, firstLine int, spans bool) iter.Seq[token] {
 	pattern := tokens.Pattern
 	ws, com := pattern.SubexpIndex("ws"), pattern.SubexpIndex("com")
 	id, lit := pattern.SubexpIndex("id"), pattern.SubexpIndex("lit")
 	return func(yield func(token) bool) {
 		line, last := firstLine, 0
 		emit := func(start, end int, word, identifier bool) bool {
+			if spans {
+				return yield(token{start: start, end: end, word: word, identifier: identifier})
+			}
 			line += bytes.Count(text[last:start], []byte("\n"))
 			last = start
 			h := fnv.New64a()
@@ -93,6 +102,14 @@ func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[t
 				return
 			}
 			start, end := at+m[0], at+m[1]
+			if m[2*com] >= 0 {
+				if tokens.NestedComments && text[start+1] == '*' {
+					end = nestedCommentEnd(text, start)
+				}
+				if spans && !yield(token{start: start, end: end, comment: true}) {
+					return
+				}
+			}
 			at = end
 			if m[2*ws] >= 0 || m[2*com] >= 0 {
 				continue
@@ -112,6 +129,28 @@ func eachToken(tokens conventions.Tokens, text []byte, firstLine int) iter.Seq[t
 			}
 		}
 	}
+}
+
+// nestedCommentEnd is the end of the block comment that starts at start, in a language whose block comments nest:
+// after the */ that closes its own /*, or the end of the text.
+func nestedCommentEnd(text []byte, start int) int {
+	depth := 0
+	for i := start; i+1 < len(text); {
+		switch {
+		case text[i] == '/' && text[i+1] == '*':
+			depth++
+			i += 2
+		case text[i] == '*' && text[i+1] == '/':
+			depth--
+			i += 2
+			if depth == 0 {
+				return i
+			}
+		default:
+			i++
+		}
+	}
+	return len(text)
 }
 
 // scanString reads the string on top of the stack from at: to its closer, which pops it, to a hole's opener, which
@@ -158,6 +197,9 @@ func scanString(text []byte, stack []scanFrame, at int, emit func(start, end int
 				continue
 			}
 			i += len(f.escape) + 1
+			if i < len(text) && text[i-1] == '\r' && text[i] == '\n' {
+				i++ // an escaped line end is both its bytes
+			}
 		case f.dollarName && text[i] == '$' && identifierEnd(text, i+1) > i+1:
 			end := identifierEnd(text, i+1)
 			if !emit(s.piece, i+1, true, false) || !emit(i+1, end, true, true) {
