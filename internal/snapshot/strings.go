@@ -85,8 +85,12 @@ func quotedAt(text []byte, at int, form stringForm, escapesInTriple bool) (strin
 	return form, 1, true
 }
 
-// cppRawAt is a C++ raw string, R"d(…)d" with an optional u8, u, U or L before it: d is at most 16 characters, none of
-// them a space, a parenthesis, a backslash or a control character; otherwise no raw string starts.
+// cppDelimiterLength is the longest delimiter of a C++ raw string: "A d-char-sequence shall consist of at most 16
+// characters" (C++ working draft, [lex.string] paragraph 2).
+const cppDelimiterLength = 16
+
+// cppRawAt is a C++ raw string, R"d(…)d" with an optional u8, u, U or L before it: d is at most cppDelimiterLength
+// characters, none of them a space, a parenthesis, a backslash or a control character; otherwise no raw string starts.
 func cppRawAt(text []byte, at int) (stringForm, int, bool) {
 	i := at
 	for _, prefix := range []string{"u8", "u", "U", "L"} {
@@ -100,13 +104,13 @@ func cppRawAt(text []byte, at int) (stringForm, int, bool) {
 	}
 	i += 2
 	start := i
-	for i < len(text) && i-start <= 16 && text[i] != '(' {
+	for i < len(text) && i-start <= cppDelimiterLength && text[i] != '(' {
 		if c := text[i]; c <= ' ' || c == ')' || c == '\\' || c == 0x7f {
 			return stringForm{}, 0, false
 		}
 		i++
 	}
-	if i >= len(text) || text[i] != '(' || i-start > 16 {
+	if i >= len(text) || text[i] != '(' || i-start > cppDelimiterLength {
 		return stringForm{}, 0, false
 	}
 	return stringForm{closer: ")" + string(text[start:i]) + `"`}, i + 1 - at, true

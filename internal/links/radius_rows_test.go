@@ -1,8 +1,8 @@
 package links
 
 import (
+	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -10,15 +10,12 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot/snapshottest"
 
 	"github.com/julianzh0/plimsoll/internal/answer"
-	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// countedRadius counts the radius of a walk's result over Go alone, listing at most three paths; known are the files whose
-// imports are read.
+// countedRadius counts the radius of a walk's result over Go alone; known are the files whose imports are read.
 func countedRadius(r snapshot.Radius, known ...string) (*answer.Radius, []answer.Statistic, []string) {
 	s := snapshot.Snapshot{Radius: r}
-	s.Limits.RadiusPaths = conventions.Limit{Value: 3}
 	g := graph{known: map[string]bool{}}
 	for _, k := range known {
 		g.known[k] = true
@@ -62,16 +59,15 @@ func TestTheRadiusOfEveryKindOfChangedFileAndUser(t *testing.T) {
 		},
 	}, "p1.go", "p2.go", "t_test.go", "v.go", "o.go", "x.ts", "a.go", "e.ts")
 	want := answer.Radius{State: answer.RadiusAtLeast, Files: 5, ByName: 3, AsWhole: 2, Product: 2, Tests: 2, Other: 1,
-		InChange: 1, Paths: []string{"p1.go", "p2.go", "t_test.go"}, Omitted: 2, Folders: []answer.FolderCount{},
+		InChange: 1, Paths: []string{"p1.go", "p2.go", "t_test.go", "v.go", "o.go"}, Folders: []answer.FolderCount{},
 		Changed: answer.ChangedFiles{All: 7, ByName: 1, AsWhole: 1, Deleted: 1, NothingAltered: 1, NotCounted: 3}}
-	if !reflect.DeepEqual(*r, want) {
+	if fmt.Sprintf("%#v", *r) != fmt.Sprintf("%#v", want) {
 		t.Errorf("radius = %+v\nwant     %+v", *r, want)
 	}
 	if want := []string{
 		"blast radius: at least 5 files (2 product, 2 test, 1 other); 2 of them count because a changed file counts as a " +
 			"whole; 7 changed code files: 1 altered names, 1 as a whole, 1 deleted, 1 altered no name, 3 not counted; " +
 			"1 more user is a file the change touched",
-		"blast radius files: `p1.go`, `p2.go`, `t_test.go` and 2 more (0 product, 1 test, 1 other)",
 	}; !slices.Equal(notes(rows), want) {
 		t.Errorf("rows = %q\nwant   %q", notes(rows), want)
 	}
@@ -96,7 +92,6 @@ func TestTheRadiusRowSaysWhatTheNumberIs(t *testing.T) {
 			Users:   []snapshot.User{{Path: "u.go", Role: snapshot.Product, ByName: []string{"go"}, Outside: []string{"go"}}},
 		}, []string{"u.go"}, []string{
 			"blast radius: 1 file (1 product, 0 test); 1 changed code file: 1 altered names",
-			"blast radius files: `u.go`",
 		}},
 		{"a lower bound without files", snapshot.Radius{
 			Changed: []snapshot.ChangedFile{{Path: "a.go", Language: "go", State: snapshot.ByName}},
@@ -137,6 +132,8 @@ func TestTheImportersOfTheChangeInExactWords(t *testing.T) {
 		"internal/b/b_test.go": pkg("b", "internal/z", "var t = z.Zed()"),
 		"examples/e/e.go":      pkg("e", "internal/z", "var E = z.Zed()"),
 		"internal/y/y.go":      pkg("y", "internal/a", "var Y = a.Run()"),
+		"internal/x/x.go":      pkg("x", "internal/a", "var X = a.Run()"),
+		"internal/w/w.go":      pkg("w", "internal/a", "var W = a.Run()"),
 		"main.go":              pkg("main", "internal/b", "func main() { _ = b.B }"),
 	}
 	now := maps.Clone(base)
@@ -150,10 +147,10 @@ func TestTheImportersOfTheChangeInExactWords(t *testing.T) {
 		}
 	}
 	want := []string{
-		"importers of the change : 4 files directly (2 product, 1 test, 1 other), 5 at any distance (3 product, 1 test, 1 other); " +
-			"in `internal/b/` 2, the root 1, `examples/e/` 1, 1 in other folders; 3 of 5 product code files",
+		"importers of the change : 6 files directly (4 product, 1 test, 1 other), 7 at any distance (5 product, 1 test, 1 other); " +
+			"in `internal/b/` 2, the root 1, `examples/e/` 1, `internal/w/` 1, `internal/x/` 1, 1 in other folders; 5 of 7 product code files",
+		"direct importers of internal/a/: 3 files; 3 product, 0 test",
 		"direct importers of internal/z/: 3 files; 1 product, 1 test, 1 other",
-		"direct importers of internal/a/: 1 file; 1 product, 0 test",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("rows =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

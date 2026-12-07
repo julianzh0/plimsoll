@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"math/rand/v2"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -37,7 +38,7 @@ func TestCompareLinesFindsWhatWasAddedAndRemoved(t *testing.T) {
 		{"a\nb\n", "a\r\nb\r\n", nil, nil}, // a checkout with other line endings changes no line
 		{"a\nb\n", "a\r\nx\r\n", []LineRange{{2, 2}}, []LineRange{{2, 2}}},
 	}
-	rng := rand.New(rand.NewPCG(7, 11))
+	rng := rand.New(rand.NewPCG(7, 11)) // a fixed seed: a failing case repeats
 	random := func() string {
 		var b strings.Builder
 		for range rng.IntN(40) {
@@ -62,18 +63,36 @@ func TestCompareLinesFindsWhatWasAddedAndRemoved(t *testing.T) {
 			t.Errorf("compareLines(random pair %d) = added %v, removed %v; what stays differs:\n%q\n%q", i, got.added, got.removed, base, now)
 		}
 	}
-	var a, b bytes.Buffer
-	a.WriteString("first\n")
-	b.WriteString("first\n")
-	for i := range 7998 {
-		fmt.Fprintf(&a, "base %d\n", i)
-		fmt.Fprintf(&b, "now %d\n", i)
+	// two fully different files of n lines between a common first and last line
+	pair := func(n int) ([]byte, []byte) {
+		var a, b bytes.Buffer
+		a.WriteString("first\n")
+		b.WriteString("first\n")
+		for i := range n - 2 {
+			fmt.Fprintf(&a, "base %d\n", i)
+			fmt.Fprintf(&b, "now %d\n", i)
+		}
+		a.WriteString("last\n")
+		b.WriteString("last\n")
+		return a.Bytes(), b.Bytes()
 	}
-	a.WriteString("last\n")
-	b.WriteString("last\n")
-	past := compareLines(a.Bytes(), b.Bytes())
+	past := compareLines(pair(8000))
 	if !slices.Equal(past.removed, []LineRange{{2, 7999}}) || !slices.Equal(past.added, []LineRange{{2, 7999}}) {
 		t.Errorf("compareLines(a pair past %d steps) = added %v, removed %v; want [{2 7999}] both", compareSteps, past.added, past.removed)
+	}
+	// Memory per compared pair grows with its length, not its square. test-policy: the process-wide allocation
+	// counter is read because allocation is the harm and Go has no per-test counter; this test runs alone and
+	// compares two of its own readings.
+	allocated := func(n int) uint64 {
+		a, b := pair(n)
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		compareLines(a, b)
+		runtime.ReadMemStats(&after)
+		return after.TotalAlloc - before.TotalAlloc
+	}
+	if small, large := allocated(4000), allocated(8000); large >= 3*small {
+		t.Errorf("compareLines(fully different pairs of 4,000 and 8,000 lines) allocated %d and %d bytes, want less than three times as much for twice the lines", small, large)
 	}
 }
 

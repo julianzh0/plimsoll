@@ -87,7 +87,7 @@ func (r *Repo) TryGit(args ...string) error {
 }
 
 func (r *Repo) run(args []string) ([]byte, error) {
-	command := exec.Command("git", append([]string{"-C", r.Dir}, args...)...)
+	command := exec.CommandContext(r.t.Context(), "git", append([]string{"-C", r.Dir}, args...)...)
 	date := time.Date(2026, 1, 1, 0, 0, r.commits, 0, time.UTC).Format(time.RFC3339)
 	command.Env = append(command.Environ(),
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",

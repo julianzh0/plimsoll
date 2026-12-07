@@ -11,9 +11,6 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// shown is how many files the ranked rows name.
-const shown = 3
-
 const importersNote = "importers of the change: untouched files that import a changed code file, directly or at any " +
 	"distance; a deleted or renamed file counts the importers of its old path; the share is of the product code files " +
 	"whose imports are read"
@@ -117,7 +114,11 @@ func importersOfChange(s snapshot.Snapshot, now, before graph) changeImporters {
 func importerRows(s snapshot.Snapshot, now, before graph, radius *answer.Radius) []answer.Statistic {
 	r := importersOfChange(s, now, before)
 	radius.Direct, radius.Total = importersCount(now, r.direct), importersCount(now, r.total)
-	radius.Folders, radius.OtherFolders = answer.Folders(r.total)
+	folders := answer.Folders(r.total) // named in one sentence of the radius row: Fit never cuts inside one
+	radius.Folders = folders[:min(len(folders), snapshot.NamesShown)]
+	for _, f := range folders[len(radius.Folders):] {
+		radius.OtherFolders += f.Files
+	}
 	radius.ImportersInChange = r.inside
 	direct := answer.Plural(radius.Direct.Files, "file") + " directly"
 	if radius.Direct.Files > 0 {
@@ -171,7 +172,7 @@ func mostDirectRows(now graph, changed []string, touched map[string]bool) []answ
 	}
 	slices.SortStableFunc(ranked, func(a, b importerRow) int { return cmp.Compare(len(b.importers), len(a.importers)) })
 	var rows []answer.Statistic
-	for _, r := range ranked[:min(shown, len(ranked))] {
+	for _, r := range ranked {
 		rows = append(rows, answer.Statistic{
 			Name: "direct importers of", Subject: r.subject, Note: answer.Plural(len(r.importers), "file") + "; " + split(now, r.importers),
 		})
@@ -179,10 +180,10 @@ func mostDirectRows(now graph, changed []string, touched map[string]bool) []answ
 	return rows
 }
 
-// top are the rows with the highest values, at most shown of them; the rows come sorted by path, so a tie keeps it.
+// top sorts the rows by value, the highest first; the rows come sorted by path, so a tie keeps it.
 func top(rows []answer.Statistic) []answer.Statistic {
 	slices.SortStableFunc(rows, func(a, b answer.Statistic) int { return cmp.Compare(*b.Value, *a.Value) })
-	return rows[:min(shown, len(rows))]
+	return rows
 }
 
 // roles counts files by role.

@@ -23,7 +23,7 @@ func sample() snapshot.Snapshot {
 			Docs: snapshot.Lines{Added: 40}, TestPerProduct: &ratio,
 		},
 		History:    snapshot.History{Read: 12, Usable: 11},
-		Unverified: []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}},
+		Unverified: []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}, {Suffix: ".awk", Files: 1, Lines: 41}},
 		Untracked:  3, Missing: []string{"data/big.bin"}, Unparsed: []string{"src/big.ts", "src/huge.ts"}, SyntaxErrors: []string{"src/a.py"},
 		Areas: conventions.Default().Areas,
 	}
@@ -68,7 +68,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts` and 1 more in `report`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -154,7 +154,7 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"Detectors run: shape.\n" +
 		"Not analysed:\n" +
 		"- shape: no `.env.example`, so no settings count\n" +
-		"- repository: not verified for `.sh` (7 lines in 2 files)\n" +
+		"- repository: not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file)\n" +
 		"- repository: 3 untracked files\n" +
 		"- repository: content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`)\n" +
 		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
@@ -166,68 +166,6 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 	status := strings.Split(Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording()), "\n")
 	if !strings.Contains(lines[0], "report:") || !strings.HasPrefix(lines[1], "Areas: ") || lines[3] != status[3] {
 		t.Errorf("Render(report) header = %q, areas %q, footprint %q; want report, its areas and the footprint of status %q", lines[0], lines[1], lines[3], status[3])
-	}
-}
-
-func TestReportGroupsALongRunOfStandingItems(t *testing.T) {
-	var f Findings
-	for _, path := range []string{"docs/a/x1.md", "docs/a/x2.md", "docs/b/y.md", "s1.ts", "src/s2.ts", "src/s3.ts", "src/s4.ts", "docs/b/deep/z.md", "src/s5.ts"} {
-		f.Marks = append(f.Marks, fileMark(path, Standing))
-	}
-	f.Marks = append(f.Marks, Mark{ID: "shape.test-ratio:repository", Change: Standing, Confidence: Exact, Subject: Subject{Kind: "repository"}, Hint: "h."})
-	for i := range 7 {
-		name := fmt.Sprintf("S%d", i)
-		f.Marks = append(f.Marks, Mark{ID: ID("shape", "named", name), Change: Standing, Confidence: Candidate, Subject: Subject{Kind: "setting", Names: []string{name}}, Hint: "h."})
-	}
-	report := Render(Assemble(Report, "0.1.0", sample(), []Result{{"shape", f}}), wording())
-	start := strings.Index(report, "Standing (already at the base, not grown):\n")
-	end := strings.Index(report, "History:")
-	want := "Standing (already at the base, not grown):\n" +
-		"- sentence of shape.file-size:docs/a/x1.md id: shape.file-size:docs/a/x1.md\n" +
-		"- sentence of shape.file-size:docs/a/x2.md id: shape.file-size:docs/a/x2.md\n" +
-		"- sentence of shape.file-size:docs/b/y.md id: shape.file-size:docs/b/y.md\n" +
-		"- sentence of shape.file-size:s1.ts id: shape.file-size:s1.ts\n" +
-		"- sentence of shape.file-size:src/s2.ts id: shape.file-size:src/s2.ts\n" +
-		"- 4 more `shape.file-size` items, in `src/` 3, `docs/b/` 1\n" +
-		"- sentence of shape.test-ratio:repository id: shape.test-ratio:repository\n" +
-		"- sentence of shape.named:S0 id: shape.named:S0\n" +
-		"- sentence of shape.named:S1 id: shape.named:S1\n" +
-		"- sentence of shape.named:S2 id: shape.named:S2\n" +
-		"- sentence of shape.named:S3 id: shape.named:S3\n" +
-		"- sentence of shape.named:S4 id: shape.named:S4\n" +
-		"- 2 more `shape.named` items\n"
-	if start < 0 || end < start || report[start:end] != want {
-		t.Fatalf("Render(report) standing =\n%s\nwant\n%s", report[max(start, 0):max(end, 0)], want)
-	}
-	if a := Assemble(Report, "0.1.0", sample(), []Result{{"shape", f}}); len(a.Standing) != 17 {
-		t.Errorf("Assemble kept %d standing marks, want all 17", len(a.Standing))
-	}
-}
-
-func TestStatusShowsFiveMarksAndStaysInsideFortyLines(t *testing.T) {
-	var f Findings
-	for i := range 12 {
-		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("src/new%02d.ts", i), New))
-	}
-	for i := range 10 {
-		f.Marks = append(f.Marks, fileMark(fmt.Sprintf("src/gone%02d.ts", i), Resolved), fileMark(fmt.Sprintf("src/old%02d.ts", i), Standing))
-	}
-	for i := range 30 {
-		f.NotAnalysed = append(f.NotAnalysed, fmt.Sprintf("entry %d", i))
-	}
-	f.Radius = &Radius{State: RadiusAtLeast, Files: 50, Product: 25, Tests: 25, Paths: []string{}, Folders: []FolderCount{}}
-	a := Assemble(Status, "0.1.0", sample(), []Result{{"shape", f}})
-	if len(a.Marks) != 5 || a.More != 7 || a.Counts != (Counts{New: 12, Resolved: 10}) {
-		t.Fatalf("Assemble(status) = %d marks, %d more, counts %+v; want 5, 7, {12 0 10}", len(a.Marks), a.More, a.Counts)
-	}
-	text := Render(a, wording())
-	if lines := strings.Count(text, "\n"); lines > 40 {
-		t.Errorf("Render(status) has %d lines, want at most 40", lines)
-	}
-	for _, want := range []string{"7 more: `report` lists them.", "and 7 more in `report`", "and 30 more in `report`", "\nAreas: ", "\nBlast radius: at least 50 files"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("Render(status) lacks %q:\n%s", want, text)
-		}
 	}
 }
 
@@ -327,7 +265,8 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 		}
 		results = append(results, Result{detector, f})
 	}
-	moreLine := regexp.MustCompile("(?m)^- (\\d+) more `[^`]+` items")
+	leftLine := regexp.MustCompile(`(?m)^- (\d+) more left out`)
+	leftInline := regexp.MustCompile(` and (\d+) more left out`)
 	counted := func(text string, re *regexp.Regexp) int {
 		n := 0
 		for _, m := range re.FindAllStringSubmatch(text, -1) {
@@ -343,7 +282,7 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 	}
 	report := Render(reportAnswer, w)
 	standingListed := strings.Count(report[strings.Index(report, "Standing (already"):], "- sentence of ")
-	if got := standingListed + counted(report, moreLine); got != total[Standing] {
+	if got := standingListed + counted(report, leftLine); got != total[Standing] {
 		t.Errorf("report text: %d standing listed + counted, want %d", got, total[Standing])
 	}
 	for _, m := range append(slices.Clone(reportAnswer.Marks), reportAnswer.Resolved...) {
@@ -354,31 +293,21 @@ func TestAnAnswerShortensButNeverHides(t *testing.T) {
 
 	statusAnswer := Assemble(Status, "0.1.0", sample(), results)
 	status := Render(statusAnswer, w)
-	if got := len(statusAnswer.Marks) + statusAnswer.More; got != total[New]+total[Grown] || !strings.Contains(status, fmt.Sprintf("%d more: `report` lists them.", statusAnswer.More)) {
-		t.Errorf("status: %d marks + %d more, want %d new and grown counted", len(statusAnswer.Marks), statusAnswer.More, total[New]+total[Grown])
+	if len(statusAnswer.Marks) != total[New]+total[Grown] {
+		t.Errorf("status: %d marks, want all %d new and grown", len(statusAnswer.Marks), total[New]+total[Grown])
 	}
 	resolvedLine := status[strings.Index(status, "Resolved: "):]
 	resolvedLine = resolvedLine[:strings.Index(resolvedLine, "\n")]
-	if got := strings.Count(resolvedLine, "; ") + 1 + counted(resolvedLine, regexp.MustCompile(` and (\d+) more in`)); got != total[Resolved] {
+	if got := strings.Count(resolvedLine, "; ") + 1 + counted(resolvedLine, leftInline); got != total[Resolved] {
 		t.Errorf("status resolved line %q counts %d, want %d", resolvedLine, got, total[Resolved])
 	}
 	if got := counted(status, regexp.MustCompile(`(\d+) standing of`)); got != total[Standing] {
 		t.Errorf("status standing line counts %d, want %d", got, total[Standing])
 	}
 	gaps := status[strings.Index(status, "Not analysed: "):]
-	if got := strings.Count(gaps, "gap ") + counted(gaps, regexp.MustCompile(` and (\d+) more in`)); got != len(statusAnswer.NotAnalysed) {
+	gaps = gaps[:strings.Index(gaps, "\n")]
+	if got := strings.Count(gaps, "; ") + 1 + counted(gaps, leftInline); got != len(statusAnswer.NotAnalysed) {
 		t.Errorf("status not-analysed line counts %d, want %d", got, len(statusAnswer.NotAnalysed))
-	}
-}
-
-func TestStatusCountsTheMarksItDoesNotShow(t *testing.T) {
-	var facts Findings
-	for i := range 3 {
-		facts.Marks = append(facts.Marks, fileMark(fmt.Sprintf("src/new%02d.ts", i), New))
-	}
-	plain := Assemble(Status, "0.1.0", sample(), []Result{{"shape", Findings{Marks: slices.Concat(facts.Marks, facts.Marks)}}})
-	if text := Render(plain, wording()); !strings.Contains(text, "1 more: `report` lists them.") {
-		t.Errorf("Render(status) without context marks = %s, want the plain line", text)
 	}
 }
 
@@ -386,9 +315,9 @@ func TestTouchedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 	f := findings()
 	f.Marks = append(f.Marks, fileMark("src/t.ts", Touched), fileMark("src/u.ts", Touched))
 	status := Assemble(Status, "0.1.0", sample(), []Result{{"shape", f}})
-	if status.Counts != (Counts{New: 1, Grown: 1}) || len(status.Marks) != 2 || status.More != 0 || len(status.Touched) != 2 {
-		t.Fatalf("Assemble(status) = counts %+v, %d marks, %d more, %d touched; want {1 1 0}, 2, 0, 2",
-			status.Counts, len(status.Marks), status.More, len(status.Touched))
+	if status.Counts != (Counts{New: 1, Grown: 1}) || len(status.Marks) != 2 || len(status.Touched) != 2 {
+		t.Fatalf("Assemble(status) = counts %+v, %d marks, %d touched; want {1 1 0}, 2, 2",
+			status.Counts, len(status.Marks), len(status.Touched))
 	}
 	line := "\nTouched but not created by this change (`report` lists them): 2 standing.\nStanding (already at the base, not grown): 1 standing.\n"
 	if text := Render(status, wording()); !strings.Contains(text, line) {
@@ -554,10 +483,10 @@ func TestAcknowledgedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 
 func TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius(t *testing.T) {
 	h := &Headline{Worse: 2, Better: 1, Areas: []HeadlineArea{
-		{Name: "size", State: AreaPass, Resolved: []string{"shape.test-ratio:repository"}},
-		{Name: "dependencies", State: AreaFail, Marks: []string{"shape.dependencies:go.mod"}},
+		{Name: "size", State: AreaPass, Resolved: 1},
+		{Name: "dependencies", State: AreaFail, Marks: 1},
 		{Name: "wiring", State: AreaNotAnalysed},
-		{Name: "functions", State: AreaFail, Marks: []string{"a", "b"}},
+		{Name: "functions", State: AreaFail, Marks: 2},
 		{Name: "settings", State: AreaPass},
 	}}
 	for _, tc := range []struct {
@@ -576,5 +505,16 @@ func TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius(t *test
 		if text.String() != want {
 			t.Errorf("block =\n%s\nwant\n%s", text.String(), want)
 		}
+	}
+}
+
+// The report lists the radius files under the radius row, and splits those left out by part: the list holds product
+// files first, then tests, then the rest.
+func TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut(t *testing.T) {
+	a := Answer{Question: Report, Radius: &Radius{State: RadiusCounted, Files: 7, Product: 3, Tests: 3, Other: 1, Paths: []string{"a.ts", "b.ts", "c.ts", "a_test.ts", "b_test.ts"}, Omitted: 2, OmittedIn: []FolderCount{{Folder: "", Files: 2}}},
+		Sections: []Section{{Detector: "links", Statistics: []Statistic{{Name: RadiusRow, Note: "7 files"}, {Name: "imports", Note: "7"}}}}}
+	want := "  blast radius: 7 files\n  blast radius files: `a.ts`, `b.ts`, `c.ts`, `a_test.ts`, `b_test.ts` and 2 more (0 product, 1 test, 1 other), in the root 2; " + narrowHint + "\n  imports: 7\n"
+	if text := Render(a, wording()); !strings.Contains(text, want) {
+		t.Errorf("Render(report) =\n%s\nwant it to hold\n%s", text, want)
 	}
 }

@@ -171,8 +171,6 @@ type Limits struct {
 	FunctionComplexity Limit
 	// FunctionNesting is the control nesting a function reaches for the nesting list; its step is the rise it needs.
 	FunctionNesting Limit
-	// RadiusPaths is how many paths of the blast radius a report lists; the rest is counted.
-	RadiusPaths Limit
 }
 
 // OwnKey is a key of a repository's own file that declares its layout: its table, its key, what an answer calls it
@@ -219,17 +217,10 @@ const TestPatterns = 100
 // importArrow joins the two folders of an import rule, as it is written and as an answer prints it.
 const importArrow = "->"
 
-// importRuleLength is the longest import rule as written: two folders at OwnValueLength, each with a leading "./"
-// and a trailing "/", joined by the arrow with up to three spaces on each side.
-const importRuleLength = 2*(OwnValueLength+len("./")+len("/")) + 2*len(" -> ")
-
-// MarkIDLength is the longest mark identifier the acknowledged table may hold: a pair names two paths, and the
-// longest tracked path of the 193 local validation clones is 257 characters, so a pair identifier stays under 530.
-const MarkIDLength = 600
-
-// ReasonLength is the longest reason an acknowledged entry may give, in characters: the reason is never kept or
-// printed, so the cap only keeps an entry to one readable line.
-const ReasonLength = 200
+// MarkIDLength is the longest mark identifier the acknowledged table may hold: an identifier has at most three parts
+// of free length (the detector and rule, and two paths or a path and a function name), each allowed one value's
+// length. derived: 3 x OwnValueLength; the longest pair identifier of the 193 local validation clones is under 530.
+const MarkIDLength = 3 * OwnValueLength
 
 // markID is a mark identifier as answers print it: a detector and a rule, each lower-case words joined by single
 // hyphens, and a subject of letters, digits and the punctuation paths, functions and pairs hold. A space or a quote
@@ -303,7 +294,7 @@ func folderForm(value string) (string, bool) {
 // Under NeverImportRules the two folders differ and neither lies under the other.
 // folder is the form of each of the two folders: the plain or the widened one.
 func (v OwnValue) ruleForm(value string, folder func(string) (string, bool)) (string, bool) {
-	if len(value) > importRuleLength || strings.Count(value, importArrow) != 1 {
+	if strings.Count(value, importArrow) != 1 {
 		return "", false
 	}
 	from, to, _ := strings.Cut(value, importArrow)
@@ -661,7 +652,6 @@ func Default() Rules {
 			// The share of own imports not followed was 1.4% on the BFF and 0% on plimsoll, where the links equalled those
 			// of dependency-cruiser and go list; 10% leaves room for code that embeds program text in strings.
 			ImportsNotFollowed: Limit{Value: 0.10, Source: "links checked against go list and dependency-cruiser, 2026-11"},
-			RadiusPaths:        Limit{Value: 18, Source: "the smallest number that lists three in four of 170 field radii in full"},
 		},
 		// One entry per language, each in its own file. A new language is one file and one line here.
 		Languages: []Language{typescriptLanguage(), goLanguage(), pythonLanguage(), dartLanguage(), javaLanguage(), kotlinLanguage(), rustLanguage(), csharpLanguage(), swiftLanguage(), cLanguage(), cppLanguage()},

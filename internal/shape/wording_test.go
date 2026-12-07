@@ -27,6 +27,12 @@ func addition(rule, path string, names []string, now float64, before *float64) a
 		Measured: answer.Measured{Value: now, Before: before, LimitSource: additionSource}}
 }
 
+// fitted is a mark whose subject lost left names to keep the answer within its size.
+func fitted(m answer.Mark, left int) answer.Mark {
+	m.Subject.NamesLeft = left
+	return m
+}
+
 func TestWordingOfEachRuleAndChange(t *testing.T) {
 	cases := []struct {
 		mark answer.Mark
@@ -46,6 +52,10 @@ func TestWordingOfEachRuleAndChange(t *testing.T) {
 		{addition("dependencies", "package.json", []string{"ioredis"}, 6, new(float64(5))), "`package.json` names 1 runtime dependency that was not there at the base: `ioredis` (6 now, 5 at the base)."},
 		{addition("dependencies", "package.json", []string{"a", "b"}, 7, new(float64(5))), "`package.json` names 2 runtime dependencies that were not there at the base: `a`, `b` (7 now, 5 at the base)."},
 		{addition("dependencies", "package.json", []string{"a", "b"}, 2, nil), "`package.json` names 2 runtime dependencies that were not there at the base: `a`, `b` (2 now; the file did not exist at the base)."},
+		{addition("dependencies", "package.json", []string{"a", "b", "c", "d", "e"}, 10, new(float64(5))),
+			"`package.json` names 5 runtime dependencies that were not there at the base: `a`, `b`, `c`, `d`, `e` (10 now, 5 at the base)."},
+		{fitted(addition("dependencies", "package.json", []string{"a", "b", "c"}, 12, new(float64(5))), 3),
+			"`package.json` names 6 runtime dependencies that were not there at the base: `a`, `b`, `c` and 3 more (12 now, 5 at the base)."},
 		{addition("settings", ".env.example", []string{"ALPHA", "BETA"}, 93, new(float64(91))), "`.env.example` names 2 settings that were not there at the base: `ALPHA`, `BETA` (93 now, 91 at the base)."},
 		{addition("settings", ".env.example", []string{"ALPHA"}, 92, new(float64(91))), "`.env.example` names 1 setting that was not there at the base: `ALPHA` (92 now, 91 at the base)."},
 		{complexity(answer.New, 44, nil), "`src/sync.ts` `syncAll` is new in this change with a cognitive complexity of 44, over the limit of 25. Limit: plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric."},

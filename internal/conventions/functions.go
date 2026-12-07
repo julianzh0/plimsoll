@@ -34,7 +34,6 @@ type FunctionRules struct {
 	ExtractedShare, LikeBody          float64 // a new function with fewer added lines than this share is extracted; bodies this alike match
 	CopyFiles, LongNames              int     // files compared per copy search; long names searched for
 	LongNameLength, NameLength        int     // a long name has at least this many characters; a shorter function name is not searched
-	PerMeasure                        int     // items per measure and change
 	MinifiedLineBytes                 int     // a file whose lines are longer than this on average is minified
 	BenchmarkWords                    []string
 	SkippedFolders                    []string // folders whose functions are not measured, beside Additions.SkippedFolders
@@ -46,11 +45,19 @@ type FunctionRules struct {
 	HolderStopWords                   []string
 }
 
+// NamesShown is how many items one sentence or row of an answer names before it counts the rest ("a, b, c, d, e and
+// 2 more"), and how many functions it lists per measure. A limit, kept for G-14: the answer's size bound drops whole
+// items, never part of a sentence, so a sentence bounds its own length; without it a line naming every file a partial
+// clone misses grows with the repository past the bound (TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows).
+// The mark's subject holds every name, and explain lists them. Five is the largest of the lists' own caps it
+// replaced: read blind, lists of five named whole were preferred over three named and two counted.
+const NamesShown = 5
+
 func defaultFunctionRules() FunctionRules {
 	return FunctionRules{
 		BlockStatements: 4, BlockTokens: 40, Run: 10,
 		MovedShare: 0.70, CopyShare: 0.70, ExtractedShare: 0.5, LikeBody: 0.6,
-		CopyFiles: 20, LongNames: 4, LongNameLength: 8, NameLength: 3, PerMeasure: 3, MinifiedLineBytes: 110,
+		CopyFiles: 20, LongNames: 4, LongNameLength: 8, NameLength: 3, MinifiedLineBytes: 110,
 		BenchmarkWords: []string{"bench", "benches", "benchmark", "benchmarks"},
 		SkippedFolders: []string{"scripts", "docs"},
 		VendorFolders:  []string{"third_party", "third-party", "thirdparty", "3rdparty", "vendor", "external", "upstream"},

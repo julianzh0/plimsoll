@@ -12,9 +12,10 @@ permissions:
   id-token: write # mcp-publisher logs in to the MCP registry with the workflow's OIDC token
 
 jobs:
+  # No timeout-minutes: a public repository on GitHub's standard runners; if it turns private or moves to a
+  # self-hosted runner, each job gets a bound measured from its slowest run again.
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
     env:
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}

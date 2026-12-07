@@ -66,30 +66,30 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		t.Errorf("Detect(two functions named run) ids = %q, want run and run#2", ids)
 	}
 
-	four := detect(t, snapshottest.Files(nil, map[string]string{"src/four.ts": fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1)}), rules)
+	six := detect(t, snapshottest.Files(nil, map[string]string{"src/four.ts": fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1) + "\n" + fn("e", 10, 0) + "\n" + fn("f", 11, 0)}), rules)
 	rows := map[string]string{
 		"functions measured":                  "in 1 changed product file",
-		"functions over the complexity limit": "3 listed (at most three per measure, the largest rise first)",
-		"functions nested deeper":             "1 listed",
+		"functions over the complexity limit": "6 listed",
+		"functions nested deeper":             "0 listed",
 	}
 	for row, note := range rows {
-		if s, found := statistic(four, row, ""); !found || s.Note != note {
-			t.Errorf("Detect(four over the limit) row %q = %+v, want note %q", row, s, note)
+		if s, found := statistic(six, row, ""); !found || s.Note != note {
+			t.Errorf("Detect(six over the limit) row %q = %+v, want note %q", row, s, note)
 		}
 	}
-	// the value is what crossed; the note says how many are listed
-	if s, found := statistic(four, "functions over the complexity limit", ""); !found || s.Value == nil || *s.Value != 4 {
-		t.Errorf("Detect(four over the limit) row \"functions over the complexity limit\" = %+v, want value 4", s)
-	}
-	summary := "Function limits: 3 of 4 functions over the complexity limit are listed (at most three per measure, the largest rise first); `report` counts the rest."
-	if len(marksOf(four, ruleComplexity)) != 3 || len(marksOf(four, ruleNesting)) != 1 || !slices.Contains(four.Summaries, summary) {
-		t.Errorf("Detect(four over the limit) = %d complexity, %d nesting, summaries %q; want 3, 1 and %q",
-			len(marksOf(four, ruleComplexity)), len(marksOf(four, ruleNesting)), four.Summaries, summary)
+	if len(marksOf(six, ruleComplexity)) != 6 || len(six.Summaries) != 0 {
+		t.Errorf("Detect(six over the limit) = %d complexity marks, summaries %q; want all 6 and no summary", len(marksOf(six, ruleComplexity)), six.Summaries)
 	}
 
 	copied := detect(t, snapshottest.Files(map[string]string{"src/old.ts": fn("seven", 7, 0)}, map[string]string{"src/old.ts": fn("seven", 7, 0), "src/new.ts": fn("seven", 7, 0)}), rules)
 	if s, _ := statistic(copied, "functions left out as code that existed before", ""); s.Note != "1: 1 found at the base (`src/new.ts` `seven` in `src/old.ts`)" {
 		t.Errorf("Detect(a copy) left-out row = %+v, want the copy named", s)
+	}
+	seven := fn("alpha", 7, 0) + "\n" + fn("bravo", 8, 0) + "\n" + fn("charlie", 9, 0) + "\n" + fn("delta", 10, 0) + "\n" + fn("echo", 11, 0) + "\n" + fn("foxtrot", 12, 0) + "\n" + fn("golf", 13, 0)
+	copies := detect(t, snapshottest.Files(map[string]string{"src/old.ts": seven}, map[string]string{"src/old.ts": seven, "src/new.ts": seven}), rules)
+	if s, _ := statistic(copies, "functions left out as code that existed before", ""); !strings.HasPrefix(s.Note, "7: 7 found at the base (") ||
+		strings.Count(s.Note, " in `src/old.ts`") != 5 || !strings.HasSuffix(s.Note, " and 2 more)") {
+		t.Errorf("Detect(seven copies) left-out row = %+v, want the 7 counted, five named and 2 more", s)
 	}
 	moved := detect(t, snapshottest.Files(map[string]string{"src/a.ts": fn("all", 7, 3)}, map[string]string{"src/a.ts": fn("all", 0, 3), "src/b.ts": fn("part", 7, 0)}), rules)
 	if s, _ := statistic(moved, "functions left out as code that existed before", ""); s.Note != "1: 1 moved within the change" {
@@ -107,6 +107,7 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	for i := 1; i <= 20; i++ {
 		ten.WriteString(fn(fmt.Sprintf("c%02d", i), 8, 0))
 	}
+	minified := strings.ReplaceAll(fn("seven", 7, 0), "\n", " ")
 	notAnalysed := []struct {
 		base, now map[string]string
 		want      string
@@ -123,6 +124,10 @@ func TestDetectMarksFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		{nil, map[string]string{"src/min.ts": strings.ReplaceAll(fn("seven", 7, 0), "\n", " ")},
 			"1 changed file has more than 110 bytes a line on average, so its functions were not measured: `src/min.ts`"},
 		{nil, map[string]string{"big.go": big.String()}, "the parser could not read the functions of 1 changed file: `big.go`"},
+		{nil, map[string]string{"src/m1.ts": minified, "src/m2.ts": minified, "src/m3.ts": minified, "src/m4.ts": minified, "src/m5.ts": minified, "src/m6.ts": minified},
+			"6 changed files have more than 110 bytes a line on average, so its functions were not measured: `src/m1.ts`, `src/m2.ts`, `src/m3.ts`, `src/m4.ts`, `src/m5.ts` and 1 more"},
+		{nil, map[string]string{"b1.go": big.String(), "b2.go": big.String(), "b3.go": big.String(), "b4.go": big.String(), "b5.go": big.String(), "b6.go": big.String()},
+			"the parser could not read the functions of 6 changed files: `b1.go`, `b2.go`, `b3.go`, `b4.go`, `b5.go` and 1 more"},
 		{nil, map[string]string{"big.c": strings.ReplaceAll(strings.ReplaceAll(big.String(), "package main\n", ""), "var v", "int v")},
 			"the parser could not read the functions of 1 changed file: `big.c`"},
 		{map[string]string{"src/lib.ts": ten.String()}, map[string]string{"src/lib.ts": ten.String(), "src/new.ts": ten.String() + fn("fresh", 7, 0)},

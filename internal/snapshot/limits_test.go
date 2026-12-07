@@ -1,7 +1,6 @@
 package snapshot_test
 
 import (
-	"reflect"
 	"slices"
 	"testing"
 
@@ -86,7 +85,7 @@ func TestBuildReadsTheLimitsARepositorySets(t *testing.T) {
 		for i := range tc.declared {
 			tc.declared[i].Compared = true // both sides read in every case here
 		}
-		if s.Limits != tc.limits || !reflect.DeepEqual(s.DeclaredLimits, tc.declared) || !slices.Equal(s.OwnFileProblems, tc.problems) {
+		if s.Limits != tc.limits || snapshottest.Encoded(t, s.DeclaredLimits) != snapshottest.Encoded(t, tc.declared) || !slices.Equal(s.OwnFileProblems, tc.problems) {
 			t.Errorf("%s: Limits %+v, declared %+v, problems %q; want %+v, %+v, %q", tc.name, s.Limits, s.DeclaredLimits, s.OwnFileProblems, tc.limits, tc.declared, tc.problems)
 		}
 	}

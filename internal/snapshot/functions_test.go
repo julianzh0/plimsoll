@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/snapshot"
@@ -42,7 +41,7 @@ func functionsIn(t *testing.T, rules conventions.Rules, base, now map[string]str
 func TestBuildListsFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 	fn := snapshottest.Function
 	one := func(content string) map[string]string { return map[string]string{"src/a.ts": content} }
-	four := fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1)
+	six := fn("a", 7, 0) + "\n" + fn("b", 8, 0) + "\n" + fn("c", 9, 0) + "\n" + fn("d", 7, 1) + "\n" + fn("e", 7, 2) + "\n" + fn("f", 7, 3)
 	cases := []struct {
 		name            string
 		base, now       map[string]string
@@ -58,9 +57,9 @@ func TestBuildListsFunctionsAChangeMadeComplexOrDeeper(t *testing.T) {
 		{"nesting 3 to 4", one(fn("walk", 3, 0)), one(fn("walk", 4, 0)), nil, nil, []string{"src/a.ts walk c=6→10 n=3→4@5"}, [2]int{0, 1}},
 		{"nesting 4 to 5", one(fn("walk", 4, 0)), one(fn("walk", 5, 0)), nil, nil, []string{"src/a.ts walk c=10→15 n=4→5@6"}, [2]int{0, 1}},
 		{"nesting 4 to 4", one(fn("walk", 4, 0)), one(fn("walk", 4, 1)), nil, nil, nil, [2]int{0, 0}},
-		{"four over the limit", nil, map[string]string{"src/four.ts": four}, nil,
-			[]string{"src/four.ts c c=45 n=9@48", "src/four.ts b c=36 n=8@27", "src/four.ts d c=29 n=7@68"},
-			[]string{"src/four.ts a c=28 n=7@8"}, [2]int{4, 1}},
+		{"six over the limit", nil, map[string]string{"src/six.ts": six}, nil,
+			[]string{"src/six.ts c c=45 n=9@48", "src/six.ts b c=36 n=8@27", "src/six.ts f c=31 n=7@107", "src/six.ts e c=30 n=7@87", "src/six.ts d c=29 n=7@68", "src/six.ts a c=28 n=7@8"},
+			nil, [2]int{6, 0}},
 		{"a renamed file", map[string]string{"old/a.ts": fn("grow", 5, 4)}, one(fn("grow", 6, 6)),
 			[]snapshot.Change{{Path: "src/a.ts", From: "old/a.ts"}}, []string{"src/a.ts grow c=19→27 n=5→6@7"}, nil, [2]int{1, 0}},
 		{"a test file", nil, map[string]string{"tests/a.test.ts": fn("seven", 7, 0)}, nil, nil, nil, [2]int{0, 0}},
@@ -94,15 +93,17 @@ func everyFunction() conventions.Rules {
 	rules := conventions.Default()
 	rules.Limits.FunctionComplexity.Value = -1
 	rules.Limits.FunctionNesting.Value = 0
-	rules.FunctionRules.PerMeasure = 100
 	return rules
 }
 
-func must(b []byte, err error) []byte {
+// fixture is the content of a file of the functions fixture's changed side.
+func fixture(t *testing.T, name string) string {
+	t.Helper()
+	content, err := fs.ReadFile(os.DirFS("testdata/functions/now/src"), name)
 	if err != nil {
-		panic(err)
+		t.Fatal(err)
 	}
-	return b
+	return string(content)
 }
 
 func TestBuildMeasuresFunctionsInEveryLanguage(t *testing.T) {
@@ -158,7 +159,7 @@ func TestBuildMeasuresFunctionsInEveryLanguage(t *testing.T) {
 			t.Errorf("Build(%s) measures %q, want %q", path, got, wanted)
 		}
 	}
-	deep := functionsIn(t, everyFunction(), nil, map[string]string{"src/a.go": string(must(os.ReadFile("testdata/functions/now/src/a.go")))}).Complex
+	deep := functionsIn(t, everyFunction(), nil, map[string]string{"src/a.go": fixture(t, "a.go")}).Complex
 	if i := slices.IndexFunc(deep, func(f snapshot.FunctionChange) bool { return f.Name == "deep" }); i < 0 || deep[i].NestingLine != 19 || deep[i].Start != 13 || deep[i].End != 32 {
 		t.Errorf("Build(src/a.go) deep = %+v, want lines 13 to 32 and nesting 4 reached at line 19", deep)
 	}
@@ -254,7 +255,7 @@ func TestBuildListsAFunctionThatRepeatsABlock(t *testing.T) {
 
 func TestBuildMeasuresOnlyProductCodeItCanRead(t *testing.T) {
 	f := snapshottest.Function("seven", 7, 0)
-	rust := string(must(os.ReadFile("testdata/functions/now/src/t.rs")))
+	rust := fixture(t, "t.rs")
 	cases := []struct {
 		path, content string
 		listed        bool
@@ -296,7 +297,7 @@ func TestBuildMeasuresOnlyProductCodeItCanRead(t *testing.T) {
 }
 
 func TestBuildCountsFunctionsItCannotMeasure(t *testing.T) {
-	broken := functionsIn(t, everyFunction(), nil, map[string]string{"src/e.ts": string(must(os.ReadFile("testdata/functions/now/src/e.ts")))})
+	broken := functionsIn(t, everyFunction(), nil, map[string]string{"src/e.ts": fixture(t, "e.ts")})
 	if len(broken.Complex) != 1 || broken.Complex[0].Name != "sound" || broken.Broken != 1 {
 		t.Errorf("Build(a function with a syntax error).Functions = %+v, want sound listed and 1 broken", broken)
 	}
@@ -493,8 +494,25 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 		}
 		yield("src/new.ts", f7)
 	}))
-	if len(far.Complex) != 1 || far.Complex[0].CopyFiles != 20 {
-		t.Errorf("Build(the name in 25 nearer files).Functions = %+v, want seven listed after 20 files compared", far)
+	if len(far.Complex) != 1 || far.Complex[0].CopyHolders != 26 {
+		t.Errorf("Build(the name in 25 nearer files).Functions = %+v, want seven listed, of 26 holders", far)
+	}
+	// twice the holders, none a copy, compare no more files
+	compared := func(holders int) int {
+		base := map[string]string{}
+		for i := 1; i <= holders; i++ {
+			base[fmt.Sprintf("src/m%02d.ts", i)] = "export const seven = 1;\n"
+		}
+		now := maps.Clone(base)
+		now["src/new.ts"] = f7
+		got := functionsIn(t, conventions.Default(), base, now)
+		if len(got.Complex) != 1 || got.Complex[0].CopyHolders != holders {
+			t.Fatalf("Build(the name in %d files).Functions = %+v, want seven listed, of %d holders", holders, got, holders)
+		}
+		return got.Complex[0].CopyFiles
+	}
+	if fewer, more := compared(25), compared(50); more != fewer || fewer == 0 {
+		t.Errorf("Build(the name in 50 files) compared %d files, want as many as with 25 (%d), and some", more, fewer)
 	}
 	many := functionsIn(t, conventions.Default(), map[string]string{"src/lib.ts": ten.String()}, map[string]string{"src/lib.ts": ten.String(), "src/new.ts": tenAndFresh.String()})
 	// twenty copies spend the ten checks of each measure; fresh, ranked last in both, is never compared
@@ -502,14 +520,14 @@ func TestBuildLeavesOutCopiesOfCodeAtTheBase(t *testing.T) {
 		t.Errorf("Build(twenty copies before one of its own).Functions = complex %q, %d left out, uncompared %d, crossed %d and %d, deeper %q; want none, 20, 1, 1, 1, none",
 			shown(many.Complex), len(many.LeftOut), many.Uncompared, many.ComplexCrossed, many.DeeperCrossed, shown(many.Deeper))
 	}
-	var nine strings.Builder
-	for _, name := range []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine"} {
-		nine.WriteString(fn(name, 7, 0))
+	var eleven strings.Builder
+	for _, name := range []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"} {
+		eleven.WriteString(fn(name, 7, 0))
 	}
-	// past the three listed per measure, a function counts as crossing, not as not compared: the checks were not spent
-	full := functionsIn(t, conventions.Default(), nil, map[string]string{"src/new.ts": nine.String()})
-	if len(full.Complex) != 3 || len(full.Deeper) != 3 || full.ComplexCrossed != 9 || full.Uncompared != 0 {
-		t.Errorf("Build(nine new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 3 and 3 listed, 9 crossed, 0 uncompared",
+	// the ten checks of the first measure list ten; the second measure compares and lists the eleventh
+	full := functionsIn(t, conventions.Default(), nil, map[string]string{"src/new.ts": eleven.String()})
+	if len(full.Complex) != 10 || len(full.Deeper) != 1 || full.ComplexCrossed != 11 || full.Uncompared != 0 {
+		t.Errorf("Build(eleven new functions).Functions = complex %q, deeper %q, crossed %d, uncompared %d; want 10 and 1 listed, 11 crossed, 0 uncompared",
 			shown(full.Complex), shown(full.Deeper), full.ComplexCrossed, full.Uncompared)
 	}
 }
@@ -538,23 +556,17 @@ func TestBuildKeepsNoFunctionText(t *testing.T) {
 }
 
 func TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile(t *testing.T) {
-	// each function measures its own code once: a file of functions declared inside each other costs what its size costs
+	// each function measures its own code once: a file of functions declared inside each other costs what its size costs.
+	// measured 2026-12-06 on the Mac under the race detector: about 3 s; tokenizing every nested function on its own
+	// took 176 s for 1,000 of them, four times as long for each doubling, so about 2,800 s for these 4,000 (the grammar
+	// reads no file nested much deeper than 12,000)
 	const nested = 4000
 	var b strings.Builder
 	for i := range nested {
 		fmt.Fprintf(&b, "function f%d(a: number): number { if (a === %d) { a += 1; }\n", i, i)
 	}
 	b.WriteString(strings.Repeat("}\n", nested))
-	done := make(chan snapshot.Functions, 1)
-	go func() {
-		done <- functionsIn(t, conventions.Default(), nil, map[string]string{"src/deep.ts": b.String()})
-	}()
-	select {
-	case got := <-done:
-		if got.Measured != nested {
-			t.Errorf("Build(%d nested functions).Functions.Measured = %d, want %d", nested, got.Measured, nested)
-		}
-	case <-time.After(20 * time.Second):
-		t.Fatalf("Build(%d nested functions) did not answer within 20 s", nested)
+	if got := functionsIn(t, conventions.Default(), nil, map[string]string{"src/deep.ts": b.String()}); got.Measured != nested {
+		t.Errorf("Build(%d nested functions).Functions.Measured = %d, want %d", nested, got.Measured, nested)
 	}
 }

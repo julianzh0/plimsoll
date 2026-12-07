@@ -2,7 +2,6 @@ package process
 
 import (
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -305,6 +304,12 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 					t.Errorf("%s: mark %+v, want a new exact mark with evidence", tc.name, m)
 				}
 				got = append(got, Detector{}.Wording(m))
+				fitted := m // as the answer's fit leaves it: the names a sentence names, the rest counted
+				fitted.Subject.Names = m.Subject.Names[:min(len(m.Subject.Names), snapshot.NamesShown)]
+				fitted.Subject.NamesLeft += len(m.Subject.Names) - len(fitted.Subject.Names)
+				if sentence := (Detector{}).Wording(fitted); sentence != got[len(got)-1] {
+					t.Errorf("%s: fitted sentence %q, want %q", tc.name, sentence, got[len(got)-1])
+				}
 			}
 		}
 		if !slices.Equal(got, tc.sentences) {
@@ -346,7 +351,7 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "any change", Unit: "test folders"},
 		Hint:     "compare `[layout]` `test_folders` of `.plimsoll.toml` at the base and now.",
 	}
-	if !reflect.DeepEqual(m, want) {
+	if snapshottest.Encoded(t, m) != snapshottest.Encoded(t, want) {
 		t.Errorf("the mark of changed test folders = %+v, want %+v", m, want)
 	}
 	evidence := []string{

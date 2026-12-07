@@ -2,6 +2,7 @@ package snapshot
 
 import (
 	"crypto/sha256"
+	"fmt"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -9,7 +10,7 @@ import (
 )
 
 func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +26,7 @@ func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
 }
 
 func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,29 +53,35 @@ func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
 	}
 }
 
-func TestOneQuestionKeepsEveryReadingItMadeOverTheBound(t *testing.T) {
-	parser, err := parse.New()
+func TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds(t *testing.T) {
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(parser.Close)
 	readings := NewReadings(parser)
-	readings.bound = 1
 	language, _ := conventions.Default().LanguageOf("a.go")
 	question := readings.begin()
-	for _, content := range []string{"package a\n", "package b\n", "package c\n"} {
-		readings.of(language, "go", []byte(content), question, wanted{})
+	made := KeptReadings + 1
+	for i := range made {
+		readings.of(language, "go", fmt.Appendf(nil, "package p%d\n", i), question, wanted{})
 	}
 	readings.end(question)
-	if len(readings.kept) != 3 {
-		t.Errorf("readings kept %d entries after one question read 3 files over a bound of 1, want 3", len(readings.kept))
+	if len(readings.kept) != made {
+		t.Errorf("readings kept %d entries after one question read %d files, more than it keeps, want all %d", len(readings.kept), made, made)
+	}
+	later := readings.begin()
+	readings.of(language, "go", []byte("package other\n"), later, wanted{})
+	readings.end(later)
+	if len(readings.kept) >= made {
+		t.Errorf("readings kept %d entries after a later question read one other file, want fewer than the %d the first one made", len(readings.kept), made)
 	}
 }
 
 // An edit gives one file new content: the next question reads it first and must still find every older reading it
 // goes on to use (swc after one edit: 31.8 s instead of 5 s when they were dropped at the first new content).
 func TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +111,7 @@ func goKey(content []byte) readingKey {
 // One TypeScript entry reads .ts and .tsx with two grammars that split the same content into different units, so the
 // prints of one must not stand for the other: a print per unit is what compareUnits pairs.
 func TestPrintsAreKeptPerGrammar(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +133,7 @@ func TestPrintsAreKeptPerGrammar(t *testing.T) {
 // A reading the parser could not finish (a failure of the moment) leaves no prints or identifiers behind: a later
 // question that reads the same content gives what a fresh read gives.
 func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

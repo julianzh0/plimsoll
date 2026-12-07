@@ -1,7 +1,7 @@
 package snapshot_test
 
 import (
-	"reflect"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -173,7 +173,7 @@ func TestBuildReadsWhatAProjectDeclares(t *testing.T) {
 		{"a nested pyproject.toml", both(map[string]string{"pkg/pyproject.toml": pytestTable + "testpaths = [\"checks\"]\n", "checks/h.py": "x\n"}), snapshot.Layout{}},
 	}
 	for _, tc := range cases {
-		if !reflect.DeepEqual(tc.got, tc.want) {
+		if fmt.Sprintf("%#v", tc.got) != fmt.Sprintf("%#v", tc.want) {
 			t.Errorf("%s: Build.Layout =\n%+v\nwant\n%+v", tc.name, tc.got, tc.want)
 		}
 	}
@@ -216,12 +216,12 @@ func TestBuildReadsWhatAProjectDeclares(t *testing.T) {
 			snapshot.Layout{TestFolders: []snapshot.Declared{testpaths("tests")}, Own: []snapshot.Declared{own("test_folders", "test folders", false, "checks")}}},
 	}
 	for _, tc := range ownCases {
-		if !reflect.DeepEqual(tc.got, tc.want) {
+		if fmt.Sprintf("%#v", tc.got) != fmt.Sprintf("%#v", tc.want) {
 			t.Errorf("%s: Build.Layout =\n%+v\nwant\n%+v", tc.name, tc.got, tc.want)
 		}
 	}
 	source := snapshot.Source{Now: []snapshot.Entry{{Path: "pyproject.toml"}}}
-	if got := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)).Layout; !reflect.DeepEqual(got, snapshot.Layout{}) {
+	if got := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)).Layout; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", snapshot.Layout{}) {
 		t.Errorf("a pyproject.toml whose content was not read: Build.Layout = %+v, want none", got)
 	}
 }
@@ -308,7 +308,7 @@ func TestBuildCountsADeclaredTestFolderAsTestCode(t *testing.T) {
 	snapshot.Build(snapshottest.Files(nil, declaring(declare(`"checks"`)+"pythonpath = [\"lib\"]\n", "checks/h.py", "lib/x/__init__.py", "src/a.py")), rules, snapshottest.Readings(t))
 	snapshot.Build(snapshottest.Files(nil, owning("test_folders = [\"checks\"]\ntest_files = [\"*.check.ts\"]\n", "checks/h.py", "src/a.check.ts")), rules, snapshottest.Readings(t))
 	second := snapshot.Build(snapshottest.Files(nil, map[string]string{"checks/h.py": "x = 1\n", "src/a.py": "x = 1\n"}), rules, snapshottest.Readings(t))
-	if got, _ := roleOf(second.Now, "checks/h.py"); got != snapshot.Product || !reflect.DeepEqual(second.Layout, snapshot.Layout{}) ||
+	if got, _ := roleOf(second.Now, "checks/h.py"); got != snapshot.Product || fmt.Sprintf("%#v", second.Layout) != fmt.Sprintf("%#v", snapshot.Layout{}) ||
 		!slices.Equal(second.Now.Links.Languages[0].Roots, []string{".", "src"}) {
 		t.Errorf("a second build with the same rules: checks/h.py %v, layout %+v, links %+v", got, second.Layout, second.Now.Links.Languages)
 	}

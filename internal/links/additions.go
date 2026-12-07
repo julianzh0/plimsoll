@@ -97,11 +97,11 @@ func byKind(additions []snapshot.Addition) string {
 	return strings.Join(parts, ", ")
 }
 
-// documents names the first documentation file by path and counts the rest.
+// documents names the first documentation files by path and counts the rest.
 func documents(paths []string) string {
-	text := "`" + paths[0] + "`"
-	if len(paths) > 1 {
-		text += " and " + answer.Plural(len(paths)-1, "more document")
+	text := answer.QuotedList(paths[:min(len(paths), snapshot.NamesShown)])
+	if len(paths) > snapshot.NamesShown {
+		text += " and " + answer.Plural(len(paths)-snapshot.NamesShown, "more document")
 	}
 	return text
 }

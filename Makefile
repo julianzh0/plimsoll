@@ -4,10 +4,12 @@ GOLANGCI_LINT_VERSION := 2.15.0
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
 # The test map check (commons docs/test-map.md); the pin is bumped by hand.
 TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
+WORKAROUNDS := github.com/zh0platform/commons/cmd/workarounds@v0.12.0
 # The zig that builds the grammar modules; internal/parse/grammars/pins.txt records its archives and every module.
 ZIG_VERSION := 0.17.1
 # Space-separated project-relative paths of agent files that may be committed.
 AGENT_FILES_ALLOWED ?= CLAUDE.md
+# How many times `make flake` repeats a test: a test that fails one run in ten fails here with a chance of 88%.
 COUNT ?= 20
 TAGS := -tags integration,e2e
 # One test package at a time: a test binary that parses compiles grammars under the race detector, up to 1.2 GB for one
@@ -26,9 +28,9 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint grammars grammars-check zig-check
 
-qa: check-tools fmt-check vet vet-windows lint tidy-check fix-check agent-files test-map cover vuln
+qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map workarounds cover vuln
 
 fix:
 	golangci-lint fmt
@@ -67,6 +69,10 @@ flake:
 
 lint: check-tools
 	golangci-lint run
+
+# lint-windows lints the files only Windows builds, such as the grammar memory of parse.
+lint-windows: check-tools
+	GOOS=windows golangci-lint run
 
 # grammars builds the grammar modules from the sources pins.txt names and records their hashes; grammars-check
 # rebuilds them and fails when one differs from the pins or from the committed file. Neither is part of qa: they need
@@ -114,6 +120,10 @@ fix-check:
 vuln:
 	go run $(GOVULNCHECK) ./...
 
+# Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds).
+workarounds:
+	go run $(WORKAROUNDS) -limits-max 0 -choices-max 0
+
 test-map:
 	go run $(TEST_MAP)
 
@@ -133,6 +143,8 @@ agent-files:
 	done; \
 	exit $$status
 
+# The downloads carry no time limit: curl keeps TCP keepalive on by default, so a dead connection ends; a server that
+# stays connected and sends nothing is in front of the operator, who stops it.
 install-golangci-lint:
 	@command -v go >/dev/null 2>&1 || { echo "Go is required"; exit 1; }; \
 	if [ -d "$(BINDIR)/golangci-lint" ]; then echo "$(BINDIR)/golangci-lint is a directory"; exit 1; fi; \
@@ -140,8 +152,8 @@ install-golangci-lint:
 	base=https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION); \
 	work="$(BINDIR)/.golangci-lint-install.$$$$"; \
 	mkdir -p "$(BINDIR)" && trap 'rm -f "$$work.tar.gz" "$$work.sum" "$$work.bin"' EXIT && \
-	curl --fail --silent --show-error --location --max-time 300 -o "$$work.tar.gz" "$$base/$$name.tar.gz" && \
-	hash=$$(curl --fail --silent --show-error --location --max-time 60 "$$base/golangci-lint-$(GOLANGCI_LINT_VERSION)-checksums.txt" | grep " $$name.tar.gz\$$" | cut -d' ' -f1) && \
+	curl --fail --silent --show-error --location -o "$$work.tar.gz" "$$base/$$name.tar.gz" && \
+	hash=$$(curl --fail --silent --show-error --location "$$base/golangci-lint-$(GOLANGCI_LINT_VERSION)-checksums.txt" | grep " $$name.tar.gz\$$" | cut -d' ' -f1) && \
 	test -n "$$hash" && \
 	printf '%s  %s\n' "$$hash" "$$work.tar.gz" > "$$work.sum" && \
 	if command -v sha256sum >/dev/null 2>&1; then sha256sum --check --status "$$work.sum"; else shasum -a 256 --check --status "$$work.sum"; fi && \

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
-	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -59,7 +58,7 @@ func TestEmbeddedModulesMatchThePins(t *testing.T) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	if got := Grammars(); !reflect.DeepEqual(got, names) {
+	if got := Grammars(); !slices.Equal(got, names) {
 		t.Errorf("Grammars() = %v, want the grammar rows of pins.txt %v", got, names)
 	}
 	for _, name := range Grammars() {

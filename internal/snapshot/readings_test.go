@@ -3,7 +3,6 @@ package snapshot_test
 import (
 	"fmt"
 	"os"
-	"reflect"
 	"sync"
 	"testing"
 
@@ -31,7 +30,7 @@ func TestKeptReadingsEqualFreshOnes(t *testing.T) {
 		go func() { defer wg.Done(); right = snapshot.Build(source, rules, together) }()
 		wg.Wait()
 		for name, got := range map[string]snapshot.Snapshot{"first": first, "second": second, "left": left, "right": right} {
-			if !reflect.DeepEqual(got, fresh) {
+			if snapshottest.Encoded(t, got) != snapshottest.Encoded(t, fresh) {
 				t.Errorf("Build(%s) on kept readings, %s = %+v, want the build on fresh ones %+v", sample.Name(), name, got.Now.Links, fresh.Now.Links)
 			}
 		}
@@ -44,7 +43,7 @@ func TestKeptReadingsEqualFreshOnes(t *testing.T) {
 	fresh := snapshot.Build(source, rules, snapshottest.Readings(t))
 	shared := snapshottest.Readings(t)
 	snapshot.Build(source, rules, shared)
-	if got := snapshot.Build(source, rules, shared); !reflect.DeepEqual(got, fresh) {
+	if got := snapshot.Build(source, rules, shared); snapshottest.Encoded(t, got) != snapshottest.Encoded(t, fresh) {
 		t.Errorf("Build(%d files) twice on one readings differs from the build on fresh ones", snapshot.KeptReadings+1)
 	}
 }

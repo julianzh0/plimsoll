@@ -1,8 +1,9 @@
 package parse_test
 
 import (
+	"context"
 	"fmt"
-	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -14,7 +15,7 @@ import (
 // newParser is a parser of the test's own, for a test whose subject is one parser's state: its memory, its closing.
 func newParser(t *testing.T) *parse.Parser {
 	t.Helper()
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -73,7 +74,7 @@ func TestReadAppliesPredicates(t *testing.T) {
 		for _, match := range result.Matches {
 			lines = append(lines, match[0].Line)
 		}
-		if err != nil || !reflect.DeepEqual(lines, c.lines) {
+		if err != nil || !slices.Equal(lines, c.lines) {
 			t.Errorf("Read(python, %s) = lines %v, %v; want %v", c.query, lines, err, c.lines)
 		}
 	}
@@ -124,8 +125,17 @@ func TestADeeplyNestedFileIsReadOrRefused(t *testing.T) {
 
 func TestAFileOverTheCapIsAnErrorAndTheNextCallWorks(t *testing.T) {
 	parser := newParser(t)
-	if _, err := parser.Read("go", "(identifier) @x", goVars(overTheCap)); err == nil {
-		t.Errorf("Read(go, %d var lines) error = nil, want the cap of %d MiB", overTheCap, parse.MemoryCapMiB)
+	memory := parse.RecordMemory(parser)
+	if _, err := parser.Read("go", "(identifier) @x", goVars(nearTheCap)); err != nil {
+		t.Fatalf("Read(go, %d var lines) error = %v, want none", nearTheCap, err)
+	}
+	readable, _ := memory.Peaks()
+	if _, err := parser.Read("go", "(identifier) @x", goVars(6*nearTheCap)); err == nil {
+		t.Errorf("Read(go, %d var lines) error = nil, want the cap of %d MiB", 6*nearTheCap, parse.MemoryCapMiB)
+	}
+	// the memory a file six times larger was given stays near what the largest readable file needed
+	if refused, _ := memory.Peaks(); readable == 0 || refused >= 3*readable {
+		t.Errorf("Read(go, %d var lines) was given %d bytes against %d for %d lines, want less than three times as much", 6*nearTheCap, refused, readable, nearTheCap)
 	}
 	if _, err := parser.Read("go", "(package_identifier) @x", []byte("package a\n")); err != nil {
 		t.Errorf("Read(go, package a) after a file over the cap error = %v, want none", err)
@@ -177,12 +187,12 @@ func TestReadsFromManyGoroutinesAllSucceed(t *testing.T) {
 			for range 20 {
 				in := inputs[g%len(inputs)]
 				got, err := parser.Read(in.grammar, "(identifier) @x", []byte(in.content))
-				if err != nil || !reflect.DeepEqual(got, want[g%len(inputs)]) {
+				if err != nil || fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want[g%len(inputs)]) {
 					t.Errorf("Read(%s) from goroutine %d = %+v, %v; want %+v", in.grammar, g, got, err, want[g%len(inputs)])
 					return
 				}
 				tree, err := parser.Nodes(in.grammar, []byte(in.content))
-				if err != nil || !reflect.DeepEqual(tree, wantTrees[g%len(inputs)]) {
+				if err != nil || fmt.Sprintf("%#v", tree) != fmt.Sprintf("%#v", wantTrees[g%len(inputs)]) {
 					t.Errorf("Nodes(%s) from goroutine %d = %d nodes, %v; want %d", in.grammar, g, len(tree.Nodes), err, len(wantTrees[g%len(inputs)].Nodes))
 					return
 				}
@@ -192,14 +202,51 @@ func TestReadsFromManyGoroutinesAllSucceed(t *testing.T) {
 	wg.Wait()
 }
 
+func TestOneFileIsReadAtATimeAcrossGrammars(t *testing.T) {
+	parser := newParser(t)
+	memory := parse.RecordMemory(parser)
+	var python strings.Builder
+	for i := range 50_000 {
+		fmt.Fprintf(&python, "v%d = %d\n", i, i)
+	}
+	// each past the recycle size, so no instance outlives its file
+	files := map[string][]byte{"go": goVars(overTheRecycleSize), "python": []byte(python.String())}
+	var largest uint64
+	for grammar, content := range files {
+		if _, err := parser.Read(grammar, "(identifier) @x", content); err != nil {
+			t.Fatalf("Read(%s, a large file) error = %v, want none", grammar, err)
+		}
+		single, _ := memory.Peaks()
+		largest = max(largest, single)
+	}
+	var wg sync.WaitGroup
+	for g := range 4 {
+		wg.Go(func() {
+			for i := range 3 {
+				grammar := []string{"go", "python"}[(g+i)%2]
+				if _, err := parser.Read(grammar, "(identifier) @x", files[grammar]); err != nil {
+					t.Errorf("Read(%s, a large file) from goroutine %d error = %v, want none", grammar, g, err)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if _, together := memory.Peaks(); largest == 0 || together > largest {
+		t.Errorf("grammars reading from 4 goroutines held %d bytes at one moment, want at most the %d one file needed alone", together, largest)
+	}
+}
+
 func TestClosingOneParserLeavesAnotherWorking(t *testing.T) {
-	first, err := parse.New()
+	// the first parser's context has ended: it still reads and closes, as the program's does after a signal
+	ended, end := context.WithCancel(t.Context())
+	first, err := parse.New(ended)
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
+	end()
 	second := newParser(t)
 	if _, err := first.Read("python", "(identifier) @x", []byte("a = 1\n")); err != nil {
-		t.Fatalf("Read on the first parser error = %v", err)
+		t.Fatalf("Read on a parser whose context ended error = %v", err)
 	}
 	first.Close()
 	if _, err := second.Read("python", "(identifier) @x", []byte("a = 1\n")); err != nil {

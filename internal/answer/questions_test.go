@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -53,7 +52,7 @@ func TestQuestionsAnswerWithARealDetector(t *testing.T) {
 		len(status.Marks) != 0 || len(status.ReportOnly) != 1 || status.ReportOnly[0].ID != "shape.file-size:src/a.ts" || status.Sections != nil {
 		t.Fatalf("Status = %+v, %v; want one size mark, in report only, and no sections", status, err)
 	}
-	report, err := q.Report(context.Background(), aRepository(), "main", nil)
+	report, err := q.Report(context.Background(), aRepository(), "main", nil, nil)
 	if err != nil || report.Question != answer.Report || len(report.Marks) != 0 || len(report.ReportOnly) != 1 || len(report.Sections) != 1 ||
 		report.Sections[0].Statistics[0].Name != "product lines" {
 		t.Fatalf("Report = %+v, %v; want the mark and one shape section", report, err)
@@ -87,7 +86,7 @@ func TestQuestionsRefuseInOnePlainSentence(t *testing.T) {
 	}
 	for _, c := range cases {
 		q, _ := questions(t, snapshot.Source{}, &c.refusal)
-		_, err := q.Report(context.Background(), aRepository(), "nope", nil)
+		_, err := q.Report(context.Background(), aRepository(), "nope", nil, nil)
 		if refusal, ok := errors.AsType[*answer.Refusal](err); !ok || refusal.Sentence != c.want {
 			t.Errorf("Report(refusal %+v) = %v, want %q", c.refusal, err, c.want)
 		}
@@ -121,7 +120,7 @@ func sampleAnswers(t *testing.T) (answer.Questions, []answer.Answer) {
 		q, _ = questions(t, source, nil)
 		q.Detectors = everyDetector()
 		for _, ask := range []func(context.Context, string, string) (answer.Answer, error){q.Status, func(ctx context.Context, repository, base string) (answer.Answer, error) {
-			return q.Report(ctx, repository, base, nil)
+			return q.Report(ctx, repository, base, nil, nil)
 		}} {
 			a, err := ask(context.Background(), aRepository(), "main")
 			if err != nil {
@@ -165,7 +164,7 @@ func TestExplainAnswersForOneItem(t *testing.T) {
 		map[string]string{"src/new.ts": snapshottest.Lines(1600), "src/old.ts": snapshottest.Lines(1600)},
 	)
 	q, _ := questions(t, source, nil)
-	report, err := q.Report(context.Background(), aRepository(), "main", nil)
+	report, err := q.Report(context.Background(), aRepository(), "main", nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,22 +175,6 @@ func TestExplainAnswersForOneItem(t *testing.T) {
 			a.Evidence == nil || a.Evidence.Mark != id || a.Counts != report.Counts {
 			t.Errorf("Explain(%s) = %+v, %v; want that item alone with its evidence and the report's counts", id, a, err)
 		}
-	}
-}
-
-func TestExplainOfALongMarkEndsWithATruncationLine(t *testing.T) {
-	files := map[string]string{"src/a.ts": snapshottest.Lines(10)}
-	for i := range 300 {
-		files[fmt.Sprintf("tests/t%03d.ts", i)] = "x\n"
-	}
-	q, _ := questions(t, snapshottest.Files(nil, files), nil)
-	a, err := q.Explain(context.Background(), aRepository(), "main", "shape.test-ratio:repository")
-	if err != nil || len(a.Evidence.Lines) != 180 || a.Evidence.Omitted == 0 {
-		t.Fatalf("Explain(ratio with 300 test files) = %+v, %v; want 180 lines and some omitted", a.Evidence, err)
-	}
-	text := q.Text(a)
-	if lines := strings.Count(text, "\n"); lines > 200 || !strings.HasSuffix(text, fmt.Sprintf("... %d more evidence lines not shown.\n", a.Evidence.Omitted)) {
-		t.Errorf("Text(explain) has %d lines and ends %q; want at most 200 and the truncation line", lines, text[len(text)-60:])
 	}
 }
 
@@ -218,24 +201,30 @@ func TestReportTakesNamedFiles(t *testing.T) {
 		}
 		return subjects
 	}
-	report, err := q.Report(context.Background(), aRepository(), "main", []string{"src/b.ts", "./src/a.ts", "src/b.ts"})
+	report, err := q.Report(context.Background(), aRepository(), "main", []string{"src/b.ts", "./src/a.ts", "src/b.ts"}, nil)
 	if err != nil || !slices.Equal(named(report), []string{"src/a.ts", "src/b.ts"}) {
 		t.Errorf("Report(files) named rows = %q, %v; want src/a.ts and src/b.ts once each", named(report), err)
 	}
 	for _, files := range [][]string{nil, {}} {
-		if report, _ := q.Report(context.Background(), aRepository(), "main", files); len(named(report)) != 0 {
+		if report, _ := q.Report(context.Background(), aRepository(), "main", files, nil); len(named(report)) != 0 {
 			t.Errorf("Report(%q) has named rows %q, want none", files, named(report))
 		}
 	}
-	for _, files := range [][]string{{"/abs/x.ts"}, {"../x.ts"}} {
-		*called = false
-		_, err := q.Report(context.Background(), aRepository(), "main", files)
-		refusal, ok := errors.AsType[*answer.Refusal](err)
-		if !ok || refusal.Sentence != "Every entry of `files` must be a path relative to the repository's top folder." || *called {
-			t.Errorf("Report(%q) = %v, read %v; want the refusal before the repository is read", files, err, *called)
+	for _, list := range []string{"files", "paths"} {
+		for _, entries := range [][]string{{"/abs/x.ts"}, {"../x.ts"}} {
+			*called = false
+			files, paths := entries, []string(nil)
+			if list == "paths" {
+				files, paths = nil, entries
+			}
+			_, err := q.Report(context.Background(), aRepository(), "main", files, paths)
+			refusal, ok := errors.AsType[*answer.Refusal](err)
+			if !ok || refusal.Sentence != "Every entry of `"+list+"` must be a path relative to the repository's top folder." || *called {
+				t.Errorf("Report(%s %q) = %v, read %v; want the refusal before the repository is read", list, entries, err, *called)
+			}
 		}
 	}
-	if report, err := q.Report(context.Background(), aRepository(), "main", []string{"src/", ""}); err != nil || len(named(report)) != 2 {
+	if report, err := q.Report(context.Background(), aRepository(), "main", []string{"src/", ""}, nil); err != nil || len(named(report)) != 2 {
 		t.Errorf("Report(src/, empty) = %q, %v; want two named rows", named(report), err)
 	}
 }
@@ -274,7 +263,7 @@ func TestStatusAndReportCarryTheBlastRadiusAndHeadlineAndExplainLeavesThemOut(t 
 	q, _ := questions(t, grown(), nil)
 	q.Detectors = []answer.Detector{radiusDetector{}}
 	status, errStatus := q.Status(context.Background(), aRepository(), "main")
-	report, errReport := q.Report(context.Background(), aRepository(), "main", nil)
+	report, errReport := q.Report(context.Background(), aRepository(), "main", nil, nil)
 	explained, errExplain := q.Explain(context.Background(), aRepository(), "main", "shape.file-size:src/a.ts")
 	if errors.Join(errStatus, errReport, errExplain) != nil || status.Radius == nil || report.Radius == nil || status.Radius.Files != 1 ||
 		explained.Radius != nil {

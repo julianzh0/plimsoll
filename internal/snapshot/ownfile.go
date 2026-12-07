@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 )
@@ -62,10 +61,9 @@ func (a *acknowledged) read(id string, value any) {
 	}
 	reason, isText := value.(string)
 	isText = isText && strings.TrimSpace(reason) != ""
-	tooLong := utf8.RuneCountInString(reason) > conventions.ReasonLength
 	if wide { // applied only when an answer holds an item of this identifier; never named
 		a.wideAll = append(a.wideAll, id)
-		if isText && !tooLong {
+		if isText {
 			a.widened = append(a.widened, id)
 		} else {
 			a.wideUnusable++
@@ -76,8 +74,6 @@ func (a *acknowledged) read(id string, value any) {
 	switch {
 	case !isText:
 		a.named = append(a.named, fmt.Sprintf("`%s` has no reason written as text; it is not applied", id))
-	case tooLong:
-		a.named = append(a.named, fmt.Sprintf("the reason of `%s` is longer than %d characters; it is not applied", id, conventions.ReasonLength))
 	default:
 		a.applied = append(a.applied, id)
 	}
@@ -87,7 +83,7 @@ func (a *acknowledged) read(id string, value any) {
 func (a acknowledged) problems() []string {
 	var phrases []string
 	if a.wideUnusable > 0 {
-		phrases = append(phrases, counted(a.wideUnusable, "entry that is no plain identifier has no reason written as text within its length; it is", "entries that are no plain identifiers have no reason written as text within its length; they are")+" not applied")
+		phrases = append(phrases, counted(a.wideUnusable, "entry that is no plain identifier has no reason written as text; it is", "entries that are no plain identifiers have no reason written as text; they are")+" not applied")
 	}
 	if a.notInForm > 0 {
 		phrases = append(phrases, counted(a.notInForm, "identifier is no plain mark identifier; it is", "identifiers are no plain mark identifiers; they are")+" not applied")

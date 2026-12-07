@@ -2,24 +2,15 @@ package answer
 
 import (
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// statusMarks is how many marks status shows (requirements, N-04).
-const statusMarks = 5
-
-// evidenceLines is how many evidence lines explain shows: its budget of 200 lines less the header, the item and
-// the truncation line (requirements, N-04).
-const evidenceLines = 180
-
-// NewEvidence caps the evidence of a mark and counts what was cut.
+// NewEvidence is the evidence of a mark; the answer's size bound shortens it (fit).
 func NewEvidence(mark string, lines []string) Evidence {
-	shown := nonNil(lines[:min(len(lines), evidenceLines)])
-	return Evidence{Mark: mark, Lines: shown, Omitted: len(lines) - len(shown)}
+	return Evidence{Mark: mark, Lines: nonNil(lines)}
 }
 
 // repositoryEntry names what no detector owns under "not analysed".
@@ -110,11 +101,7 @@ func Assemble(q Question, version string, s snapshot.Snapshot, results []Result)
 	a.NotAnalysed = append(a.NotAnalysed, acknowledgedNotAnalysed(s, acknowledged)...)
 	a.Counts.Resolved = len(a.Resolved)
 	a.Marks = Order(a.Marks)
-	a.Headline = headline(s, a.Marks, a.Resolved, ran) // before status cuts the marks to five
-	if q == Status && len(a.Marks) > statusMarks {
-		a.More = len(a.Marks) - statusMarks
-		a.Marks = a.Marks[:statusMarks]
-	}
+	a.Headline = headline(s, a.Marks, a.Resolved, ran)
 	a.NotAnalysed = nonNil(slices.Concat(first, a.NotAnalysed, repositoryNotAnalysed(s)))
 	if len(s.SkippedChanges) > 0 {
 		// First: it says what the footprint above leaves out.
@@ -132,19 +119,12 @@ func headline(s snapshot.Snapshot, marks, resolved []Mark, ran []string) *Headli
 		deciding := func(kind string) bool {
 			return slices.Contains(area.Kinds, kind) && !slices.Contains(s.ReportOnly, kind)
 		}
-		ids := func(items []Mark) []string {
-			found := []string{}
-			for _, m := range items {
-				if deciding(RuleKindOf(m.ID)) {
-					found = append(found, m.ID)
-				}
-			}
-			return found
+		count := func(items []Mark) int {
+			return len(slices.DeleteFunc(slices.Clone(items), func(m Mark) bool { return !deciding(RuleKindOf(m.ID)) }))
 		}
-		ha := HeadlineArea{Name: area.Name, State: AreaPass, Marks: ids(marks), Resolved: ids(resolved)}
-		slices.Sort(ha.Resolved)
+		ha := HeadlineArea{Name: area.Name, State: AreaPass, Marks: count(marks), Resolved: count(resolved)}
 		switch {
-		case len(ha.Marks) > 0:
+		case ha.Marks > 0:
 			ha.State = AreaFail
 			h.Worse++
 		case !slices.ContainsFunc(ran, deciding):
@@ -170,9 +150,21 @@ func footprint(f snapshot.Footprint) *Footprint {
 	}
 }
 
+// equal says whether two subjects are the same, a list left out apart from an empty one. The conversion stops compiling
+// when Subject gains a field this does not compare.
+func (s Subject) equal(o Subject) bool {
+	_ = struct {
+		Kind                          string
+		Paths, Names                  []string
+		Unnamed, PathsLeft, NamesLeft int
+	}(s)
+	sameList := func(a, b []string) bool { return (a == nil) == (b == nil) && slices.Equal(a, b) }
+	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && s.PathsLeft == o.PathsLeft && s.NamesLeft == o.NamesLeft && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
+}
+
 func shownAsMark(marks []Mark, subject Subject) bool {
 	for _, m := range marks {
-		if reflect.DeepEqual(m.Subject, subject) {
+		if m.Subject.equal(subject) {
 			return true
 		}
 	}
@@ -183,8 +175,12 @@ func shownAsMark(marks []Mark, subject Subject) bool {
 func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 	var entries []NotAnalysed
 	add := func(what string) { entries = append(entries, NotAnalysed{Detector: repositoryEntry, What: what}) }
-	for _, extension := range s.Unverified {
-		add(fmt.Sprintf("not verified for `%s` (%s in %s)", extension.Suffix, Plural(extension.Lines, "line"), Plural(extension.Files, "file")))
+	if len(s.Unverified) > 0 {
+		extensions := make([]string, 0, len(s.Unverified))
+		for _, extension := range s.Unverified {
+			extensions = append(extensions, fmt.Sprintf("`%s` (%s in %s)", extension.Suffix, Plural(extension.Lines, "line"), Plural(extension.Files, "file")))
+		}
+		add("not verified for " + strings.Join(extensions, ", "))
 	}
 	if s.Untracked > 0 {
 		add(Plural(s.Untracked, "untracked file"))
@@ -197,12 +193,12 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 	}
 	if len(s.Missing) > 0 {
 		add(fmt.Sprintf("content not in this partial clone, so its lines, history, links and blast radius are not counted: %s (%s)",
-			Plural(len(s.Missing), "file"), QuotedList(s.Missing)))
+			Plural(len(s.Missing), "file"), Named(s.Missing)))
 	}
 	if len(s.Unparsed) > 0 {
 		add(fmt.Sprintf("the parser could not read %s, so their imports, test code and settings reads are not counted "+
 			"(a file may need at most %d MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
-			QuotedList(s.Unparsed)))
+			Named(s.Unparsed)))
 	}
 	if len(s.SyntaxErrors) > 0 {
 		verb := "hold"
@@ -210,7 +206,7 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 			verb = "holds"
 		}
 		add(fmt.Sprintf("%s %s a syntax error, so an import after the error may be missed: %s",
-			Plural(len(s.SyntaxErrors), "changed file"), verb, QuotedList(s.SyntaxErrors)))
+			Plural(len(s.SyntaxErrors), "changed file"), verb, Named(s.SyntaxErrors)))
 	}
 	return entries
 }
@@ -233,6 +229,15 @@ func Quoted(names []string) []string {
 
 // QuotedList is names each in backticks, joined by commas: "`a`, `b`".
 func QuotedList(names []string) string { return strings.Join(Quoted(names), ", ") }
+
+// Named lists the first snapshot.NamesShown names in backticks and counts the rest: "`a`, `b`, `c`, `d`, `e` and 2 more".
+func Named(names []string) string {
+	text := QuotedList(names[:min(len(names), snapshot.NamesShown)])
+	if more := len(names) - min(len(names), snapshot.NamesShown); more > 0 {
+		text += fmt.Sprintf(" and %d more", more)
+	}
+	return text
+}
 
 // Added are the values now that before does not hold, each once, in the order of now: what a change added.
 func Added(before, now []string) []string {

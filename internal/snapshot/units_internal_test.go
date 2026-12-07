@@ -12,7 +12,7 @@ import (
 // readUnits reads one file with its declarations.
 func readUnits(t *testing.T, path, content string) reading {
 	t.Helper()
-	parser, err := parse.New()
+	parser, err := parse.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

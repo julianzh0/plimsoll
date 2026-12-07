@@ -34,6 +34,11 @@ func UnknownArgument(name string) *Refusal {
 	return &Refusal{Sentence: fmt.Sprintf("Unknown argument `%s`.", name)}
 }
 
+// notRelative refuses a question whose list argument holds a path outside the repository.
+func notRelative(name string) *Refusal {
+	return &Refusal{Sentence: fmt.Sprintf("Every entry of `%s` must be a path relative to the repository's top folder.", name)}
+}
+
 // NotTextList refuses a question whose argument is not a list of text.
 func NotTextList(name string) *Refusal {
 	return &Refusal{Sentence: fmt.Sprintf("The argument `%s` must be a list of text.", name)}
@@ -44,25 +49,39 @@ func NotText(name string) *Refusal {
 	return &Refusal{Sentence: fmt.Sprintf("The argument `%s` must be text.", name)}
 }
 
-// Status answers with at most five new or grown marks since the base.
+// Status answers with the new or grown marks since the base.
 func (q Questions) Status(ctx context.Context, repository, base string) (Answer, error) {
-	return q.answer(ctx, Status, repository, base)
+	_, a, err := q.measure(ctx, Status, repository, base, nil)
+	return a, err
 }
 
 // Report answers with everything measured against the base. files names tracked paths whose importers the answer
-// also gives; it is checked before the repository is read, and nil or empty names none.
-func (q Questions) Report(ctx context.Context, repository, base string, files []string) (Answer, error) {
+// also gives; paths narrows the answer to folders or files (narrow). Both are checked before the repository is read,
+// and nil or empty names none.
+func (q Questions) Report(ctx context.Context, repository, base string, files, paths []string) (Answer, error) {
 	named, ok := snapshot.NamedPaths(files)
 	if !ok {
-		return Answer{}, &Refusal{Sentence: "Every entry of `files` must be a path relative to the repository's top folder."}
+		return Answer{}, notRelative("files")
+	}
+	places, ok := snapshot.NamedPaths(paths)
+	if !ok {
+		return Answer{}, notRelative("paths")
 	}
 	_, a, err := q.measure(ctx, Report, repository, base, named)
-	return a, err
+	if err != nil {
+		return a, err
+	}
+	return narrow(a, places), nil
 }
 
 // Text renders an answer with the detectors' wording.
 func (q Questions) Text(a Answer) string {
-	return Render(a, WordingOf(q.Detectors))
+	return Render(a, q.Wording())
+}
+
+// Wording is the detectors' own words for their marks.
+func (q Questions) Wording() Wording {
+	return WordingOf(q.Detectors)
 }
 
 // Explain answers with one item of the full answer and its evidence, computed again.
@@ -98,11 +117,6 @@ func only(marks []Mark, id string) []Mark {
 		}
 	}
 	return kept
-}
-
-func (q Questions) answer(ctx context.Context, question Question, repository, base string) (Answer, error) {
-	_, a, err := q.measure(ctx, question, repository, base, nil)
-	return a, err
 }
 
 // measure takes the snapshot, runs every detector in order and assembles the answer.

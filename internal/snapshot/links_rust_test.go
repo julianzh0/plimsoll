@@ -1,8 +1,8 @@
 package snapshot_test
 
 import (
+	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -23,7 +23,7 @@ func TestBuildListsRustFilesThatOnlyPassImportsOn(t *testing.T) {
 		"src/p3/mod.rs": "mod a;\n\npub fn f() {}\n", "src/p3/a.rs": "",
 		"src/p4/mod.rs": "mod a;\nuse a::A;\n", "src/p4/a.rs": "pub struct A;\n",
 	})
-	if want := []string{"src/lib.rs", "src/p1/mod.rs", "src/p2/mod.rs"}; !reflect.DeepEqual(got.PassOn, want) {
+	if want := []string{"src/lib.rs", "src/p1/mod.rs", "src/p2/mod.rs"}; !slices.Equal(got.PassOn, want) {
 		t.Errorf("PassOn = %q, want %q", got.PassOn, want)
 	}
 }
@@ -68,10 +68,10 @@ func TestBuildFollowsRustImportsToFiles(t *testing.T) {
 	}
 	check := func(name string, got snapshot.Links, languages []snapshot.LanguageImports, list []snapshot.Link, passOn []string) {
 		t.Helper()
-		if !reflect.DeepEqual(got.Languages, languages) {
+		if fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", languages) {
 			t.Errorf("%s: Languages = %+v, want %+v", name, got.Languages, languages)
 		}
-		if !reflect.DeepEqual(got.List, list) || !slices.Equal(got.PassOn, passOn) {
+		if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", list) || !slices.Equal(got.PassOn, passOn) {
 			t.Errorf("%s: List = %+v, PassOn %q; want %+v and %q", name, got.List, got.PassOn, list, passOn)
 		}
 	}
@@ -103,12 +103,12 @@ func TestBuildFollowsRustImportsToFiles(t *testing.T) {
 	}
 	got := linksOf(t, rustTree())
 	check("the tree", got, entry(23, 3, 1, 2, snapshot.PrefixRead), wantTree, []string{"core/src/lib.rs"})
-	if crlf := linksOf(t, withCRLF(rustTree())); !reflect.DeepEqual(crlf, got) {
+	if crlf := linksOf(t, withCRLF(rustTree())); fmt.Sprintf("%#v", crlf) != fmt.Sprintf("%#v", got) {
 		t.Errorf("CRLF line ends: Links = %+v, want %+v", crlf, got)
 	}
 	bom := rustTree()
 	bom[lib], bom["Cargo.toml"] = "\uFEFF"+bom[lib], "\uFEFF"+bom["Cargo.toml"]
-	if withBOM := linksOf(t, bom); !reflect.DeepEqual(withBOM, got) {
+	if withBOM := linksOf(t, bom); fmt.Sprintf("%#v", withBOM) != fmt.Sprintf("%#v", got) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", withBOM, got)
 	}
 
@@ -146,7 +146,7 @@ func TestBuildFollowsRustImportsToFiles(t *testing.T) {
 		"mod c;\nuse crate::c::{d, // y, z\n e};\n// —\nx! {\n    mod m;\n}\n",
 	} {
 		group[lib] = text
-		if got := linksOf(t, group).List; !reflect.DeepEqual(got, wantGroup) {
+		if got := linksOf(t, group).List; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", wantGroup) {
 			t.Errorf("Links of lib.rs %q = %+v, want %+v", text, got, wantGroup)
 		}
 	}
@@ -260,7 +260,7 @@ func TestBuildFollowsRustCratesAndModules(t *testing.T) {
 		}, []snapshot.Link{modLink("src/lib.rs", 3, "src/inner/deep.rs")}, 0, 0},
 	} {
 		got := linksOf(t, tc.files)
-		if !reflect.DeepEqual(got.List, tc.want) || got.Languages[0].Outside != tc.outside || got.Languages[0].NotFound != tc.notFound {
+		if fmt.Sprintf("%#v", got.List) != fmt.Sprintf("%#v", tc.want) || got.Languages[0].Outside != tc.outside || got.Languages[0].NotFound != tc.notFound {
 			t.Errorf("%s: List = %+v, outside %d, not found %d; want %+v, %d, %d", tc.name, got.List, got.Languages[0].Outside,
 				got.Languages[0].NotFound, tc.want, tc.outside, tc.notFound)
 		}
@@ -281,7 +281,7 @@ func TestBuildReadsATargetDependencyOfTwoPlatformsAsAmbiguous(t *testing.T) {
 		t.Errorf("use imp::f with two platform crates: %+v, want it ambiguous", first.Languages[0])
 	}
 	for range 10 {
-		if again := linksOf(t, files); !reflect.DeepEqual(again, first) {
+		if again := linksOf(t, files); fmt.Sprintf("%#v", again) != fmt.Sprintf("%#v", first) {
 			t.Fatalf("the same tree read twice: %+v, then %+v", first, again)
 		}
 	}

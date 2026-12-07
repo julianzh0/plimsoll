@@ -3,7 +3,6 @@ package snapshot_test
 import (
 	"fmt"
 	"math/rand/v2"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -80,7 +79,7 @@ func TestBuildReadsTheTextKeysOfTheOwnFile(t *testing.T) {
 	}
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(side(tc.base), side(tc.now)), conventions.Default(), snapshottest.Readings(t))
-		if !reflect.DeepEqual(s.Declarations, tc.declared) || !slices.Equal(s.OwnFileProblems, tc.problems) || s.OwnFileUnreadAtBase {
+		if fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", tc.declared) || !slices.Equal(s.OwnFileProblems, tc.problems) || s.OwnFileUnreadAtBase {
 			t.Errorf("%s: Declarations %+v, problems %q, unread at the base %v; want %+v, %q, false",
 				tc.name, s.Declarations, s.OwnFileProblems, s.OwnFileUnreadAtBase, tc.declared, tc.problems)
 		}
@@ -88,7 +87,7 @@ func TestBuildReadsTheTextKeysOfTheOwnFile(t *testing.T) {
 
 	both := snapshot.Build(snapshottest.Files(side(""), side("[limits]\nfile_lines = 1500\n[layout]\ntest_folders = [\"a\"]\n")),
 		conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.DeclaredValues{folders([]string{"a"}, nil)}; both.Limits.FileLines.Value != 1500 || !reflect.DeepEqual(both.Declarations, want) || len(both.OwnFileProblems) != 0 {
+	if want := []snapshot.DeclaredValues{folders([]string{"a"}, nil)}; both.Limits.FileLines.Value != 1500 || fmt.Sprintf("%#v", both.Declarations) != fmt.Sprintf("%#v", want) || len(both.OwnFileProblems) != 0 {
 		t.Errorf("limits and layout together: line limit %v, Declarations %+v, problems %q; want 1500, %+v, none",
 			both.Limits.FileLines.Value, both.Declarations, both.OwnFileProblems, want)
 	}
@@ -100,7 +99,7 @@ func TestBuildReadsTheTextKeysOfTheOwnFile(t *testing.T) {
 		}
 	}
 	s := snapshot.Build(unreadable, conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.DeclaredValues{uncompared(folders([]string{"checks"}, nil), false)}; !reflect.DeepEqual(s.Declarations, want) || !s.OwnFileUnreadAtBase {
+	if want := []snapshot.DeclaredValues{uncompared(folders([]string{"checks"}, nil), false)}; fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", want) || !s.OwnFileUnreadAtBase {
 		t.Errorf("the file not read at the base: Declarations %+v, unread at the base %v; want %+v, true", s.Declarations, s.OwnFileUnreadAtBase, want)
 	}
 }
@@ -155,9 +154,9 @@ func TestBuildReadsTheAcknowledgedTableOfTheOwnFile(t *testing.T) {
 			"[acknowledged]\n\"links.cycle:b\" = \"  \"\n\"links.cycle:c\" = 3\n\"links.cycle:d\" = [\"x\"]\n\"links.cycle:e\" = { a = \"x\" }\n",
 			nil, []string{noReason("links.cycle:b"), noReason("links.cycle:c"), noReason("links.cycle:d"), noReason("links.cycle:e")}, 0},
 		{"no reason after =", "[acknowledged]\n\"links.cycle:a\" =\n", nil, nil, 2},
-		{"a reason of 200 characters and one of 201",
-			"[acknowledged]\n\"links.cycle:a\" = \"" + long + "\"\n\"links.cycle:b\" = \"" + long + "x\"\n",
-			[]string{"links.cycle:a"}, []string{"the reason of `links.cycle:b` is longer than 200 characters; it is not applied"}, 0},
+		{"a reason of any length",
+			"[acknowledged]\n\"links.cycle:a\" = \"" + strings.Repeat(long, 5) + "\"\n",
+			[]string{"links.cycle:a"}, nil, 0},
 		{"one identifier out of form, a reason with an escaped quote",
 			"[acknowledged]\n\"Links.cycle:b\" = \"x\"\n\"links.cycle:c\" = \"say \\\"so\\\" here\"\n",
 			[]string{"links.cycle:c"}, []string{"1 identifier is no plain mark identifier; it is not applied"}, 0},
@@ -190,10 +189,10 @@ func TestBuildReadsTheAcknowledgedTableOfTheOwnFile(t *testing.T) {
 		map[string]string{"src/a.ts": "a\n", ".plimsoll.toml": "[acknowledged]\n\"links.cycle:a\" = \"x\"\n"},
 		map[string]string{"src/a.ts": "a\n", ".plimsoll.toml": "[limits]\nfile_lines = 1500\n"}),
 		conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.DeclaredValues{{Table: "acknowledged", Key: "acknowledged", Name: "acknowledged items", Before: []string{"links.cycle:a"}, Whole: true, Compared: true}}; !reflect.DeepEqual(removed.Declarations, want) {
+	if want := []snapshot.DeclaredValues{{Table: "acknowledged", Key: "acknowledged", Name: "acknowledged items", Before: []string{"links.cycle:a"}, Whole: true, Compared: true}}; fmt.Sprintf("%#v", removed.Declarations) != fmt.Sprintf("%#v", want) {
 		t.Errorf("the table removed: Declarations %+v, want %+v", removed.Declarations, want)
 	}
-	if !reflect.DeepEqual(declared.Declarations, want) || !slices.Equal(declared.Acknowledged.IDs, []string{"links.cycle:b"}) {
+	if fmt.Sprintf("%#v", declared.Declarations) != fmt.Sprintf("%#v", want) || !slices.Equal(declared.Acknowledged.IDs, []string{"links.cycle:b"}) {
 		t.Errorf("reasons edited on both sides: Declarations %+v, applied %q; want %+v (the identifiers in their form, whatever their reason), [links.cycle:b]",
 			declared.Declarations, declared.Acknowledged.IDs, want)
 	}
@@ -245,7 +244,7 @@ func TestBuildReadsTheImportRulesOfTheOwnFile(t *testing.T) {
 	}
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(side(tc.base), side(tc.now)), conventions.Default(), snapshottest.Readings(t))
-		if !reflect.DeepEqual(s.ImportRules, tc.rules) || !reflect.DeepEqual(s.Layout.Rules, tc.records) || !slices.Equal(s.OwnFileProblems, tc.problems) {
+		if fmt.Sprintf("%#v", s.ImportRules) != fmt.Sprintf("%#v", tc.rules) || fmt.Sprintf("%#v", s.Layout.Rules) != fmt.Sprintf("%#v", tc.records) || !slices.Equal(s.OwnFileProblems, tc.problems) {
 			t.Errorf("%s: ImportRules %+v, Layout.Rules %+v, problems %q; want %+v, %+v, %q", tc.name, s.ImportRules, s.Layout.Rules, s.OwnFileProblems, tc.rules, tc.records, tc.problems)
 		}
 		if len(s.Layout.Own) != 0 || s.Now.Files[0].Role != snapshot.Product || s.Now.Files[1].Role != snapshot.Product {
@@ -256,7 +255,7 @@ func TestBuildReadsTheImportRulesOfTheOwnFile(t *testing.T) {
 		conventions.Default(), snapshottest.Readings(t))
 	want := []snapshot.DeclaredValues{{Table: "imports", Key: "never", Name: "`never` import rules", Now: []string{"src/domain -> src/web"},
 		Before: []string{"src/domain -> src/adapters"}, Compared: true}}
-	if !reflect.DeepEqual(changed.Declarations, want) {
+	if fmt.Sprintf("%#v", changed.Declarations) != fmt.Sprintf("%#v", want) {
 		t.Errorf("a rule changed: Declarations %+v, want %+v", changed.Declarations, want)
 	}
 }
@@ -300,7 +299,7 @@ func TestBuildReadsTheTestsTableOfTheOwnFile(t *testing.T) {
 		for _, k := range s.TestKinds.Kinds {
 			kinds = append(kinds, snapshot.TestKind{Name: k.Name, Patterns: k.Patterns, Unusable: k.Unusable})
 		}
-		if !reflect.DeepEqual(kinds, tc.kinds) || !slices.Equal(s.OwnFileProblems, tc.problems) {
+		if fmt.Sprintf("%#v", kinds) != fmt.Sprintf("%#v", tc.kinds) || !slices.Equal(s.OwnFileProblems, tc.problems) {
 			t.Errorf("%s: kinds %+v, problems %q; want %+v, %q", tc.name, kinds, s.OwnFileProblems, tc.kinds, tc.problems)
 		}
 	}
@@ -326,7 +325,7 @@ func TestBuildReadsTheTestsTableOfTheOwnFile(t *testing.T) {
 	want := []snapshot.DeclaredValues{{Table: "tests", Key: "tests", Name: "test kind patterns",
 		Now:    []string{"e2e: e2e/**", "unit: **/*_test.go", "unit: tests/**", "smoke: smoke/**"},
 		Before: []string{"unit: **/*_test.go", "unit: tests/**", "e2e: e2e/**"}, Whole: true, Ordered: true, Compared: true, OrderChanged: true}}
-	if !reflect.DeepEqual(ordered.Declarations, want) {
+	if fmt.Sprintf("%#v", ordered.Declarations) != fmt.Sprintf("%#v", want) {
 		t.Errorf("kinds reordered and one added: Declarations %+v, want %+v", ordered.Declarations, want)
 	}
 	if only := snapshot.Build(snapshottest.Files(nil, map[string]string{"src/a.ts": "a\n", ".plimsoll.toml": "[tests]\nunit = [\"tests/**\"]\n"}),
@@ -338,7 +337,7 @@ func TestBuildReadsTheTestsTableOfTheOwnFile(t *testing.T) {
 // Property: a tests table written in any of TOML's ways (quoted or bare names, either quote, lists over lines, comments)
 // reads back as the kinds it was written from, in order.
 func TestTheTestsTableReadsBackWhatWasWritten(t *testing.T) {
-	random := rand.New(rand.NewPCG(70, 7))
+	random := rand.New(rand.NewPCG(70, 7)) // a fixed seed: a failing case repeats
 	word := func(alphabet string) string {
 		b := make([]byte, 1+random.IntN(8))
 		for i := range b {
@@ -382,7 +381,7 @@ func TestTheTestsTableReadsBackWhatWasWritten(t *testing.T) {
 		for _, k := range s.TestKinds.Kinds {
 			got = append(got, snapshot.TestKind{Name: k.Name, Patterns: k.Patterns})
 		}
-		if !reflect.DeepEqual(got, want) || len(s.OwnFileProblems) != 0 {
+		if fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want) || len(s.OwnFileProblems) != 0 {
 			t.Fatalf("reading\n%s\ngave %+v, problems %q; want %+v", file.String(), got, s.OwnFileProblems, want)
 		}
 	}

@@ -152,15 +152,11 @@ func holdsCode(tree snapshot.Tree, folder string, productOnly bool) bool {
 	})
 }
 
-// named lists what cannot be checked, sorted, each once and in backticks; past three, the rest are counted.
+// named lists what cannot be checked, sorted, each once and in backticks; past five, the rest are counted.
 func named(what []string) string {
 	slices.Sort(what)
 	what = slices.Compact(what)
-	shown := answer.QuotedList(what[:min(len(what), 3)])
-	if len(what) > 3 {
-		shown += fmt.Sprintf(" and %d more", len(what)-3)
-	}
-	return shown
+	return answer.Named(what)
 }
 
 // lies says whether a file lies under a folder: the folder's names are the path's first names.
@@ -224,7 +220,7 @@ func breaks(r snapshot.ImportRule, allowed []string, link snapshot.Link) bool {
 func ruleMark(s snapshot.Snapshot, r snapshot.ImportRule, nowImports []snapshot.Link, atBase int) (answer.Mark, bool) {
 	var clauses []string
 	for _, link := range nowImports {
-		if link.Added && len(clauses) < closingShown {
+		if link.Added && len(clauses) < snapshot.NamesShown {
 			clauses = append(clauses, clause(link))
 		}
 	}
@@ -284,6 +280,9 @@ func ruleWording(m answer.Mark) string {
 		for _, p := range m.Subject.Paths {
 			allowed = append(allowed, answer.Folder(p))
 		}
+		if m.Subject.PathsLeft > 0 { // left out to keep the answer within its size
+			allowed = append(allowed, fmt.Sprintf("%d more", m.Subject.PathsLeft))
+		}
 		what = "of code outside " + joined(allowed, "and")
 	}
 	count, atBase := int(m.Measured.Value), int(*m.Measured.Before)
@@ -301,7 +300,7 @@ func ruleWording(m answer.Mark) string {
 		if len(m.Subject.Names) == count {
 			lead = ": "
 		}
-		sentence += lead + strings.Join(m.Subject.Names, " and ") + addedSuffix
+		sentence += lead + joined(m.Subject.Names, "and") + addedSuffix
 	case answer.Touched:
 		sentence += "; this change added none of them"
 	case answer.Resolved, answer.Standing:

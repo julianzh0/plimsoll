@@ -61,7 +61,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			_, _ = fmt.Fprintln(stderr, "plimsoll: waiting for an MCP client on standard input; see plimsoll --help")
 		}
 	}
-	parser, err := parse.New()
+	parser, err := parse.New(ctx)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "plimsoll:", err)
 		return 1

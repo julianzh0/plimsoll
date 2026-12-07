@@ -52,7 +52,7 @@ did to the repository since `main`."* To install and connect by hand instead, se
 ## What it catches
 
 - **Which areas got worse:** one line per answer counts the areas the change made worse or better (size,
-  dependencies, wiring, functions, process), each backed by the marks it names. No score is invented.
+  dependencies, wiring, functions, process), each backed by the marks it counts. No score is invented.
 - **Blast radius:** how many files outside the change use or import what it altered or removed, product files first.
 - **New dependencies** a change slipped in, and whether a lockfile holds them.
 - **Functions the change made hard to read:** deep nesting or pasted blocks, in 12 languages.
@@ -129,7 +129,7 @@ root:
 - `only = ["a -> b", "a -> c"]`: product code under `a` imports code only under `a` itself and the folders named; a
   folder created later is outside until an entry names it.
 
-A change that writes an import breaking a rule gets a mark naming up to two such imports by file and line; a break
+A change that writes an import breaking a rule gets a mark naming up to five such imports by file and line; a break
 already at the base is standing. A broken rule is information, never a gate or an exit code. What a rule cannot see
 in each language, and how invalid values are handled: [rules](docs/rules.md#your-own-limits-and-layout).
 
@@ -152,20 +152,22 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
   identifiers in their strict form (letters, digits and the punctuation of paths, functions, pairs and import rules;
   never a space or a quote); a folder or identifier with other characters only when it equals a tracked path or an item
-  the answer holds, and otherwise only its key and position or a count; never a TOML decoder's message; never the reason
+  the answer holds, and otherwise only its key and position or a count; never a name, a value, a pattern or an
+  identifier of that file over its length bound (for an import rule, either of its two folders): of such a one, at most
+  its key and position, a note that does not repeat it, or a count; never a TOML decoder's message; never the reason
   of an acknowledged entry; and function names. Documentation and configuration files are read for their words alone, to
   see whether they name code a change added, and root licence files for the names of their copyright holders. Code files
   are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
   adds no such name, declaration or import text to any answer. Content plimsoll does not need is never read.
-- **trust**: G-3. every area the structured headline shows as worse names the marks it rests on, and the `report` of the
-  same question lists each of them; `status` and `report` carry the same headline, built before `status` cuts its marks
-  to five.
+- **trust**: G-3. every area the structured headline shows as worse counts the marks it rests on, and the `report` of
+  the same question lists or counts each of them; `status` and `report` carry the same headline, built before an answer
+  leaves any mark out to stay within its size (G-14).
 - **idempotency**: G-4. the same question about the same repository state gives the same answer, in the same process or
   a new one, whatever the user's git configuration. The history and the file readings kept between questions answer as a
   fresh read does, also for questions answered at the same time.
 - **ordering**: G-5. new and grown marks come in one order (new before grown, exact before candidate, the farthest past
-  its limit first, then by identifier, at most two of one detector before the others). `status` shows at most five, and
-  the report's sections follow the detector list.
+  its limit first, then by identifier, at most two of one detector before the others). `status` shows them in that
+  order as far as its size allows (G-14), and the report's sections follow the detector list.
 - **cleanup**: G-6. a SIGTERM or the end of its input ends the server with exit status 0.
 - **trust**: G-7. plimsoll sends no telemetry and opens no network connection. It talks MCP over standard input and
   output, runs only `git` and imports no network package. The MCP SDK it uses carries HTTP code for its other
@@ -181,6 +183,36 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   default base is refused, and its sentence names `.plimsoll.toml`. Every refusal is one plain sentence without
   structured content. A malformed request, an unknown method or an unknown tool is a JSON-RPC error with its standard
   code.
+- **ownership**: G-12. the memory plimsoll answers with stays bounded however many questions a client sends at once: at
+  most eight questions are answered at the same time and the others wait, holding only their request; the grammars
+  parse one file at a time, each file within its own memory cap; a question that ends with more file readings kept than
+  a bound drops those last used by a question that began before it; and comparing two versions of a file takes memory
+  that grows with their length, never with its square. It promises nothing about the size of a repository, whose tree
+  and history are held whole, or the number of repositories one server is asked about, each of which keeps its two
+  latest histories.
+- **trust**: G-13. what an analysed repository declares or holds cannot multiply the work of one question: its tests
+  table puts at most a fixed number of patterns to use and counts the rest as declared, not matched; a function is
+  compared with at most a fixed number of the nearest base files that hold its name, and at most a fixed number of the
+  functions of one measure are compared with the code at the base, the others counted as not compared; a file of
+  functions declared inside each other, or a long run of macro names, costs what its size costs.
+- **trust**: G-14. an answer's JSON stays within 23,300 bytes (the densest answer measured took 2.33 bytes per token,
+  so it stays within the 10,000 tokens past which Claude Code warns about one tool's output), unless what its lists
+  always keep is longer (below): a list too long ends
+  early and counts what it leaves out, the least important lists first (radius paths, acknowledged, standing, touched,
+  report-only items, resolved, evidence, the detectors' rows, the longest run of rows of one name first, and notes,
+  then what was not analysed, the paths and names of each mark past the five a sentence names, the numbered marks
+  last, the least weighty first); a list of standing, touched, report-only, resolved or acknowledged marks keeps the
+  first item of each rule and counts the items of a rule it leaves out by folder; a list of names in one line names
+  five and counts the rest; status counts every report-only, touched and standing item before any is left out; the
+  headline counts each area's marks rather than listing them. What each list keeps (its first item, each rule's
+  first mark and the count of the others, the first row of each name and the first note of each detector) is sent
+  whole, even past 23,300 bytes. `report` with `paths` keeps only the marks, blast-radius files and rows that lie
+  there, and each list that leaves items out names the places they lie in (`left.*.folders`, `left.marksIn`,
+  `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
+  down to single files and a pair's other file, a folder of more files than it can name by the starts of their names
+  (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and
+  row that has a path. Marks without one (settings), notes and what was not analysed lie in no place and are only
+  counted, and a narrowed answer leaves those marks out.
 
 ## What plimsoll does not read
 
@@ -287,13 +319,14 @@ Or let your agent do all of this: see [Let your agent set it up](#let-your-agent
 
 | Tool | Returns |
 |---|---|
-| `status(repository, base?)` | the areas the change made worse, better or could not analyse and its blast radius, at most five new or grown marks, one line that counts the marks shown in `report` only, one that counts what the change touched but did not create, one that counts added code without a use, the standing line, one that counts the standing items the repository acknowledges, the footprint and what was not analysed |
-| `report(repository, base?, files?)` | the same areas and blast radius, then everything measured, in a fixed layout, the touched items included. Standing items of one kind past five are counted by folder in the text, and `structuredContent` holds them all. With `files`, also the files that import each named file |
-| `explain(repository, base?, mark)` | the evidence of one mark, computed again and capped |
+| `status(repository, base?)` | the areas the change made worse, better or could not analyse and its blast radius, the new or grown marks, one line that counts the marks shown in `report` only, one that counts what the change touched but did not create, one that counts added code without a use, the standing line, one that counts the standing items the repository acknowledges, the footprint and what was not analysed |
+| `report(repository, base?, files?, paths?)` | the same areas and blast radius, then what was measured, in a fixed layout, the touched items included, as far as its size allows (G-14). With `files`, also the files that import each named file; with `paths`, only what lies in those folders or files |
+| `explain(repository, base?, mark)` | the evidence of one mark, computed again; a long one is cut to the answer's size and counts what it leaves out |
 
 Without `base`, a question compares with the default base the repository declares in `.plimsoll.toml`, and the
 answer's first line says so. Every result carries the text in `content` and the same answer as `structuredContent`. An answer may shorten, never
-hide: what it leaves out it counts ("3 more: `report` lists them"), and `report` holds every mark.
+hide: what it leaves out it counts ("and 3 more"), and `structuredContent` holds and counts the same
+items as the text.
 
 ## Learn more
 

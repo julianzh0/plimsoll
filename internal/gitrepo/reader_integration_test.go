@@ -5,9 +5,10 @@ package gitrepo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,20 +50,20 @@ func TestIntegrationReadSeesTheTrackedFilesOfBothSides(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if got := paths(src.Now); !reflect.DeepEqual(got, []string{"a.ts", "c.ts"}) {
+	if got := paths(src.Now); !slices.Equal(got, []string{"a.ts", "c.ts"}) {
 		t.Errorf("Read.Now paths = %v, want [a.ts c.ts]", got)
 	}
 	if got := content(src.Now, "a.ts"); got != "one\ntwo\nthree\nfour\nfive\n" {
 		t.Errorf("Read.Now a.ts = %q, want the working tree's content", got)
 	}
-	if got := paths(src.Before); !reflect.DeepEqual(got, []string{"a.ts", "b.ts"}) {
+	if got := paths(src.Before); !slices.Equal(got, []string{"a.ts", "b.ts"}) {
 		t.Errorf("Read.Before paths = %v, want [a.ts b.ts]", got)
 	}
 	if got := content(src.Before, "a.ts"); got != "one\ntwo\nthree\n" {
 		t.Errorf("Read.Before a.ts = %q, want the base's content", got)
 	}
 	want := []snapshot.Change{{Path: "a.ts", Added: 2}, {Path: "b.ts", Removed: 1}, {Path: "c.ts", Added: 1}}
-	if !reflect.DeepEqual(src.Changes, want) {
+	if !slices.Equal(src.Changes, want) {
 		t.Errorf("Read.Changes = %+v, want %+v", src.Changes, want)
 	}
 	if !src.Modified || src.Untracked != 1 || src.Base != base || src.Head != head || src.AskedBase != base || src.MergeBase {
@@ -98,7 +99,7 @@ func TestIntegrationReadNamesTheBasesTrackedLinks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if !reflect.DeepEqual(src.BaseOther, []string{"FINAL.md"}) || content(src.Before, "FINAL.md") != "<absent>" {
+	if !slices.Equal(src.BaseOther, []string{"FINAL.md"}) || content(src.Before, "FINAL.md") != "<absent>" {
 		t.Errorf("Read.BaseOther = %q, Before FINAL.md %q; want [FINAL.md] and no entry", src.BaseOther, content(src.Before, "FINAL.md"))
 	}
 }
@@ -130,7 +131,7 @@ func TestIntegrationReadLeavesOutTheFilesOfADeletedFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	src, err := read(t, repo.Dir, "HEAD")
-	if err != nil || !reflect.DeepEqual(paths(src.Now), []string{"a.ts"}) || len(src.Unreadable) != 0 {
+	if err != nil || !slices.Equal(paths(src.Now), []string{"a.ts"}) || len(src.Unreadable) != 0 {
 		t.Errorf("Read after deleting lib/ = now %v, unreadable %v, %v; want only a.ts and nothing unreadable", paths(src.Now), src.Unreadable, err)
 	}
 }
@@ -145,7 +146,7 @@ func TestIntegrationReadLeavesOutTheFilesOfAFolderReplacedByAFile(t *testing.T) 
 		t.Fatal(err)
 	}
 	src, err := read(t, repo.Dir, "HEAD")
-	if err != nil || !reflect.DeepEqual(paths(src.Now), []string{"a.ts"}) || len(src.Unreadable) != 0 {
+	if err != nil || !slices.Equal(paths(src.Now), []string{"a.ts"}) || len(src.Unreadable) != 0 {
 		t.Errorf("Read with lib/ replaced by a file = now %v, unreadable %v, %v; want only a.ts and nothing unreadable", paths(src.Now), src.Unreadable, err)
 	}
 }
@@ -158,7 +159,7 @@ func TestIntegrationReadFollowsARename(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if want := []snapshot.Change{{Path: "new.ts", From: "old.ts"}}; !reflect.DeepEqual(src.Changes, want) {
+	if want := []snapshot.Change{{Path: "new.ts", From: "old.ts"}}; !slices.Equal(src.Changes, want) {
 		t.Errorf("Read.Changes = %+v, want %+v", src.Changes, want)
 	}
 	if paths(src.Before)[0] != "old.ts" || paths(src.Now)[0] != "new.ts" || content(src.Before, "old.ts") == "" {
@@ -206,7 +207,7 @@ func TestIntegrationReadCountsAnUnmergedFileOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if got := paths(src.Now); !reflect.DeepEqual(got, []string{"a.ts"}) || !src.Modified {
+	if got := paths(src.Now); !slices.Equal(got, []string{"a.ts"}) || !src.Modified {
 		t.Errorf("Read mid-merge = now %v, modified %v; want [a.ts], true", got, src.Modified)
 	}
 }
@@ -223,7 +224,7 @@ func TestIntegrationReadAcceptsAFolderInsideTheRepository(t *testing.T) {
 	}
 	for _, folder := range []string{repo.Dir + "/src", repo.Dir + "/", link} {
 		got, err := read(t, folder, "HEAD")
-		if err != nil || !reflect.DeepEqual(got, want) {
+		if err != nil || fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want) {
 			t.Errorf("Read(%s) = %+v, %v; want the source of the top folder", folder, got, err)
 		}
 	}
@@ -251,7 +252,7 @@ func TestIntegrationReadRefuses(t *testing.T) {
 	for _, tc := range cases {
 		src, err := read(t, tc.repository, tc.base)
 		refusal, ok := errors.AsType[*snapshot.Refusal](err)
-		if !ok || refusal.Kind != tc.want || !reflect.DeepEqual(src, snapshot.Source{}) {
+		if !ok || refusal.Kind != tc.want || fmt.Sprintf("%#v", src) != fmt.Sprintf("%#v", snapshot.Source{}) {
 			t.Errorf("Read(%s) = %+v, %v; want refusal %d and no source", tc.name, src, err, tc.want)
 		}
 		if tc.want == snapshot.UnknownBase && refusal != nil && refusal.Detail != tc.base {
@@ -293,7 +294,7 @@ func TestIntegrationReadRefuses(t *testing.T) {
 	for _, tc := range withoutBase {
 		src, err := read(t, tc.repository, "")
 		refusal, ok := errors.AsType[*snapshot.Refusal](err)
-		if !ok || refusal.Kind != tc.want || refusal.Detail != tc.detail || refusal.File != tc.file || !reflect.DeepEqual(src, snapshot.Source{}) {
+		if !ok || refusal.Kind != tc.want || refusal.Detail != tc.detail || refusal.File != tc.file || fmt.Sprintf("%#v", src) != fmt.Sprintf("%#v", snapshot.Source{}) {
 			t.Errorf("Read(%s, no base) = %+v, %v; want refusal %d, detail %q, file %q", tc.name, src, err, tc.want, tc.detail, tc.file)
 		}
 	}

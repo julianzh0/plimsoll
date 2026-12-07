@@ -161,7 +161,7 @@ func declaredBase(run runner, top string, wants snapshot.Wants) (name, commit st
 }
 
 func changes(run runner, base string, exclude []string) ([]snapshot.Change, error) {
-	output, err := run(nil, append([]string{"diff-index", "--numstat", "-z", "-M50%", "-l1000", "--no-textconv", "--no-ext-diff", base}, exclude...)...)
+	output, err := run(nil, append([]string{"diff-index", "--numstat", "-z", "-M50%", renameLimit, "--no-textconv", "--no-ext-diff", base}, exclude...)...)
 	if err != nil {
 		return nil, gitFailed(err)
 	}

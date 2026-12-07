@@ -1,6 +1,8 @@
 package shape
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -24,6 +26,10 @@ func explain(t *testing.T, source snapshot.Source, rule string) []string {
 }
 
 func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
+	holders := map[string]string{}
+	for i := 1; i <= 25; i++ {
+		holders[fmt.Sprintf("src/m%02d.ts", i)] = "export const syncAll = 1;\n"
+	}
 	sizeSource := snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(1480)}, map[string]string{"src/a.ts": snapshottest.Lines(1620)})
 	busy := snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(1480)}, map[string]string{"src/a.ts": snapshottest.Lines(1620)})
 	busy.Commits = []snapshot.Commit{snapshottest.Commit("c2", "src/a.ts"), snapshottest.Commit("c1", "src/a.ts", "src/b.ts"), snapshottest.Commit("c0", "src/b.ts")}
@@ -109,6 +115,34 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
 			"compared with 1 file at the base that holds its name or its longest names; none holds a run of 10 of its tokens",
 			"its file is new in this change; its first 40 lines name no other project",
+		}},
+		{"function complexity, compared with the nearest holders", snapshottest.Files(holders, maps.Collect(func(yield func(string, string) bool) {
+			for k, v := range holders {
+				if !yield(k, v) {
+					return
+				}
+			}
+			yield("src/sync.ts", snapshottest.Function("syncAll", 7, 0))
+		})), "function-complexity", []string{
+			"lines now: 1–17 (17 lines); new in this change",
+			"cognitive complexity now: 28; limit 25 (plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric); a function that existed counts from a rise of 8",
+			"counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted",
+			"deepest nesting now: 7 levels at line 8",
+			"lines of it this change added: 17 of 17",
+			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
+			"compared with the nearest 20 of 25 files at the base that hold its name or its longest names; none holds a run of 10 of its tokens",
+			"its file is new in this change; its first 40 lines name no other project",
+		}},
+		{"function complexity that existed, compared with its own base file", snapshottest.Files(map[string]string{"src/sync.ts": snapshottest.Function("syncAll", 3, 0)},
+			map[string]string{"src/sync.ts": snapshottest.Function("syncAll", 7, 0)}), "function-complexity", []string{
+			"lines now: 1–17 (17 lines); at the base: lines 1–9 of `src/sync.ts`, matched by its name",
+			"cognitive complexity now: 28; at the base: 6; limit 25 (plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric); a function that existed counts from a rise of 8",
+			"counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted",
+			"deepest nesting now: 7 levels at line 8; at the base: 3",
+			"lines of it this change added: 8 of 17",
+			"found in lines this change removed: 0% of its tokens (70% or more counts as moved code)",
+			"compared with its own file at the base, without its old body; none holds a run of 10 of its tokens",
+			"its first 40 lines name no other project",
 		}},
 	}
 	for _, tc := range cases {

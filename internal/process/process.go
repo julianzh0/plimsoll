@@ -92,10 +92,7 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 	return f
 }
 
-// namedNotesShown is how many files the note on name matches names; report lists every mark.
-const namedNotesShown = 5
-
-// namedNotes names the files the change added that match by name, at most namedNotesShown; "" when there are none.
+// namedNotes names the files the change added that match by name, at most snapshot.NamesShown; "" when there are none.
 func namedNotes(s snapshot.Snapshot) string {
 	var named []string
 	for _, p := range s.Now.Planning {
@@ -103,8 +100,8 @@ func namedNotes(s snapshot.Snapshot) string {
 			named = append(named, "`"+p+"`")
 		}
 	}
-	if len(named) > namedNotesShown {
-		return strings.Join(named[:namedNotesShown], ", ") + fmt.Sprintf(" and %d more", len(named)-namedNotesShown)
+	if len(named) > snapshot.NamesShown {
+		return strings.Join(named[:snapshot.NamesShown], ", ") + fmt.Sprintf(" and %d more", len(named)-snapshot.NamesShown)
 	}
 	return strings.Join(named, ", ")
 }
@@ -215,10 +212,6 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 	}
 	return marks
 }
-
-// declaredNamed is how many added values a declaration's sentence names before it counts the rest: a table of
-// acknowledged items can hold hundreds.
-const declaredNamed = 5
 
 func declarationHint(d snapshot.DeclaredValues, ownFile string) string {
 	if d.Whole {

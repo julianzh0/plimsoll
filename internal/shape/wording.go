@@ -105,16 +105,20 @@ func growth(before, now float64) string {
 }
 
 func additionSentence(m answer.Mark, singular, plural string) string {
-	names := answer.Quoted(m.Subject.Names)
-	what := fmt.Sprintf("%d %s that were not there", len(names), plural)
-	if len(names) == 1 {
+	added := len(m.Subject.Names) + m.Subject.NamesLeft // its one path is never left out, its first names stay
+	what := fmt.Sprintf("%d %s that were not there", added, plural)
+	if added == 1 {
 		what = fmt.Sprintf("1 %s that was not there", singular)
 	}
 	counts := fmt.Sprintf("%s now; the file did not exist at the base", answer.Count(m.Measured.Value))
 	if m.Measured.Before != nil {
 		counts = fmt.Sprintf("%s now, %s at the base", answer.Count(m.Measured.Value), answer.Count(*m.Measured.Before))
 	}
-	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, strings.Join(names, ", "), counts)
+	names := answer.QuotedList(m.Subject.Names) // every name the answer keeps: they are what the agent decides on
+	if m.Subject.NamesLeft > 0 {
+		names += fmt.Sprintf(" and %d more", m.Subject.NamesLeft)
+	}
+	return fmt.Sprintf("`%s` names %s at the base: %s (%s).", m.Subject.Paths[0], what, names, counts)
 }
 
 // Standing is the detector's part of the standing line: the ratio when it stands, then files over each limit.
@@ -166,11 +170,7 @@ func (Detector) Standing(items []answer.Mark) string {
 		fragments[len(fragments)-1] += fmt.Sprintf(" grew, `%s` the most (+%s)", grownPath, answer.Count(grownMost))
 	}
 	if manifests > 0 {
-		named := answer.QuotedList(dependencies[:min(len(dependencies), namesShown)])
-		if len(dependencies) > namesShown {
-			named += fmt.Sprintf(" and %d more", len(dependencies)-namesShown)
-		}
-		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), named))
+		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies)))
 	}
 	if settings > 0 {
 		fragments = append(fragments, answer.Plural(settings, "setting")+" added")
@@ -180,6 +180,3 @@ func (Detector) Standing(items []answer.Mark) string {
 	}
 	return strings.Join(fragments, "; ")
 }
-
-// namesShown is how many added dependencies the summary names before it counts the rest.
-const namesShown = 5

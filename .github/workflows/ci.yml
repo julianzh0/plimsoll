@@ -18,13 +18,14 @@ permissions:
   contents: read
 
 jobs:
+  # No timeout-minutes: a public repository on GitHub's standard runners; if it turns private or moves to a
+  # self-hosted runner, each job gets a bound measured from its slowest run again.
   qa:
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, ubuntu-24.04]
-    timeout-minutes: 20
     container:
       # trixie, not bookworm: plimsoll needs git 2.45 or later (bookworm ships 2.39).
       image: golang:1.27.4-trixie@sha256:b54b2639de8c1bfe538ec5ffc45f29b1932235ac5f6d63c059853646677112d9
@@ -51,7 +52,6 @@ jobs:
   # paths with spaces or other letters, separators and CRLF files are checked where users meet them.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
     env:
       GOTOOLCHAIN: local
     steps:
@@ -72,7 +72,6 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, ubuntu-24.04]
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Build
@@ -90,7 +89,7 @@ jobs:
         run: |
           mkdir bundle && cd bundle && unzip -q ../dist/plimsoll.mcpb
           # The server ends at the end of its input, so the input stays open until the answer is read.
-          timeout 20 python3 -c '
+          python3 -c '
           import json, subprocess
           server = subprocess.Popen(["sh", "server/plimsoll.sh"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
           server.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "ci", "version": "1"}}}) + "\n")

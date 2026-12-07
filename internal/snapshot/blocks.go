@@ -58,8 +58,8 @@ func withoutRawStrings(literals *regexp.Regexp, content []byte) []byte {
 			continue
 		}
 		end := len(content)
-		if close := bytes.Index(content[start+length:], []byte(form.closer)); close >= 0 {
-			end = start + length + close + len(form.closer)
+		if closing := bytes.Index(content[start+length:], []byte(form.closer)); closing >= 0 {
+			end = start + length + closing + len(form.closer)
 		}
 		if !cloned {
 			out, cloned = slices.Clone(content), true

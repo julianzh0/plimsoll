@@ -4,8 +4,8 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
-	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -177,7 +177,9 @@ func TestIntegrationAnswersAreRepeatableAndLeaveNoTrace(t *testing.T) {
 		call(6, "report", map[string]any{"repository": repo.Dir, "base": base, "files": []string{"README.md", "src/a.ts"}}),
 	)
 	// The same answer: the same result, whatever the request's id.
-	sameAnswer := func(a, b string) bool { return reflect.DeepEqual(decode(t, a)["result"], decode(t, b)["result"]) }
+	sameAnswer := func(a, b string) bool {
+		return fmt.Sprintf("%#v", decode(t, a)["result"]) == fmt.Sprintf("%#v", decode(t, b)["result"])
+	}
 	if !sameAnswer(responses[4], responses[5]) {
 		t.Errorf("report with the files in two orders differs:\n%s\n%s", responses[4], responses[5])
 	}

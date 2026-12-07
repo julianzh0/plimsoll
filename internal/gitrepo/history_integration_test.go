@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -99,7 +98,7 @@ func TestIntegrationReadParsesTheHistory(t *testing.T) {
 		{{Path: "src/grüße.ts", Added: 2}},
 		{{Path: "docs/a b.md", Added: 1}},
 	}
-	if !reflect.DeepEqual(got, want) {
+	if fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want) {
 		t.Errorf("Read.Commits files = %+v, want %+v", got, want)
 	}
 	if len(src.Since) != 6 || src.Since[len(src.Since)-1] == base {
@@ -119,18 +118,18 @@ func TestIntegrationReadIsTheSameEverywhere(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if second, _ := read(t, repo.Dir, "HEAD~1"); !reflect.DeepEqual(first, second) {
+	if second, _ := read(t, repo.Dir, "HEAD~1"); fmt.Sprintf("%#v", first) != fmt.Sprintf("%#v", second) {
 		t.Errorf("two reads differ: %+v and %+v", first, second)
 	}
 	clone := filepath.Join(t.TempDir(), "clone")
 	repo.Git("clone", "-q", repo.Dir, clone)
-	if fromClone, _ := read(t, clone, "HEAD~1"); !reflect.DeepEqual(first, fromClone) {
+	if fromClone, _ := read(t, clone, "HEAD~1"); fmt.Sprintf("%#v", first) != fmt.Sprintf("%#v", fromClone) {
 		t.Errorf("a clone reads %+v, want %+v", fromClone, first)
 	}
 	other := gitrepotest.New(t, gitrepotest.Commit{Message: "other", Files: map[string]string{"x.ts": "x\n"}})
 	redirected := NewReader(append(os.Environ(), "GIT_DIR="+filepath.Join(other.Dir, ".git")))
 	got, err := redirected.Read(context.Background(), repo.Dir, "HEAD~1", snapshot.WantsOf(conventions.Default()))
-	if err != nil || !reflect.DeepEqual(got, first) {
+	if err != nil || fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", first) {
 		t.Errorf("a reader with GIT_DIR set reads %+v, %v; want the named repository", got, err)
 	}
 }
@@ -145,7 +144,7 @@ func TestIntegrationKeptHistoryEqualsAFreshRead(t *testing.T) {
 	}
 	kept, _ := reader.Read(context.Background(), repo.Dir, "HEAD", wants)
 	fresh, _ := NewReader(os.Environ()).Read(context.Background(), repo.Dir, "HEAD", wants)
-	if !reflect.DeepEqual(kept, first) || !reflect.DeepEqual(kept, fresh) {
+	if fmt.Sprintf("%#v", kept) != fmt.Sprintf("%#v", first) || fmt.Sprintf("%#v", kept) != fmt.Sprintf("%#v", fresh) {
 		t.Errorf("a kept history reads %+v, want %+v", kept, fresh)
 	}
 	next := repo.Commit(gitrepotest.Commit{Message: "next", Files: map[string]string{"b.ts": "b\n"}})
@@ -183,7 +182,7 @@ func readsAsFresh(t *testing.T, reader *Reader, dir, base, step string) snapshot
 	if err != nil {
 		t.Fatalf("%s: fresh Read = %v", step, err)
 	}
-	if !reflect.DeepEqual(kept.Commits, fresh.Commits) || !reflect.DeepEqual(kept.Names, fresh.Names) {
+	if fmt.Sprintf("%#v", kept.Commits) != fmt.Sprintf("%#v", fresh.Commits) || fmt.Sprintf("%#v", kept.Names) != fmt.Sprintf("%#v", fresh.Names) {
 		t.Errorf("%s: kept history %+v, want the fresh read's %+v", step, kept.Commits, fresh.Commits)
 	}
 	return kept
@@ -203,13 +202,13 @@ func TestIntegrationAPartialCloneKeepsWhatAFreshReadReads(t *testing.T) {
 	origin.Commit(gitrepotest.Commit{Message: "main", Files: map[string]string{"src/a.ts": "a\nb\n"}})
 	origin.Git("config", "uploadpack.allowFilter", "true")
 	clone := filepath.Join(t.TempDir(), "clone")
-	if out, err := exec.Command("git", "clone", "-q", "-c", "core.autocrlf=false", "--filter=blob:limit=10k", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "clone", "-q", "-c", "core.autocrlf=false", "--filter=blob:limit=10k", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
 		t.Fatalf("partial clone: %v: %s", err, out)
 	}
 	reader := NewReader(os.Environ())
 	readsAsFresh(t, reader, clone, "HEAD~1", "before the merge")
 	git := func(args ...string) {
-		if out, err := exec.Command("git", append([]string{"-C", clone, "-c", "user.name=S", "-c", "user.email=s@example.test"}, args...)...).CombinedOutput(); err != nil {
+		if out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", clone, "-c", "user.name=S", "-c", "user.email=s@example.test"}, args...)...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
@@ -237,7 +236,7 @@ func TestIntegrationADeepenedCloneReadsAsAFreshReadDoes(t *testing.T) {
 		gitrepotest.Commit{Message: "three", Files: map[string]string{"a.ts": "a\nb\nc\n"}},
 	)
 	clone := filepath.Join(t.TempDir(), "clone")
-	if out, err := exec.Command("git", "clone", "-q", "-c", "core.autocrlf=false", "--depth", "1", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "clone", "-q", "-c", "core.autocrlf=false", "--depth", "1", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
 		t.Fatalf("shallow clone: %v: %s", err, out)
 	}
 	reader := NewReader(os.Environ())
@@ -245,7 +244,7 @@ func TestIntegrationADeepenedCloneReadsAsAFreshReadDoes(t *testing.T) {
 	if _, err := reader.Read(context.Background(), clone, "HEAD", wants); err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if out, err := exec.Command("git", "-C", clone, "fetch", "-q", "--deepen", "2").CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "-C", clone, "fetch", "-q", "--deepen", "2").CombinedOutput(); err != nil {
 		t.Fatalf("deepen: %v: %s", err, out)
 	}
 	if kept := readsAsFresh(t, reader, clone, "HEAD", "after deepening"); len(kept.Commits) != 3 {
@@ -267,7 +266,7 @@ func TestIntegrationADeepenedWorktreeUnderASpaceReadsAsAFreshReadDoes(t *testing
 		{"clone", "-q", "-c", "core.autocrlf=false", "--depth", "1", "file://" + origin.Dir, clone},
 		{"-C", clone, "worktree", "add", "-q", "--detach", worktree},
 	} {
-		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+		if out, err := exec.CommandContext(t.Context(), "git", args...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
@@ -275,7 +274,7 @@ func TestIntegrationADeepenedWorktreeUnderASpaceReadsAsAFreshReadDoes(t *testing
 	if _, err := reader.Read(context.Background(), worktree, "HEAD", snapshot.WantsOf(conventions.Default())); err != nil {
 		t.Fatalf("Read = %v", err)
 	}
-	if out, err := exec.Command("git", "-C", worktree, "fetch", "-q", "--deepen", "2").CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "-C", worktree, "fetch", "-q", "--deepen", "2").CombinedOutput(); err != nil {
 		t.Fatalf("deepen: %v: %s", err, out)
 	}
 	if kept := readsAsFresh(t, reader, worktree, "HEAD", "after deepening"); len(kept.Commits) != 3 {
@@ -299,7 +298,7 @@ func TestIntegrationReadsAtTheSameTimeShareOneReader(t *testing.T) {
 	}
 	wg.Wait()
 	for i, source := range sources {
-		if !reflect.DeepEqual(source, fresh) {
+		if fmt.Sprintf("%#v", source) != fmt.Sprintf("%#v", fresh) {
 			t.Errorf("read %d at the same time = %+v, want %+v", i, source, fresh)
 		}
 	}
@@ -308,7 +307,7 @@ func TestIntegrationReadsAtTheSameTimeShareOneReader(t *testing.T) {
 func TestIntegrationReadIgnoresCommitSignatures(t *testing.T) {
 	repo := gitrepotest.New(t)
 	key := filepath.Join(t.TempDir(), "key")
-	if output, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).CombinedOutput(); err != nil {
+	if output, err := exec.CommandContext(t.Context(), "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).CombinedOutput(); err != nil {
 		t.Fatalf("ssh-keygen: %v\n%s", err, output)
 	}
 	repo.Git("config", "gpg.format", "ssh")
@@ -331,11 +330,11 @@ func TestIntegrationReadFetchesNothingFromARemote(t *testing.T) {
 	)
 	origin.Git("config", "uploadpack.allowFilter", "true")
 	clone := filepath.Join(t.TempDir(), "clone")
-	if out, err := exec.Command("git", "clone", "-q", "--filter=blob:none", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "clone", "-q", "--filter=blob:none", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
 		t.Fatalf("partial clone: %v: %s", err, out)
 	}
 	objects := func() string {
-		out, err := exec.Command("git", "-C", clone, "count-objects", "-v").Output()
+		out, err := exec.CommandContext(t.Context(), "git", "-C", clone, "count-objects", "-v").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -358,7 +357,7 @@ func TestIntegrationAPartialCloneIsReadAroundItsMissingContent(t *testing.T) {
 	)
 	origin.Git("config", "uploadpack.allowFilter", "true")
 	clone := filepath.Join(t.TempDir(), "clone")
-	if out, err := exec.Command("git", "clone", "-q", "-c", "core.autocrlf=false", "--filter=blob:limit=10k", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "clone", "-q", "-c", "core.autocrlf=false", "--filter=blob:limit=10k", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
 		t.Fatalf("partial clone: %v: %s", err, out)
 	}
 	partial, err := read(t, clone, "HEAD~3")
@@ -387,10 +386,10 @@ func TestIntegrationAPartialCloneIsReadAroundItsMissingContent(t *testing.T) {
 	// the missing file changed: it is listed, with no lines counted
 	fullChanges = append(fullChanges, snapshot.Change{Path: "data/big.txt"})
 	slices.SortFunc(fullChanges, func(a, b snapshot.Change) int { return strings.Compare(a.Path, b.Path) })
-	if !reflect.DeepEqual(partial.Commits, fullCommits) || !reflect.DeepEqual(partial.Changes, fullChanges) {
+	if fmt.Sprintf("%#v", partial.Commits) != fmt.Sprintf("%#v", fullCommits) || !slices.Equal(partial.Changes, fullChanges) {
 		t.Errorf("partial clone: commits %+v, changes %+v; want the full clone's without data/big.txt: %+v, %+v", partial.Commits, partial.Changes, fullCommits, fullChanges)
 	}
-	if !reflect.DeepEqual(partial.Now, full.Now) {
+	if fmt.Sprintf("%#v", partial.Now) != fmt.Sprintf("%#v", full.Now) {
 		t.Errorf("partial clone: Now = %v, want the full clone's %v", paths(partial.Now), paths(full.Now))
 	}
 }
@@ -412,7 +411,7 @@ func TestIntegrationAPartialCloneIsReadAroundContentOnlyAMergeBringsIn(t *testin
 	mergeWithBigFile("two", "2")
 	origin.Git("config", "uploadpack.allowFilter", "true")
 	clone := filepath.Join(t.TempDir(), "clone")
-	if out, err := exec.Command("git", "clone", "-q", "-c", "core.autocrlf=false", "--filter=blob:limit=10k", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "clone", "-q", "-c", "core.autocrlf=false", "--filter=blob:limit=10k", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
 		t.Fatalf("partial clone: %v: %s", err, out)
 	}
 	partial, err := read(t, clone, "HEAD^1")
@@ -435,7 +434,7 @@ func TestIntegrationAPartialCloneMissingManyFilesIsRead(t *testing.T) {
 	origin := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: old}, gitrepotest.Commit{Message: "change", Files: now})
 	origin.Git("config", "uploadpack.allowFilter", "true")
 	clone := filepath.Join(t.TempDir(), "clone")
-	if out, err := exec.Command("git", "clone", "-q", "--filter=blob:none", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "git", "clone", "-q", "--filter=blob:none", "file://"+origin.Dir, clone).CombinedOutput(); err != nil {
 		t.Fatalf("partial clone: %v: %s", err, out)
 	}
 	source, err := read(t, clone, "HEAD~1")

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -159,7 +158,7 @@ func TestBuildClassifiesEachSampleLanguage(t *testing.T) {
 	for name, want := range cases {
 		t.Run(name, func(t *testing.T) {
 			s := snapshot.Build(snapshottest.Load(t, "testdata/"+name), rules, snapshottest.Readings(t))
-			if got := rows(s.Now.Files); !reflect.DeepEqual(got, want) {
+			if got := rows(s.Now.Files); !slices.Equal(got, want) {
 				t.Fatalf("Build(%s).Now.Files = %v, want %v", name, got, want)
 			}
 			for _, file := range s.Now.Files {
@@ -167,7 +166,7 @@ func TestBuildClassifiesEachSampleLanguage(t *testing.T) {
 					t.Errorf("Build(%s): %s has limit %+v, want the shared %+v", name, file.Path, file.Limit, rules.Limits.FileLines)
 				}
 			}
-			if !reflect.DeepEqual(s.Before.Files, s.Now.Files) {
+			if !slices.Equal(s.Before.Files, s.Now.Files) {
 				t.Errorf("Build(%s).Before.Files = %v, want the same as now", name, rows(s.Before.Files))
 			}
 		})
@@ -212,7 +211,7 @@ func TestBuildLeavesOutWhatIsNotCode(t *testing.T) {
 func TestBuildNamesExtensionsWithoutAnEntry(t *testing.T) {
 	rules := conventions.Default()
 	unproven := snapshot.Build(snapshottest.Load(t, "testdata/unproven"), rules, snapshottest.Readings(t))
-	if want := []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}}; !reflect.DeepEqual(unproven.Unverified, want) {
+	if want := []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}}; !slices.Equal(unproven.Unverified, want) {
 		t.Errorf("Build(unproven).Unverified = %v, want %v", unproven.Unverified, want)
 	}
 	if got := snapshot.Build(snapshottest.Load(t, "testdata/typescript"), rules, snapshottest.Readings(t)).Unverified; len(got) != 0 {
@@ -240,10 +239,10 @@ func TestBuildCopiesAnUnchangedFileFromNow(t *testing.T) {
 		Before: []snapshot.Entry{{Path: ".env.example"}, {Path: "package.json"}, {Path: "src/a.ts"}},
 	}
 	s := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t))
-	if !reflect.DeepEqual(s.Before.Files, s.Now.Files) || len(s.Now.Files) != 1 {
+	if !slices.Equal(s.Before.Files, s.Now.Files) || len(s.Now.Files) != 1 {
 		t.Fatalf("Build(unchanged).Before.Files = %v, want %v", rows(s.Before.Files), rows(s.Now.Files))
 	}
-	if !reflect.DeepEqual(s.Before.Settings, s.Now.Settings) || !reflect.DeepEqual(s.Before.Manifests, s.Now.Manifests) {
+	if fmt.Sprintf("%#v", s.Before.Settings) != fmt.Sprintf("%#v", s.Now.Settings) || fmt.Sprintf("%#v", s.Before.Manifests) != fmt.Sprintf("%#v", s.Now.Manifests) {
 		t.Fatalf("Build(unchanged) base = %+v %+v, want the same settings and manifests as now", s.Before.Settings, s.Before.Manifests)
 	}
 }
@@ -449,7 +448,7 @@ func TestBuildGivesASharedSuffixToTheEntryWithMoreFilesOfItsOwn(t *testing.T) {
 	mixed := snapshot.Build(snapshottest.Files(nil, map[string]string{"a.both": "x\n", "a.two": "x\n", "b.one": "x\n", "c.go": "package c\n", "d.two": "x\n"}), rules, snapshottest.Readings(t))
 	want := []fileRow{{"a.both", "second", snapshot.Product, 1}, {"a.two", "second", snapshot.Product, 1}, {"b.one", "first", snapshot.Product, 1},
 		{"c.go", "go", snapshot.Product, 1}, {"d.two", "second", snapshot.Product, 1}}
-	if got := rows(mixed.Now.Files); !reflect.DeepEqual(got, want) {
+	if got := rows(mixed.Now.Files); !slices.Equal(got, want) {
 		t.Errorf("Build(mixed).Now.Files = %v, want %v", got, want)
 	}
 	if first, _ := rules.LanguageOf("a.both"); first.Name != "first" {
@@ -504,7 +503,7 @@ func TestBuildMeasuresEachDeclaredTestKind(t *testing.T) {
 		{Name: "all", Patterns: []string{"**"}, TakenBy: []string{"integration", "unit"},
 			ProductMatches: []snapshot.PatternFiles{{Pattern: "**", Files: 1}}},
 	}
-	if !reflect.DeepEqual(s.TestKinds.Kinds, want) {
+	if fmt.Sprintf("%#v", s.TestKinds.Kinds) != fmt.Sprintf("%#v", want) {
 		t.Errorf("Build(...).TestKinds.Kinds =\n%+v\nwant\n%+v", s.TestKinds.Kinds, want)
 	}
 	for _, file := range s.Now.Files {

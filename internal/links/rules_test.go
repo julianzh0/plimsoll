@@ -91,12 +91,14 @@ func TestImportRuleMarksInEachLanguage(t *testing.T) {
 			}
 			c.clauseOf(t, m.Subject.Names[0], "domain/x", "adapters/y")
 		}
-		marks = check("three imports", parts, []string{"domain/x>adapters/y", "domain/x>adapters/z", "domain/w>adapters/y", "shared/s", "other/o"}, 3, 3)
-		if names := marks[0].Subject.Names; len(names) != closingShown {
-			t.Errorf("three imports: names %q, want two", names)
+		marks = check("six imports", parts, []string{"domain/x>adapters/y", "domain/x>adapters/z", "domain/w>adapters/y", "domain/v>adapters/y",
+			"domain/q>adapters/y", "domain/p>adapters/y", "shared/s", "other/o"}, 6, 6)
+		if names := marks[0].Subject.Names; len(names) != 5 {
+			t.Errorf("six imports: names %q, want the first five", names)
 		} else {
-			c.clauseOf(t, names[0], "domain/w", "adapters/y")
-			c.clauseOf(t, names[1], "domain/x", "adapters/y")
+			for i, from := range []string{"domain/p", "domain/q", "domain/v", "domain/w", "domain/x"} {
+				c.clauseOf(t, names[i], from, "adapters/y")
+			}
 		}
 		check("inside the folder and allowed", parts, []string{"domain/x>domain/z", "domain/x>shared/s", "adapters/y", "other/o"}, 0, 0)
 		check("a folder made later", parts, []string{"domain/x>fresh/n", "adapters/y", "shared/s", "other/o"}, 0, 1)
@@ -339,8 +341,8 @@ func TestImportRuleWordingStandingEvidenceAndReport(t *testing.T) {
 	}{
 		{mark(ruleNever, answer.New, 1, 0, clause), "Code under `src/domain/` has 1 import of code under `src/adapters/`, none at the base: " + clause +
 			", added by this change; `[imports]` `never` of `.plimsoll.toml` allows none."},
-		{mark(ruleOnly, answer.New, 5, 0, clause, clause), "Code under `src/domain/` has 5 imports of code outside `src/domain/` and `src/adapters/`, none at the base, among them " +
-			clause + " and " + clause + ", added by this change; `[imports]` `only` of `.plimsoll.toml` allows none."},
+		{mark(ruleOnly, answer.New, 5, 0, clause, clause, clause), "Code under `src/domain/` has 5 imports of code outside `src/domain/` and `src/adapters/`, none at the base, among them " +
+			clause + ", " + clause + " and " + clause + ", added by this change; `[imports]` `only` of `.plimsoll.toml` allows none."},
 		{func() answer.Mark {
 			m := mark(ruleOnly, answer.New, 1, 0, clause)
 			m.Subject.Paths = m.Subject.Paths[:1]
@@ -351,6 +353,11 @@ func TestImportRuleWordingStandingEvidenceAndReport(t *testing.T) {
 			"`[imports]` `never` of `.plimsoll.toml` allows none."},
 		{mark(ruleNever, answer.Standing, 3, 3), "Code under `src/domain/` has 3 imports of code under `src/adapters/`, 3 at the base; `[imports]` `never` of `.plimsoll.toml` allows none."},
 		{mark(ruleOnly, answer.Resolved, 0, 3), "Code under `src/domain/` has no import of code outside `src/domain/` and `src/adapters/` now; it had 3 at the base."},
+		{func() answer.Mark { // allowed folders left out to keep the answer within its size
+			m := mark(ruleOnly, answer.Resolved, 0, 3)
+			m.Subject.PathsLeft = 2
+			return m
+		}(), "Code under `src/domain/` has no import of code outside `src/domain/`, `src/adapters/` and 2 more now; it had 3 at the base."},
 	} {
 		if got := (Detector{}).Wording(tc.m); got != tc.want {
 			t.Errorf("Wording(%s) = %q\nwant %q", tc.m.Change, got, tc.want)

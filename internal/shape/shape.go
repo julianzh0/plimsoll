@@ -26,9 +26,6 @@ const (
 // churnWindow is how many of the newest non-merge commits the churn statistic covers, so months stay comparable.
 const churnWindow = 150
 
-// largestShown is how many of the largest files the report names.
-const largestShown = 3
-
 // additionSource is the rule of a mark that fires on any addition.
 const additionSource = "any addition"
 
@@ -76,7 +73,6 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 	f.Marks = append(f.Marks, sizeMarks(s)...)
 	f.Marks = append(f.Marks, functionMarks(s)...)
 	f.Statistics = append(f.Statistics, functionRows(s.Functions)...)
-	f.Summaries = append(f.Summaries, functionSummary(s.Functions)...)
 	f.NotAnalysed = append(f.NotAnalysed, functionsNotAnalysed(s.Functions)...)
 	if s.Functions.Files > 0 {
 		f.Ran(answer.Kind(name, ruleComplexity))
@@ -273,7 +269,7 @@ func largest(s snapshot.Snapshot, files []snapshot.File, statName string) []answ
 		return cmp.Or(cmp.Compare(b.Lines, a.Lines), strings.Compare(a.Path, b.Path))
 	})
 	var rows []answer.Statistic
-	for _, file := range sorted[:min(len(sorted), largestShown)] {
+	for _, file := range sorted {
 		previous, existed := baseFile(s, file.Path)
 		rows = append(rows, stat(statName, file.Path, float64(file.Lines), float64(previous.Lines), existed, "lines"))
 	}
@@ -358,7 +354,7 @@ func dependencyMark(manifest, previous snapshot.Manifest, existed bool) []answer
 	}
 	hint := fmt.Sprintf("compare the runtime dependencies in `%s` at the base and now.", manifest.Path) + gone(previous.Dependencies, manifest.Dependencies)
 	if unlocked := slices.DeleteFunc(slices.Clone(added), func(name string) bool { return !slices.Contains(manifest.Unlocked, name) }); len(unlocked) > 0 {
-		hint += fmt.Sprintf(" Not in the lockfile %s: %s.", strings.Join(answer.Quoted(manifest.Lockfiles), " or "), strings.Join(answer.Quoted(unlocked), ", "))
+		hint += fmt.Sprintf(" Not in the lockfile %s: %s.", strings.Join(answer.Quoted(manifest.Lockfiles), " or "), answer.Named(unlocked))
 	}
 	return []answer.Mark{additionMark(ruleDependencies, manifest.Path, added, len(manifest.Dependencies), len(previous.Dependencies), existed,
 		"runtime dependencies", hint)}
@@ -383,15 +379,8 @@ func gone(before, now []string) string {
 	if len(removed) == 0 {
 		return ""
 	}
-	shown := answer.QuotedList(removed[:min(len(removed), goneShown)])
-	if len(removed) > goneShown {
-		shown += fmt.Sprintf(" and %d more", len(removed)-goneShown)
-	}
-	return " Gone since the base: " + shown + "."
+	return " Gone since the base: " + answer.Named(removed) + "."
 }
-
-// goneShown is how many removed names an addition names before it counts the rest.
-const goneShown = 5
 
 func additionMark(rule, path string, added []string, now, before int, existed bool, unit, hint string) answer.Mark {
 	m := answer.Mark{

@@ -10,6 +10,9 @@ import (
 // ParserCapMiB is the memory the parser may use to read one file; a file that needs more is listed in Unparsed.
 const ParserCapMiB = parse.MemoryCapMiB
 
+// NamesShown is how many items an answer names in one list before it counts the rest.
+const NamesShown = conventions.NamesShown
+
 // Snapshot is the common model every detector reads.
 type Snapshot struct {
 	AskedBase  string
@@ -298,7 +301,9 @@ type FunctionChange struct {
 	Repeated           []LineRange // two ranges of a repeated block the change introduced; nil without one
 	AddedLines         int         // lines of the function the change added
 	MovedShare         float64     // the share of its tokens found in lines the change removed
-	CopyFiles          int         // base files compared for a copy
+	CopyFiles          int         // base files that hold its name compared for a copy, the nearest first
+	CopyHolders        int         // base files that hold its name; more than CopyFiles when only the nearest were compared
+	CopyOwnBase        bool        // its own base file, without its old body, was compared too
 	ClosestFile        string      // the compared file that held most of its tokens
 	ClosestShare       float64
 	AddedWhole         bool // its file is new in the change
@@ -346,7 +351,7 @@ type Functions struct {
 	Uncompared, Broken            int
 	BrokenIn                      []FileCount // the files of the Broken functions, the most first
 	Unread, Minified              []string
-	PerMeasure, Checks, Run       int // the rules' numbers an answer prints; Run is the tokens of one compared run
+	Checks, Run                   int // the rules' numbers an answer prints; Run is the tokens of one compared run
 	MinifiedLineBytes             int
 	HeaderLines                   int // the lines of a measured file that are read for another project's header
 	MovedShare, CopyShare         float64

@@ -150,8 +150,9 @@ func TestEveryAnswerMatchesTheOutputSchema(t *testing.T) {
 			Version:   "0.1.0",
 		}
 		status, _ := q.Status(context.Background(), aRepository(), "main")
-		report, _ := q.Report(context.Background(), aRepository(), "main", nil)
-		answers := []answer.Answer{status, report}
+		report, _ := q.Report(context.Background(), aRepository(), "main", nil, nil)
+		narrowed, _ := q.Report(context.Background(), aRepository(), "main", nil, []string{"src"})
+		answers := []answer.Answer{status, report, narrowed}
 		kinds := map[string]bool{}
 		for _, m := range slices.Concat(report.Marks, report.ReportOnly) {
 			if kinds[m.Subject.Kind] {
@@ -163,6 +164,22 @@ func TestEveryAnswerMatchesTheOutputSchema(t *testing.T) {
 				t.Fatal(err)
 			}
 			answers = append(answers, explained)
+		}
+		for _, a := range []answer.Answer{status, report} { // as fit leaves an answer too long for a client
+			rows, limit := answer.Section{Detector: "rows", Notes: []string{}}, 1000.0
+			cycle := answer.Mark{ID: "links.cycle:s", Change: answer.New, Confidence: answer.Exact, Measured: answer.Measured{Value: 3000, Unit: "files"},
+				Subject: answer.Subject{Kind: "files"}} // its paths and names are cut too
+			a.Standing = slices.Clone(a.Standing)
+			for i := range 3000 {
+				path := fmt.Sprintf("src/s%04d.ts", i)
+				a.Standing = append(a.Standing, answer.Mark{ID: answer.ID("shape", "file-size", path), Change: answer.Standing,
+					Confidence: answer.Exact, Measured: answer.Measured{Value: 1600, Limit: &limit, Unit: "lines"},
+					Subject: answer.Subject{Kind: "file", Paths: []string{path}}})
+				rows.Statistics = append(rows.Statistics, answer.Statistic{Name: "row", Subject: path})
+				cycle.Subject.Paths, cycle.Subject.Names = append(cycle.Subject.Paths, path), append(cycle.Subject.Names, path)
+			}
+			a.Sections, a.Marks = append(slices.Clone(a.Sections), rows), append([]answer.Mark{cycle}, a.Marks...)
+			answers = append(answers, answer.Fit(a, q.Wording()))
 		}
 		if name == "every detector" && (!kinds["files"] || !kinds["setting"] || !kinds["file"] || !kinds["folders"]) {
 			t.Errorf("every detector: mark kinds %v, want file, files and setting", kinds)
@@ -200,7 +217,7 @@ func TestDescriptionsAndSchemasNameNoWorkflowMoment(t *testing.T) {
 	}
 }
 
-func TestReportTakesAnOptionalListOfFiles(t *testing.T) {
+func TestReportTakesOptionalListsOfFilesAndPaths(t *testing.T) {
 	schemas := map[string]map[string]any{}
 	for _, q := range questions() {
 		tool := toolOf(q)
@@ -227,6 +244,9 @@ func TestReportTakesAnOptionalListOfFiles(t *testing.T) {
 		properties, _ := schemas[name]["properties"].(map[string]any)
 		if _, has := properties["files"]; has {
 			t.Errorf("%s takes files, want only report", name)
+		}
+		if _, has := properties["paths"]; has {
+			t.Errorf("%s takes paths, want only report", name)
 		}
 	}
 	source := snapshottest.Files(nil, map[string]string{"src/a.ts": "import \"./b.ts\";\n", "src/b.ts": "export const b = 1;\n"})
@@ -256,9 +276,20 @@ func TestReportTakesAnOptionalListOfFiles(t *testing.T) {
 	if named.IsError || !strings.Contains(text(named), "named file `src/b.ts`") {
 		t.Errorf("report with files = %+v, want the named row", named.Content)
 	}
-	for _, arguments := range []string{`{"repository":"` + aRepository() + `","base":"main","files":"src/a.ts"}`, `{"repository":"` + aRepository() + `","base":"main","files":[1]}`} {
-		if r := call("report", arguments); !r.IsError || text(r) != "The argument `files` must be a list of text." {
-			t.Errorf("report(%s) = %+v, want the list refusal", arguments, r.Content)
+	both := call("report", `{"repository":"`+aRepository()+`","base":"main","files":["src/a.ts","src/b.ts"],"paths":["src/b.ts"]}`)
+	if both.IsError || !strings.Contains(text(both), "Narrowed to `src/b.ts`") || !strings.Contains(text(both), "named file `src/b.ts`") ||
+		strings.Contains(text(both), "named file `src/a.ts`") {
+		t.Errorf("report with files and paths = %+v, want only the named row of src/b.ts, narrowed", both.Content)
+	}
+	for list, arguments := range map[string][]string{
+		"files": {`{"repository":"` + aRepository() + `","base":"main","files":"src/a.ts"}`, `{"repository":"` + aRepository() + `","base":"main","files":[1]}`},
+		"paths": {`{"repository":"` + aRepository() + `","base":"main","paths":"src"}`, `{"repository":"` + aRepository() + `","base":"main","paths":null}`,
+			`{"repository":"` + aRepository() + `","base":"main","paths":["src",null]}`},
+	} {
+		for _, arguments := range arguments {
+			if r := call("report", arguments); !r.IsError || text(r) != "The argument `"+list+"` must be a list of text." {
+				t.Errorf("report(%s) = %+v, want the list refusal", arguments, r.Content)
+			}
 		}
 	}
 	if r := call("status", `{"repository":"`+aRepository()+`","base":"main","files":[]}`); !r.IsError || text(r) != "Unknown argument `files`." {
@@ -321,5 +352,35 @@ func TestEveryToolIsReadOnlyClosedAndIdempotent(t *testing.T) {
 		if a == nil || !a.ReadOnlyHint || !a.IdempotentHint || a.OpenWorldHint == nil || *a.OpenWorldHint {
 			t.Errorf("%s's annotations = %+v, want read-only, idempotent (the same commit gives the same answer) and closed-world", q.name, a)
 		}
+	}
+}
+
+// The answer leaves the server within the size a client shows: explain of a mark resting on 3,000 files ends its
+// evidence early and counts the rest.
+func TestExplainOfALongMarkEndsWithATruncationLine(t *testing.T) {
+	files := map[string]string{"src/a.ts": snapshottest.Lines(10)}
+	for i := range 3000 {
+		files[fmt.Sprintf("tests/t%03d.ts", i)] = "x\n"
+	}
+	source := snapshottest.Files(nil, files)
+	s := Server{Questions: answer.Questions{
+		Take: func(context.Context, string, string) (snapshot.Snapshot, error) {
+			return snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)), nil
+		},
+		Detectors: []answer.Detector{shape.Detector{}}, Version: "0.1.0",
+	}}
+	index := slices.IndexFunc(questions(), func(q question) bool { return q.name == "explain" })
+	request := &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Name: "explain", Arguments: json.RawMessage(`{"repository":"` + aRepository() + `","base":"main","mark":"shape.test-ratio:repository"}`)}}
+	result, err := s.handler(questions()[index], make(chan struct{}, concurrentAnswers))(context.Background(), request)
+	if err != nil || result.IsError {
+		t.Fatalf("explain = %+v, %v", result, err)
+	}
+	a, ok := result.StructuredContent.(answer.Answer)
+	if !ok || a.Evidence == nil || a.Evidence.Omitted == 0 {
+		t.Fatalf("explain(ratio with 3000 test files) = %+v; want evidence with some lines omitted", result.StructuredContent)
+	}
+	content, ok := result.Content[0].(*mcp.TextContent)
+	if !ok || !strings.HasSuffix(content.Text, fmt.Sprintf("... %d more evidence lines not shown.\n", a.Evidence.Omitted)) {
+		t.Errorf("explain text does not end with the truncation line of %d lines", a.Evidence.Omitted)
 	}
 }

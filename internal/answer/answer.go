@@ -43,7 +43,7 @@ type Answer struct {
 	Footprint  *Footprint `json:"footprint,omitempty"` // status and report, the same in both
 	Counts     Counts     `json:"counts"`              // all new, grown and resolved, not only those shown
 	Marks      []Mark     `json:"marks"`               // new and grown, ordered
-	More       int        `json:"more"`                // marks not shown
+	Narrowed   []string   `json:"narrowed,omitempty"`  // the folders and files report was narrowed to
 	Resolved   []Mark     `json:"resolved"`
 	Touched    []Mark     `json:"touched"`    // in no count and no numbered mark
 	Summaries  []string   `json:"summaries"`  // one sentence per list of report rows that status only counts
@@ -60,6 +60,16 @@ type Answer struct {
 	Radius         *Radius       `json:"radius,omitempty"`   // status and report: the blast radius of the change
 	Sections       []Section     `json:"sections,omitempty"` // report: one per detector
 	Evidence       *Evidence     `json:"evidence,omitempty"` // explain
+	Left           Left          `json:"left"`               // the items each list leaves out to keep the answer within answerBytes
+	Counted        *Counted      `json:"counted,omitempty"`  // status: its lines that count whole lists
+}
+
+// Counted are the lines of status that count a whole list in each detector's words: what only report lists, what the
+// change touched, and what stood at the base. Fit writes them before it shortens the lists, so they count every item.
+type Counted struct {
+	ReportOnly string `json:"reportOnly"`
+	Touched    string `json:"touched"`
+	Standing   string `json:"standing"`
 }
 
 // Base is the revision compared with.
@@ -123,6 +133,10 @@ type Subject struct {
 	Names []string `json:"names,omitempty"` // settings or dependencies the mark names, sorted; for a rule, the imports it names, in order
 	// Unnamed counts further names the mark counts but does not print: values of the own file that are no plain names.
 	Unnamed int `json:"unnamed,omitempty"`
+	// PathsLeft and NamesLeft count the paths and the names left out to keep the answer within its size; the first
+	// snapshot.NamesShown of each stay.
+	PathsLeft int `json:"pathsLeft,omitempty"`
+	NamesLeft int `json:"namesLeft,omitempty"`
 }
 
 // Measured is the measurement behind a mark.
@@ -143,9 +157,11 @@ type NotAnalysed struct {
 
 // Section is one detector's part of the report.
 type Section struct {
-	Detector   string      `json:"detector"`
-	Statistics []Statistic `json:"statistics"`
-	Notes      []string    `json:"notes"`
+	Detector   string        `json:"detector"`
+	Statistics []Statistic   `json:"statistics"`
+	Notes      []string      `json:"notes"`
+	Omitted    int           `json:"omitted,omitempty"`   // rows and notes left out to keep the answer within its size
+	OmittedIn  []FolderCount `json:"omittedIn,omitempty"` // where the rows left out lie, the places to narrow to
 }
 
 // Statistic is one number of the report, with its value at the base.
@@ -167,8 +183,8 @@ type Evidence struct {
 
 // Radius is the blast radius of a change: the files the change did not touch that use a name it altered or removed,
 // or that use a changed file counted as a whole. State says whether the number is counted, a lower bound, or not
-// analysed; Paths are the first of those files, product files first and each part in path order, and Omitted counts
-// the rest. Changed are the changed code files by state; Direct and Total the untouched files that import a changed
+// analysed; Paths are those files, product files first and each part in path order, and Omitted counts those the
+// answer leaves out to stay within its size. Changed are the changed code files by state; Direct and Total the untouched files that import a changed
 // code file directly and at any distance, of the languages whose imports are read, with Folders of the total, the
 // count in OtherFolders, and ProductCodeFiles of those languages, the share's denominator.
 type Radius struct {
@@ -182,6 +198,7 @@ type Radius struct {
 	InChange          int           `json:"inChange"` // users the change itself touched, apart
 	Paths             []string      `json:"paths"`
 	Omitted           int           `json:"omitted"`
+	OmittedIn         []FolderCount `json:"omittedIn,omitempty"` // where the paths left out lie, the places to narrow to
 	Changed           ChangedFiles  `json:"changed"`
 	Direct            Importers     `json:"direct"`
 	Total             Importers     `json:"total"`
@@ -216,7 +233,8 @@ type FolderCount struct {
 }
 
 // Headline sums up the change per area: how many areas got worse and how many better, and each area's state
-// with the identifiers it rests on. Only kinds of mark that are not report-only move an area.
+// with how many marks and resolved items it rests on (the answer's lists carry their identifiers). Only kinds of mark
+// that are not report-only move an area.
 type Headline struct {
 	Worse  int            `json:"worse"`  // the failing areas
 	Better int            `json:"better"` // the passing areas with a resolved item
@@ -224,18 +242,17 @@ type Headline struct {
 }
 
 // HeadlineArea is one area: failing when it has a new or grown mark of a kind that decides it, else not analysed
-// when none of its deciding rules ran, else passing. Marks are the failing marks' identifiers, in mark order;
-// Resolved the identifiers of its resolved items, sorted.
+// when none of its deciding rules ran, else passing. Marks counts its new and grown marks, Resolved its resolved items.
 type HeadlineArea struct {
 	Name     string    `json:"name"`
 	State    AreaState `json:"state"`
-	Marks    []string  `json:"marks"`
-	Resolved []string  `json:"resolved"`
+	Marks    int       `json:"marks"`
+	Resolved int       `json:"resolved"`
 }
 
 // Better says whether an area passes with a resolved item of a kind that decides it.
 func (a HeadlineArea) Better() bool {
-	return a.State == AreaPass && len(a.Resolved) > 0
+	return a.State == AreaPass && a.Resolved > 0
 }
 
 // AreaState is the state of an area of the headline.
@@ -247,6 +264,9 @@ const (
 	AreaFail        AreaState = "fail"
 	AreaNotAnalysed AreaState = "not analysed"
 )
+
+// RadiusRow names the report row of the blast radius; the report lists the radius files right after it.
+const RadiusRow = "blast radius"
 
 // RadiusState says what a radius number is.
 type RadiusState string

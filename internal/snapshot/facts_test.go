@@ -3,7 +3,6 @@ package snapshot_test
 import (
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -16,7 +15,7 @@ import (
 func TestBuildReadsSettingNamesNeverValues(t *testing.T) {
 	source := snapshottest.Files(nil, map[string]string{".env.example": "PORT=8080\n# DEBUG=true\nlowercase=x\n\nPORT=9090\n"})
 	s := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t))
-	if s.Now.Settings == nil || !reflect.DeepEqual(s.Now.Settings.Names, []string{"PORT", "DEBUG", "PORT"}) {
+	if s.Now.Settings == nil || !slices.Equal(s.Now.Settings.Names, []string{"PORT", "DEBUG", "PORT"}) {
 		t.Fatalf("Build(.env.example).Now.Settings = %+v, want PORT, DEBUG, PORT", s.Now.Settings)
 	}
 	byValue := s // the settings by value: a pointer's printed address can hold the digits searched for
@@ -210,7 +209,7 @@ func TestBuildReadsRuntimeDependencies(t *testing.T) {
 			dependenciesOf("Cargo.toml", "x")},
 	}
 	for _, tc := range cases {
-		if got := snapshot.Build(tc.source, conventions.Default(), snapshottest.Readings(t)).Now.Manifests; !reflect.DeepEqual(got, tc.want) {
+		if got := snapshot.Build(tc.source, conventions.Default(), snapshottest.Readings(t)).Now.Manifests; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", tc.want) {
 			t.Errorf("Build(%s).Now.Manifests = %#v, want %#v", tc.name, got, tc.want)
 		}
 	}
@@ -294,7 +293,7 @@ func TestBuildNamesDependenciesNoLockfileHolds(t *testing.T) {
 			[]snapshot.Manifest{{Path: "package.json", Dependencies: []string{"a"}}}},
 	}
 	for _, tc := range cases {
-		if got := snapshot.Build(snapshottest.Files(nil, tc.files), conventions.Default(), snapshottest.Readings(t)).Now.Manifests; !reflect.DeepEqual(got, tc.want) {
+		if got := snapshot.Build(snapshottest.Files(nil, tc.files), conventions.Default(), snapshottest.Readings(t)).Now.Manifests; fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", tc.want) {
 			t.Errorf("%s: Manifests = %+v, want %+v", tc.name, got, tc.want)
 		}
 	}
@@ -336,7 +335,7 @@ func TestBuildLeavesAnUnreadableManifestOut(t *testing.T) {
 		{"pyproject.toml", "[tool.poetry.dependencies]\n\"please read this\" = \"1\"\n"},
 	} {
 		s := snapshot.Build(snapshottest.Files(nil, map[string]string{tc.file: tc.content}), conventions.Default(), snapshottest.Readings(t))
-		if len(s.Now.Manifests) != 0 || !reflect.DeepEqual(s.Unreadable, []string{tc.file}) {
+		if len(s.Now.Manifests) != 0 || !slices.Equal(s.Unreadable, []string{tc.file}) {
 			t.Errorf("Build(%s %q) = manifests %v, unreadable %v; want none and [%s]", tc.file, tc.content, s.Now.Manifests, s.Unreadable, tc.file)
 		}
 	}
@@ -400,7 +399,7 @@ func TestBuildSumsTheFootprintByArea(t *testing.T) {
 		Commits: 5, Files: 5, Product: snapshot.Lines{Added: 120, Removed: 80}, Test: snapshot.Lines{Added: 300, Removed: 10},
 		Docs: snapshot.Lines{Added: 40}, TestPerProduct: &ratio,
 	}
-	if got := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)).Footprint; !reflect.DeepEqual(got, want) {
+	if got := snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)).Footprint; snapshottest.Encoded(t, got) != snapshottest.Encoded(t, want) {
 		t.Fatalf("Build(changes).Footprint = %+v, want %+v", got, want)
 	}
 	source.Changes = changes[2:]
