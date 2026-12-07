@@ -34,7 +34,10 @@ func (e *gitError) Error() string {
 // git runs one git command in folder and returns its standard output. The file monitor is switched off, because it
 // would start a daemon that writes into .git.
 func git(ctx context.Context, env []string, folder string, input []byte, args ...string) ([]byte, error) {
-	command := exec.CommandContext(ctx, "git", append([]string{"-C", folder, "-c", "core.fsmonitor=false"}, args...)...)
+	// Two values come from outside: the folder, which -C takes as its value, and the asked base, which rev-parse
+	// --verify makes a commit hash before any other command gets it (TestIntegrationReadRefuses).
+	command := exec.CommandContext(ctx, "git", append([]string{"-C", folder, "-c", "core.fsmonitor=false"}, args...)...) //nolint:gosec // G204: running git is this package's purpose
+
 	command.Env = env
 	if input != nil {
 		command.Stdin = bytes.NewReader(input)

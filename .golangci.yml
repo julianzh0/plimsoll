@@ -144,15 +144,11 @@ linters:
       - linters:
           - gosec
         path: _test\.go$
-        text: G204
+        text: G204 # a test starts git with the arguments it writes, to build the repository it reads
       - linters:
           - gosec
         path: _test\.go$
         text: G404 # a test's random cases come from a fixed seed, so a failure repeats
-      - linters:
-          - gosec
-        path: ^internal/gitrepo/
-        text: G204 # starting git with computed arguments is this package's purpose
       - linters:
           - gochecknoglobals
         path: ^internal/parse/parsetest/
