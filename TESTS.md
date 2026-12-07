@@ -225,6 +225,8 @@ runs: scan
 | `TestDecodeRefusesARecordOutsideItsBounds` | `internal/parse/decode_test.go` | unit | — | — |
 | `TestModulesImportOnlyTheFailingHost` | `internal/parse/modules_test.go` | unit | — | G-8 |
 | `TestEmbeddedModulesMatchThePins` | `internal/parse/modules_test.go` | unit | R-8 | — |
+| `TestTheCapIsTheLargestNeedOfTheMemoryTable` | `internal/parse/memory_table_test.go` | unit | R-9 | — |
+| `TestEachGrammarNeedsWhatTheMemoryTableRecords` | `internal/parse/memory_grammars_test.go` | grammars | R-9 | — |
 | `TestNodesAreTheTreeInTextOrder` | `internal/parse/nodes_test.go` | unit | — | — |
 | `TestNodesFlagWhatTheGrammarCouldNotRead` | `internal/parse/nodes_test.go` | unit | — | — |
 | `TestNodesFlagAMissingToken` | `internal/parse/nodes_test.go` | unit | — | — |
@@ -412,5 +414,5 @@ file.
 - **R-6**: `docs/agent-setup.md` carries the README's install and connect commands.
 - **R-7**: `docs/rules.md` and `docs/agent-setup.md` name every mark the code gives and no other.
 - **R-8**: the embedded grammar modules are the ones `internal/parse/grammars/pins.txt` records.
-| `TestTheCapIsTheLargestNeedOfTheMemoryTable` | `internal/parse/memory_table_test.go` | unit | — | — |
-| `TestEachGrammarNeedsWhatTheMemoryTableRecords` | `internal/parse/memory_grammars_test.go` | grammars | — | — |
+- **R-9**: the parser's memory cap is the largest need recorded in `internal/parse/grammars/memory.txt`, and each
+  recorded file needs exactly its pages at the pins.

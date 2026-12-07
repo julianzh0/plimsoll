@@ -28,9 +28,10 @@ const MemoryCapPages = 749
 const (
 	pageBytes = 65536 // a WebAssembly page
 	// recyclePages is the memory a grammar may keep between files: half the cap. Memory of a WebAssembly module never
-	// shrinks, so a grammar that grew past it for one large file is closed and made again on its next file. It lies
-	// above the 18 to 33 MiB a grammar holds after the largest files of the field repositories other than that one
-	// Python file, so those keep their instance.
+	// shrinks, so a grammar that grew past it for one large file is closed and made again on its next file. measured: at
+	// the cap, every field repository read whole on kept instances reads each file it reads on a fresh one; without
+	// recycling, json's json_v3_10_5.hpp is not read after the files before it, and localsend peaks at 407 to 489 MB
+	// against 350 MB.
 	recyclePages = MemoryCapPages / 2
 )
 

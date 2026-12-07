@@ -11,8 +11,9 @@ grammars, so the includes of a C/C++ file that its grammar reads only with an er
 functions are still read from the tree, and one that holds the error is counted as not measured. A file whose parse
 needs more memory than the cap (the answer states it; in practice a generated or minified bundle) is not read, and the
 answer names it under "not analysed". A changed file in which
-the grammar meets a syntax error, such as an unfinished edit, is named there too, since an import after the error may
-be missed. On a system that forbids executable memory the grammars
+the grammar meets a syntax error, now or at the base, such as an unfinished edit, is named there too, since an import
+after the error may be missed. A Go file is named with a possible cause: the pinned Go grammar cannot read Go 1.26's
+`new(expr)` (tree-sitter-go issue 201). On a system that forbids executable memory the grammars
 still run, interpreted and about 80 times slower.
 
 <table>

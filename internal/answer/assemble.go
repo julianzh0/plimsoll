@@ -200,13 +200,23 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 			"(a file may need at most %.1f MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
 			Named(s.Unparsed)))
 	}
-	if len(s.SyntaxErrors) > 0 {
+	syntaxError := func(files []string, note string) {
 		verb := "hold"
-		if len(s.SyntaxErrors) == 1 {
+		if len(files) == 1 {
 			verb = "holds"
 		}
-		add(fmt.Sprintf("%s %s a syntax error, so an import after the error may be missed: %s",
-			Plural(len(s.SyntaxErrors), "changed file"), verb, Named(s.SyntaxErrors)))
+		text := fmt.Sprintf("%s %s a syntax error now or at the base, so an import after the error may be missed",
+			Plural(len(files), "changed file"), verb)
+		if note != "" {
+			text += " (" + note + ")"
+		}
+		add(text + ": " + Named(files))
+	}
+	if len(s.SyntaxErrors) > 0 {
+		syntaxError(s.SyntaxErrors, "")
+	}
+	for _, n := range s.SyntaxNotes {
+		syntaxError(n.Files, n.Note)
 	}
 	return entries
 }

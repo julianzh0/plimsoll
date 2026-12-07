@@ -75,6 +75,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	now.Links = links(rules, nowContent, now, nowReadings, baseImportsOf(source.Changes, before, atBase, beforeReadings))
 	unreadable = append(unreadable, unreadableNow...)
 	slices.Sort(unreadable)
+	syntaxErrors, syntaxNotes := syntaxErrorsAndNotes(rules, changed, nowReadings, beforeReadings)
 	return Snapshot{
 		AskedBase:           source.AskedBase,
 		Base:                source.Base,
@@ -113,7 +114,8 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
 		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
-		SyntaxErrors:        syntaxErrors(changed, nowReadings, beforeReadings),
+		SyntaxErrors:        syntaxErrors,
+		SyntaxNotes:         syntaxNotes,
 		Functions:           functionChanges(rules, source.Changes, measured, source.Missing, atBase, now, before, nowContent, beforeContent, nowReadings, beforeReadings),
 		Radius: blastRadius(radiusInput{rules: rules, changes: source.Changes, nowContent: nowContent, baseContent: beforeContent,
 			now: now, before: before, nowReadings: nowReadings, beforeReadings: beforeReadings, missing: source.Missing, unreadable: source.Unreadable,
@@ -121,9 +123,10 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	}
 }
 
-// syntaxErrors are the changed code files whose reading on either side met a syntax error, sorted, each once. A file
-// the change did not touch loses the same statements on both sides, so its links compare alike and it is not named.
-func syntaxErrors(changed map[string]bool, sides ...map[string]reading) []string {
+// syntaxErrorsAndNotes are the changed code files whose reading on either side met a syntax error, sorted, each once:
+// those of a language with a syntax note under that note, the others plain. A file the change did not touch loses the
+// same statements on both sides, so its links compare alike and it is not named.
+func syntaxErrorsAndNotes(rules conventions.Rules, changed map[string]bool, sides ...map[string]reading) ([]string, []SyntaxNote) {
 	var found []string
 	for _, readings := range sides {
 		for path, r := range readings {
@@ -133,7 +136,20 @@ func syntaxErrors(changed map[string]bool, sides ...map[string]reading) []string
 		}
 	}
 	slices.Sort(found)
-	return slices.Compact(found)
+	var plain []string
+	byNote := map[string][]string{}
+	for _, path := range slices.Compact(found) {
+		if language, _ := rules.LanguageOf(path); language.SyntaxNote != "" {
+			byNote[language.SyntaxNote] = append(byNote[language.SyntaxNote], path)
+		} else {
+			plain = append(plain, path)
+		}
+	}
+	var notes []SyntaxNote
+	for _, note := range slices.Sorted(maps.Keys(byNote)) {
+		notes = append(notes, SyntaxNote{Note: note, Files: byNote[note]})
+	}
+	return plain, notes
 }
 
 // unparsed are the code files, on either side, that the parser could not read, sorted, each once.
