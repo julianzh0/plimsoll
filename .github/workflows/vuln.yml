@@ -19,9 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: govulncheck on the newest patch release
+        # The pinned image switches to the newest patch of go.mod's minor through GOTOOLCHAIN, which fetches the
+        # toolchain module and checks it against Go's checksum database.
         run: |
           minor=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' go.mod)
-          docker run --rm -v "$PWD:/src" -w /src -e GOTOOLCHAIN=local -e GOFLAGS=-mod=readonly "golang:${minor}" \
+          patch=$(curl -fsSL 'https://go.dev/dl/?mode=json&include=all' | jq -er --arg m "go$minor" \
+            '[.[] | select(.stable and (.version == $m or (.version | startswith($m + "."))) ) | .version] | max_by(ltrimstr("go") | split(".") | map(tonumber))')
+          docker run --rm -v "$PWD:/src" -w /src -e GOTOOLCHAIN="$patch" -e GOFLAGS=-mod=readonly \
+            golang:1.27.4-trixie@sha256:b54b2639de8c1bfe538ec5ffc45f29b1932235ac5f6d63c059853646677112d9 \
             sh -euc 'go version && make vuln'
 
   # Fails when go.dev lists a newer stable Go minor than go.mod's, or answers with nothing to compare.

@@ -9,5 +9,6 @@ useDefault = true
 #   regexes = ['^<one exact value, an anchored literal>$']
 #   condition = "AND"
 #
-# Entries are global, not scoped to a rule with targetRules, because Betterleaks v1.10.1 silently drops rule-scoped
-# entries (betterleaks/betterleaks#300); they return to rule scope with the v2 bump. make allowlists checks the layout.
+# workaround: entries are global, not scoped to a rule with targetRules, because Betterleaks v1.10.1 silently drops
+# rule-scoped entries; remove when a Betterleaks release fixes betterleaks/betterleaks#300 (the v2 bump), then scope
+# each entry with targetRules. make allowlists checks the layout.

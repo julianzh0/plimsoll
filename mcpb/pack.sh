@@ -22,8 +22,13 @@ for binary in plimsoll_darwin_amd64 plimsoll_darwin_arm64 plimsoll_linux_amd64 p
   cp "$dist/$binary" "$stage/server/"
 done
 chmod 755 "$stage/server/"*
-# The official packer validates the manifest and writes the archive (pinned; a development tool, not a dependency).
-npx --yes @anthropic-ai/mcpb@2.1.2 pack "$stage" "$dist/plimsoll.mcpb"
+# The official packer validates the manifest and writes the archive. npm ci installs it and every dependency exactly as
+# mcpb/package-lock.json pins them, each checked against its integrity hash, without running install scripts.
+packer=$(mktemp -d)
+trap 'rm -rf "$stage" "$packer"' EXIT
+cp "$root/mcpb/package.json" "$root/mcpb/package-lock.json" "$packer/"
+(cd "$packer" && npm ci --ignore-scripts --no-audit --no-fund)
+"$packer/node_modules/.bin/mcpb" pack "$stage" "$dist/plimsoll.mcpb"
 sum=$( (sha256sum "$dist/plimsoll.mcpb" 2>/dev/null || shasum -a 256 "$dist/plimsoll.mcpb") | cut -d' ' -f1)
 jq --arg sum "$sum" '.packages[0].fileSha256 = $sum' "$root/server.json" > "$out"
 echo "plimsoll.mcpb $sum"
