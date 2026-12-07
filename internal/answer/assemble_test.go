@@ -69,7 +69,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; the content of 1 file is not in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`; the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error now or at the base, so an import after the error may be missed: `src/a.py`; 2 changed files hold a syntax error now or at the base, so an import after the error may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; the content of 1 file is not in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`; the parser could not read 2 files, so their imports, test code and settings reads are not counted (the parser has at most 46.8 MiB per file): `src/big.ts`, `src/huge.ts`; the parser met a syntax error in 1 changed file now or at the base, so an import after it may be missed: `src/a.py`; the parser met a syntax error in 2 changed files now or at the base, so an import after it may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -163,9 +163,9 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"- repository: not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file)\n" +
 		"- repository: 3 untracked files\n" +
 		"- repository: the content of 1 file is not in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`\n" +
-		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
-		"- repository: 1 changed file holds a syntax error now or at the base, so an import after the error may be missed: `src/a.py`\n" +
-		"- repository: 2 changed files hold a syntax error now or at the base, so an import after the error may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`\n"
+		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (the parser has at most 46.8 MiB per file): `src/big.ts`, `src/huge.ts`\n" +
+		"- repository: the parser met a syntax error in 1 changed file now or at the base, so an import after it may be missed: `src/a.py`\n" +
+		"- repository: the parser met a syntax error in 2 changed files now or at the base, so an import after it may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`\n"
 	if !strings.HasSuffix(report, wantTail) {
 		t.Fatalf("Render(report) =\n%s\nwant it to end with\n%s", report, wantTail)
 	}
@@ -245,17 +245,18 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		t.Errorf("Render(one line) lacks the singular:\n%s", text)
 	}
 	// pronoun and verb agree with the count of files, for one and for several; files changed without a counted line
-	// make the footprint say so from the counts, claiming no cause
+	// make the footprint say that no line was added or removed, claiming no cause and nothing about the files' content
 	for _, tc := range []struct {
-		files               []string
-		its, are, footprint string
+		files    []string
+		its, are string
 	}{
-		{[]string{"a.ts"}, "its", "is", "1 file; it has no counted line of product, test or documentation code.\n"},
-		{[]string{"a.ts", "b.ts"}, "their", "are", "2 files; none of them has a counted line of product, test or documentation code.\n"},
+		{[]string{"a.ts"}, "its", "is"},
+		{[]string{"a.ts", "b.ts"}, "their", "are"},
 	} {
 		s.Footprint = snapshot.Footprint{Commits: 1, Files: len(tc.files)}
-		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+tc.footprint) {
-			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), tc.footprint, text)
+		footprint := Plural(len(tc.files), "file") + "; product +0 -0, test +0 -0, documentation +0 -0; no line added or removed.\n"
+		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+footprint) {
+			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), footprint, text)
 		}
 		s.Missing, s.Unparsed = tc.files, tc.files
 		gaps := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{}}}).NotAnalysed

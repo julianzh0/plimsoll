@@ -70,15 +70,12 @@ func header(text *strings.Builder, a Answer) {
 		if f.TestPerProduct != nil {
 			ratio = Decimal(*f.TestPerProduct) + " test lines added per product line added"
 		}
-		counts := fmt.Sprintf("product %s, test %s, documentation %s; %s", lines(f.Product), lines(f.Test), lines(f.Docs), ratio)
-		// files changed, none with a counted line: said from the counts alone, as the snapshot records no cause
+		// files changed without a counted line: said of the change, as the snapshot records no cause
 		if f.Files > 0 && f.Product == (Lines{}) && f.Test == (Lines{}) && f.Docs == (Lines{}) {
-			counts = "none of them has a counted line of product, test or documentation code"
-			if f.Files == 1 {
-				counts = "it has no counted line of product, test or documentation code"
-			}
+			ratio = "no line added or removed"
 		}
-		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; %s.\n", Plural(f.Commits, "commit"), Plural(f.Files, "file"), counts)
+		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; product %s, test %s, documentation %s; %s.\n",
+			Plural(f.Commits, "commit"), Plural(f.Files, "file"), lines(f.Product), lines(f.Test), lines(f.Docs), ratio)
 	}
 }
 
