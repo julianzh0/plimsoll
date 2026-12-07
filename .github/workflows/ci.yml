@@ -37,7 +37,8 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: make install-golangci-lint BINDIR=/usr/local/bin
       - run: make qa
-      # Coverage from the qa run above, as information in the run's summary; it never fails the job.
+      # Coverage from the qa run above, as information in the run's summary. No bar: mutation testing at story closure is
+      # the bar (.gomutants.yml), so it never fails the job.
       - name: Coverage
         continue-on-error: true
         run: |
