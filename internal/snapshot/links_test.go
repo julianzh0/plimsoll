@@ -871,8 +871,7 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 		t.Errorf("an include inside a raw string: List = %+v, want only src/a.cpp to src/b.h", raw.List)
 	}
 	// A file the grammar cannot read without an error is read line by line: every include counts, and the file is
-	// not named as one whose imports may be missed. A line comment ending in a backslash goes on into the next line,
-	// so an include there is comment.
+	// not named as one whose imports may be missed; a `//` comment ending in a backslash hides the next line's include.
 	broken := snapshot.Build(snapshottest.Files(nil, map[string]string{
 		"src/a.c": "#include \"b.h\"\n// a note \\\n#include \"e.h\"\nint f( {\nstruct S {\n#include \"c.h\"\n", "src/b.h": "#pragma once\n",
 		"src/c.h": "#pragma once\n", "src/e.h": "#pragma once\n",
