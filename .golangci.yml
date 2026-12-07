@@ -116,8 +116,8 @@ linters:
         text: '"environ,' # the real git runs with the user's environment, as the program does
       - linters:
           - forbidigo
-        path: ^cmd/plimsoll/main\.go$
-        text: '"(process-streams|exit),' # the composition root owns the process streams and its exit status
+        path: ^(cmd/plimsoll|internal/cmd/gosec-entries)/main\.go$
+        text: '"(process-streams|exit),' # a composition root owns the process streams and its exit status
       - linters:
           - forbidigo
         path: (_test\.go$|^cmd/plimsoll/main\.go$|^internal/parse/parsetest/)
@@ -134,22 +134,25 @@ linters:
           - forbidigo
         path: (^internal/gitrepo/reader\.go$|^cmd/plimsoll/main_e2e_test\.go$)
         text: '"error-text,' # git that could not start, and a failed build, have no typed error to pass on
+      # GS-1: the address Windows returns becomes the grammar's memory; there is no safe form of it; expires=2027-12-07
       - linters:
           - gosec
         path: ^internal/parse/memory_windows\.go$
-        text: G103 # the address Windows returns becomes the grammar's memory; there is no safe form of it
+        text: G103
       - linters:
           - gochecknoglobals
         path: ^internal/parse/memory_windows\.go$
         text: ^(kernel32|virtualAlloc|virtualFree) is a global variable$ # Windows' allocator, loaded once
+      # GS-2: the test runs git or the built program with the arguments it writes; expires=2027-12-07
       - linters:
           - gosec
-        path: _test\.go$
-        text: G204 # a test starts git with the arguments it writes, to build the repository it reads
+        path: ^(cmd/plimsoll/(main|run)_e2e_test|internal/gitrepo/history_integration_test)\.go$
+        text: G204
+      # GS-3: the test's random cases come from a fixed seed, so a failure repeats; expires=2027-12-07
       - linters:
           - gosec
-        path: _test\.go$
-        text: G404 # a test's random cases come from a fixed seed, so a failure repeats
+        path: ^internal/(snapshot/(compare_internal|ownfile|ownfile_toml)|conventions/rules)_test\.go$
+        text: G404
       - linters:
           - gochecknoglobals
         path: ^internal/parse/parsetest/

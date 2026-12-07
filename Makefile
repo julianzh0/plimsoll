@@ -1,10 +1,38 @@
 NAME := plimsoll
 GO_VERSION := $(shell sed -n 's/^go //p' go.mod)
-GOLANGCI_LINT_VERSION := 2.15.0
-GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
+# govulncheck ships no release binary; go install fetches it by version, pinned by Go's checksum database.
+GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
+# The commons release whose shared scanning files (scripts/shared.list) this repository copies, and its workarounds.
+COMMONS := v0.12.0
 # The test map check (commons docs/test-map.md); the pin is bumped by hand.
 TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
-WORKAROUNDS := github.com/zh0platform/commons/cmd/workarounds@v0.12.0
+WORKAROUNDS := github.com/zh0platform/commons/cmd/workarounds@$(COMMONS)
+# The release binaries scripts/install-release.sh installs into bin/, pinned per platform: the platform from uname and
+# each asset's SHA-256. A bump changes a version and its values together, 7 days after the release; Dependabot does not
+# see these pins. Released: golangci-lint 2.15.0 on 2026-10-16, Betterleaks 1.10.1 on 2026-11-12, cosign 3.1.6 on
+# 2026-11-25.
+PLATFORM := $(shell uname -s | tr '[:upper:]' '[:lower:]')-$(shell uname -m | sed -e 's/^x86_64$$/amd64/' -e 's/^aarch64$$/arm64/')
+INSTALL_RELEASE := sh scripts/install-release.sh
+GOLANGCI_LINT_VERSION := 2.15.0
+GOLANGCI_LINT_SHA256_darwin-amd64 := 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8
+GOLANGCI_LINT_SHA256_darwin-arm64 := d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5
+GOLANGCI_LINT_SHA256_linux-amd64 := 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+GOLANGCI_LINT_SHA256_linux-arm64 := b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
+BETTERLEAKS_VERSION := 1.10.1
+BETTERLEAKS_ASSET_darwin-amd64 := darwin_x64
+BETTERLEAKS_ASSET_darwin-arm64 := darwin_arm64
+BETTERLEAKS_ASSET_linux-amd64 := linux_x64
+BETTERLEAKS_ASSET_linux-arm64 := linux_arm64
+BETTERLEAKS_SHA256_darwin-amd64 := 1ae2e3885d161918d8ad2e911e205e73f0d9ffba52c85b38126586c52d355ef4
+BETTERLEAKS_SHA256_darwin-arm64 := ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403
+BETTERLEAKS_SHA256_linux-amd64 := c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+BETTERLEAKS_SHA256_linux-arm64 := 62a63199f9f61a6b5e5a6f58f048493db20fbc8c770014f4d903a4d97886e1bf
+COSIGN_VERSION := 3.1.6
+COSIGN_SHA256_darwin-amd64 := a91eebd5824c1d40a2f3fb730a65f470ec0acf99e5c63dc7b79c322eeb9b5549
+COSIGN_SHA256_darwin-arm64 := 0ce6045c42e9f21427b3a8b70d54b130ca35cdd88a38358cc303fc6fec7366ba
+COSIGN_SHA256_linux-amd64 := 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+COSIGN_SHA256_linux-arm64 := bbb2ebc765f483cf9fac42da8763dddc2b55b350ee12ea0c44a520a6d6d52334
+LINT := bin/golangci-lint
 # The zig that builds the grammar modules; internal/parse/grammars/pins.txt records its archives and every module.
 ZIG_VERSION := 0.17.1
 # Space-separated project-relative paths of agent files that may be committed.
@@ -17,7 +45,6 @@ GO_TEST := go test -count=1 -race -shuffle=on
 COVERDIR := $(CURDIR)/bin/cover
 COVERPKG = $(shell go list ./... | grep -v -e /snapshottest -e /gitrepotest -e /parsetest | paste -sd, -)
 GO_COVER = -cover -coverpkg=$(COVERPKG)
-BINDIR ?= $(shell go env GOPATH)/bin
 
 # Succeeds only when this directory is itself a Git top level, never a folder inside a parent repository.
 IS_OWN_REPO = top=$$(git rev-parse --show-toplevel 2>/dev/null) && [ "$$(cd "$$top" && pwd -P)" = "$$(pwd -P)" ]
@@ -26,13 +53,14 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
 
-qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map workarounds cover vuln
+qa: check-tools fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files test-map workarounds check-scripts \
+	allowlists-proof gosec-entries actions secrets-history vuln cover
 
-fix:
-	golangci-lint fmt
-	golangci-lint run --fix
+fix: install-golangci-lint
+	$(LINT) fmt
+	$(LINT) run --fix
 	go fix $(TAGS) ./...
 	go mod tidy
 
@@ -66,11 +94,11 @@ flake:
 	$(GO_TEST) -count=$(COUNT) $(TAGS) -run '$(TESTS)' ./...
 
 lint: check-tools
-	golangci-lint run
+	$(LINT) run
 
 # lint-windows lints the files only Windows builds, such as the grammar memory of parse.
 lint-windows: check-tools
-	GOOS=windows golangci-lint run
+	GOOS=windows $(LINT) run
 
 # grammars builds the grammar modules from the sources pins.txt names and records their hashes; grammars-check
 # rebuilds them and fails when one differs from the pins or from the committed file, then fails when a file of
@@ -96,12 +124,11 @@ hooks:
 	@$(IS_OWN_REPO) || { echo "make hooks needs this project to be its own Git repository"; exit 1; }
 	git config core.hooksPath .githooks
 
-check-tools:
+check-tools: install-golangci-lint install-betterleaks
 	@test "$$(go env GOVERSION)" = "go$(GO_VERSION)" || { echo "Go $(GO_VERSION) is required, found $$(go env GOVERSION)"; exit 1; }
-	@test "$$(golangci-lint version --short)" = "$(GOLANGCI_LINT_VERSION)" || { echo "golangci-lint $(GOLANGCI_LINT_VERSION) is required, found $$(golangci-lint version --short)"; exit 1; }
 
-fmt-check:
-	golangci-lint fmt --diff
+fmt-check: install-golangci-lint
+	$(LINT) fmt --diff
 
 vet:
 	go vet $(TAGS) ./...
@@ -117,8 +144,11 @@ tidy-check:
 fix-check:
 	go fix -diff $(TAGS) ./...
 
+# Each release platform's build sees its own files (memory_windows.go), and a vulnerable call in one of them is found
+# only for that GOOS, so the check runs once per system. go install builds the tool for this host.
 vuln:
-	go run $(GOVULNCHECK) ./...
+	GOBIN=$(CURDIR)/bin go install $(GOVULNCHECK)
+	for os in linux darwin windows; do echo "govulncheck GOOS=$$os"; GOOS=$$os bin/govulncheck ./... || exit 1; done
 
 # Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds).
 workarounds:
@@ -143,20 +173,89 @@ agent-files:
 	done; \
 	exit $$status
 
-# The downloads carry no time limit: curl keeps TCP keepalive on by default, so a dead connection ends; a server that
-# stays connected and sends nothing is in front of the operator, who stops it.
+# $(call TOOL,name,sha256,url[,member]) installs bin/<name> from its pin unless bin/<name> exists and its marker
+# bin/.<name>.pin holds that pin. The marker goes before an install and comes back only after it succeeded, so a changed
+# pin, a return to an earlier one, another host's bin/ or a missing binary reinstall. Every target runs the installed
+# path, never a binary found on PATH.
+TOOL = test -n "$(2)" || { echo "$(1): no pinned build for $(PLATFORM)"; exit 1; }; \
+	if [ ! -x bin/$(1) ] || [ "$$(cat bin/.$(1).pin 2>/dev/null)" != "$(2)" ]; then \
+		rm -f bin/.$(1).pin && $(INSTALL_RELEASE) $(1) bin "$(3)" "$(2)" $(4) && echo "$(2)" >bin/.$(1).pin; fi
+
 install-golangci-lint:
-	@command -v go >/dev/null 2>&1 || { echo "Go is required"; exit 1; }; \
-	if [ -d "$(BINDIR)/golangci-lint" ]; then echo "$(BINDIR)/golangci-lint is a directory"; exit 1; fi; \
-	name=golangci-lint-$(GOLANGCI_LINT_VERSION)-$$(go env GOHOSTOS)-$$(go env GOHOSTARCH); \
-	base=https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION); \
-	work="$(BINDIR)/.golangci-lint-install.$$$$"; \
-	mkdir -p "$(BINDIR)" && trap 'rm -f "$$work.tar.gz" "$$work.sum" "$$work.bin"' EXIT && \
-	curl --fail --silent --show-error --location -o "$$work.tar.gz" "$$base/$$name.tar.gz" && \
-	hash=$$(curl --fail --silent --show-error --location "$$base/golangci-lint-$(GOLANGCI_LINT_VERSION)-checksums.txt" | grep " $$name.tar.gz\$$" | cut -d' ' -f1) && \
-	test -n "$$hash" && \
-	printf '%s  %s\n' "$$hash" "$$work.tar.gz" > "$$work.sum" && \
-	if command -v sha256sum >/dev/null 2>&1; then sha256sum --check --status "$$work.sum"; else shasum -a 256 --check --status "$$work.sum"; fi && \
-	tar -xzOf "$$work.tar.gz" "$$name/golangci-lint" > "$$work.bin" && \
-	chmod 755 "$$work.bin" && \
-	mv "$$work.bin" "$(BINDIR)/golangci-lint"
+	@$(call TOOL,golangci-lint,$(GOLANGCI_LINT_SHA256_$(PLATFORM)),https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION)/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(PLATFORM).tar.gz,golangci-lint-$(GOLANGCI_LINT_VERSION)-$(PLATFORM)/golangci-lint)
+
+install-betterleaks:
+	@$(call TOOL,betterleaks,$(BETTERLEAKS_SHA256_$(PLATFORM)),https://github.com/betterleaks/betterleaks/releases/download/v$(BETTERLEAKS_VERSION)/betterleaks_$(BETTERLEAKS_VERSION)_$(BETTERLEAKS_ASSET_$(PLATFORM)).tar.gz,betterleaks)
+
+# The CI jobs that check the MCP bundle and publish it put bin/ on their PATH for mcpb/publisher.sh.
+install-cosign:
+	@$(call TOOL,cosign,$(COSIGN_SHA256_$(PLATFORM)),https://github.com/sigstore/cosign/releases/download/v$(COSIGN_VERSION)/cosign-$(PLATFORM))
+
+# The pinned binary commons' secret scripts run.
+export BETTERLEAKS = $(CURDIR)/bin/betterleaks
+
+# The secret scans run only the pinned build and never download it: a commit without it fails with the install line.
+betterleaks-version:
+	@out=$$(bin/betterleaks version 2>&1) && printf '%s\n' "$$out" | grep -qxF '$(BETTERLEAKS_VERSION)' \
+		|| { echo "betterleaks $(BETTERLEAKS_VERSION) is required at bin/betterleaks: run make install-betterleaks"; exit 1; }
+
+# The allow lists (commons README, "Allow lists"): canonical, none expired, no other ignore file, and the probe fires.
+allowlists: betterleaks-version
+	@sh scripts/check-allowlists.sh
+
+# Each fixture in test/allowlists must fail the allow-list check with the cause its first line names.
+allowlists-proof:
+	@for fixture in test/allowlists/*; do \
+		cause=$$(sed -n '1s/^# expect: //p' "$$fixture"); \
+		out=$$(sh scripts/check-allowlists.sh "$$fixture" 2>&1) && status=0 || status=$$?; \
+		if [ -z "$$cause" ] || [ $$status -ne 1 ] || ! printf '%s\n' "$$out" | grep -qF "$$cause"; then \
+			printf '%s\n' "$$out"; echo "the allow-list check did not flag $$fixture with its expected cause"; exit 1; fi; \
+	done
+
+# Scans what is staged for the commit being made (the pre-commit hook).
+secrets-staged: allowlists
+	@sh scripts/scan-secrets.sh staged
+
+# The root commit. The history up to it was scanned in full when the scans began (2026-12-07) and holds one finding, a
+# test value of internal/shape/explain_test.go, triaged in the closure record of the story that set it. It never moves
+# forward; only a full re-triage of the history before a new value may change it.
+SCAN_SINCE := 8a867c59dc028aba6cd1555b286d6afb719fa6be
+
+# Scans every commit since SCAN_SINCE that HEAD reaches; it needs the whole history (CI checks out at full depth).
+secrets-history: allowlists
+	@sh scripts/scan-secrets.sh history $(SCAN_SINCE)
+
+# Every gosec exception, in .golangci.yml or a nolint comment, carries an ID, a reason and an expiry, and no other form
+# silences gosec (internal/cmd/gosec-entries).
+gosec-entries:
+	@go run ./internal/cmd/gosec-entries .golangci.yml $$(git ls-files '*.go')
+
+# The workflows use only GitHub's own actions, pinned by commit; every other tool is a pinned release binary.
+actions:
+	@! grep -nE '^[[:space:]-]*uses:' .github/workflows/*.yml | grep -vE 'uses: actions/(checkout|setup-go)@[0-9a-f]{40}( |$$)' \
+		|| { echo "actions: only actions/checkout and actions/setup-go, pinned by commit; install other tools with make"; exit 1; }
+
+# The commons files scripts/shared.list names, from the commons release COMMONS, never from a replace or a workspace.
+COMMONS_FILES = dir=$$(GOWORK=off GOFLAGS=-mod=mod go mod download -json github.com/zh0platform/commons@$(COMMONS) | sed -n 's/^[[:space:]]*"Dir": "\(.*\)",$$/\1/p') && \
+	{ [ -n "$$dir" ] && [ -f "$$dir/scripts/shared.list" ]; } || { echo "$@: commons $(COMMONS) has no scripts/shared.list"; exit 1; }
+
+# Fails on any byte of a listed file that differs from commons'.
+check-scripts:
+	@$(COMMONS_FILES); status=0; \
+	while read -r path; do \
+		if [ ! -f "$$path" ]; then echo "check-scripts: $$path missing"; status=1; \
+		elif ! cmp -s "$$dir/$$path" "$$path"; then echo "check-scripts: $$path differs"; status=1; fi; \
+	done < "$$dir/scripts/shared.list"; \
+	[ $$status -eq 0 ] || { echo "check-scripts: not commons' $(COMMONS) copy; run make sync-scripts"; exit 1; }
+
+# Copies the listed files from commons, mode 0644, the list last. It removes nothing: a file the old list named and the
+# new one does not is printed and left to a person.
+sync-scripts:
+	@$(COMMONS_FILES); \
+	while read -r path; do \
+		case $$path in /*|..|../*|*/..|*/../*) echo "sync-scripts: $$path is not a plain relative path"; exit 1 ;; scripts/shared.list) continue ;; esac; \
+		install -d "$$(dirname "$$path")" && install -m 0644 "$$dir/$$path" "$$path" || exit 1; \
+	done < "$$dir/scripts/shared.list"; \
+	stale=$$([ ! -f scripts/shared.list ] || LC_ALL=C comm -23 scripts/shared.list "$$dir/scripts/shared.list"); \
+	install -m 0644 "$$dir/scripts/shared.list" scripts/shared.list && \
+	for path in $$stale; do echo "no longer canonical: $$path (left in place)"; done
