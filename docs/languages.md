@@ -8,8 +8,9 @@ plimsoll reads code with [tree-sitter](https://tree-sitter.github.io/) grammars 
 string never counts as an import. Each language below names its grammar. The package and namespace lines of Java,
 Kotlin and C# are read by text patterns, since generated files declare them too. Macros often confuse the C and C++
 grammars, so the includes of a C/C++ file that its grammar reads only with an error are read line by line instead; its
-functions are still read from the tree, and one that holds the error is counted as not measured. A file that would
-need more than 128 MiB to parse is not read, and the answer names it under "not analysed". A changed file in which
+functions are still read from the tree, and one that holds the error is counted as not measured. A file whose parse
+needs more memory than the cap (the answer states it; in practice a generated or minified bundle) is not read, and the
+answer names it under "not analysed". A changed file in which
 the grammar meets a syntax error, such as an unfinished edit, is named there too, since an import after the error may
 be missed. On a system that forbids executable memory the grammars
 still run, interpreted and about 80 times slower.

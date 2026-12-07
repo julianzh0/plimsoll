@@ -62,7 +62,7 @@ func (in *instance) call(name string, args ...uint64) (uint64, error) {
 
 // put copies b and a closing zero into the module's memory and returns where.
 func (in *instance) put(b []byte) (uint32, error) {
-	if len(b) >= memoryCapPages*pageBytes {
+	if len(b) >= MemoryCapPages*pageBytes {
 		return 0, errMemory
 	}
 	r, err := in.call("shim_alloc", uint64(len(b)+1))

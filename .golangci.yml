@@ -4,6 +4,7 @@ run:
   build-tags:
     - integration
     - e2e
+    - grammars
 
 linters:
   default: none
@@ -152,7 +153,10 @@ linters:
       - linters:
           - gochecknoglobals
         path: ^internal/parse/parsetest/
-        text: shared # one parser for a whole test binary: under the race detector a grammar compiles in up to 1.5 s and 720 MB
+        # workaround: one parser for a whole test binary, held in a package variable; remove when a parser per test makes
+        # the unit step no slower than its run-to-run spread (GitHub's runners: spread 89 s on amd64, 116 s on arm64; a
+        # parser per test took links and snapshot past Go's 600 s package timeout and answer from 79-147 s to 450-501 s).
+        text: shared
 
 formatters:
   enable:

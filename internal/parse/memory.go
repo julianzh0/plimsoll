@@ -16,7 +16,7 @@ type mapped struct{ bytes []byte }
 
 // mapMemory maps one instance's memory; a refused mapping is recorded for start, which runs under the parser's lock.
 func (p *Parser) mapMemory(_, _ uint64) experimental.LinearMemory {
-	bytes, err := reserve(memoryCapPages * pageBytes)
+	bytes, err := reserve(p.capBytes)
 	if err != nil {
 		p.unmapped = true
 		return &mapped{}

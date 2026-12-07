@@ -131,7 +131,7 @@ func TestAFileOverTheCapIsAnErrorAndTheNextCallWorks(t *testing.T) {
 	}
 	readable, _ := memory.Peaks()
 	if _, err := parser.Read("go", "(identifier) @x", goVars(6*nearTheCap)); err == nil {
-		t.Errorf("Read(go, %d var lines) error = nil, want the cap of %d MiB", 6*nearTheCap, parse.MemoryCapMiB)
+		t.Errorf("Read(go, %d var lines) error = nil, want the cap of %d pages", 6*nearTheCap, parse.MemoryCapPages)
 	}
 	// the memory a file six times larger was given stays near what the largest readable file needed
 	if refused, _ := memory.Peaks(); readable == 0 || refused >= 3*readable {
@@ -144,7 +144,7 @@ func TestAFileOverTheCapIsAnErrorAndTheNextCallWorks(t *testing.T) {
 		t.Errorf("Read(go, %d var lines) error = %v, want none: the size is what fails", wellUnderTheCap, err)
 	}
 	if _, err := parser.Nodes("go", goVars(overTheCap)); err == nil {
-		t.Errorf("Nodes(go, %d var lines) error = nil, want the cap of %d MiB", overTheCap, parse.MemoryCapMiB)
+		t.Errorf("Nodes(go, %d var lines) error = nil, want the cap of %d pages", overTheCap, parse.MemoryCapPages)
 	}
 	if _, err := parser.Nodes("go", []byte("package a\n")); err != nil {
 		t.Errorf("Nodes(go, package a) after a file over the cap error = %v, want none", err)
@@ -206,7 +206,7 @@ func TestOneFileIsReadAtATimeAcrossGrammars(t *testing.T) {
 	parser := newParser(t)
 	memory := parse.RecordMemory(parser)
 	var python strings.Builder
-	for i := range 50_000 {
+	for i := range 15_000 { // measured: 606 pages, past the recycle size
 		fmt.Fprintf(&python, "v%d = %d\n", i, i)
 	}
 	// each past the recycle size, so no instance outlives its file

@@ -459,7 +459,7 @@ func TestBuildGivesASharedSuffixToTheEntryWithMoreFilesOfItsOwn(t *testing.T) {
 func TestBuildListsAFileTheParserCannotRead(t *testing.T) {
 	var big strings.Builder
 	big.WriteString("package main\n")
-	for i := range 150_000 { // measured: the Go grammar needs more than its 128 MiB for this shape from 100,000 lines
+	for i := range 40_000 { // measured: the Go grammar needs more than the cap for this shape from 26,000 lines
 		fmt.Fprintf(&big, "var v%d = %d\n", i, i)
 	}
 	s := snapshot.Build(snapshottest.Files(nil, map[string]string{
@@ -477,8 +477,8 @@ func TestBuildListsAFileTheParserCannotRead(t *testing.T) {
 	if !slices.ContainsFunc(s.Now.Links.List, func(l snapshot.Link) bool { return l.From == "main.go" && l.To == "store" }) {
 		t.Errorf("Build(a file over the cap) links = %+v, want main.go -> store", s.Now.Links.List)
 	}
-	if i := slices.IndexFunc(s.Now.Files, func(f snapshot.File) bool { return f.Path == "big.go" }); i < 0 || s.Now.Files[i].Lines != 150_001 {
-		t.Errorf("Build(a file over the cap) files = %d, want big.go counted with 150,001 lines", len(s.Now.Files))
+	if i := slices.IndexFunc(s.Now.Files, func(f snapshot.File) bool { return f.Path == "big.go" }); i < 0 || s.Now.Files[i].Lines != 40_001 {
+		t.Errorf("Build(a file over the cap) files = %d, want big.go counted with 40,001 lines", len(s.Now.Files))
 	}
 }
 

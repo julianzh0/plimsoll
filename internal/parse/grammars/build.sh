@@ -1,14 +1,16 @@
 #!/bin/sh
 # build.sh record|check: builds every grammar module of pins.txt from its pinned sources with zig.
 #   record: writes <name>.wasm.gz and fills the archive and module hashes still marked "-" in pins.txt.
-#   check:  rebuilds and fails, naming each module, when a hash differs from pins.txt or from the committed file.
+#   check:  rebuilds and fails, naming each module, when a hash differs from pins.txt or from the committed file; then
+#           fetches the files memory.txt names into bin/_grammars/table and fails when one has another SHA-256.
 # GRAMMAR_WORK is the folder for archives and builds (default bin/_grammars). Run from the repository's root.
 set -eu
 mode=$1
 here=internal/parse/grammars
 work=${GRAMMAR_WORK:-bin/_grammars}
 mkdir -p "$work"
-sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+# sha <file or ->: the SHA-256, by sha256sum where there is one (Linux), else shasum (macOS).
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
 # fetch <name> <repository> <commit> <archive-sha256>: unpacks the archive into $work/<name>-<commit>, checking its
 # hash, and sets $tree to that folder. A folder unpacked before is used as it is.
@@ -62,7 +64,7 @@ grep -v '^#' "$here/pins.txt" | awk '$7 != "-" && $1 != "core"' | while read -r 
     set_field "$name" 8 "$got"
     echo "$name: $got"
   else
-    committed=$(gzip -dc "$here/$name.wasm.gz" | shasum -a 256 | cut -d' ' -f1)
+    committed=$(gzip -dc "$here/$name.wasm.gz" | sha -)
     if [ "$got" != "$module_sha" ] || [ "$committed" != "$module_sha" ]; then
       echo "$name: built $got, committed $committed, pinned $module_sha" >&2
       echo "$name" >> "$work/failed"
@@ -72,4 +74,15 @@ done
 if [ "$mode" = check ]; then
   if [ -s "$work/failed" ]; then exit 1; fi
   echo "every module matches the pins"
+  # The file of each row of memory.txt, named by its SHA-256, for the test that measures what it needs.
+  table=bin/_grammars/table
+  mkdir -p "$table"
+  grep -v '^#' "$here/memory.txt" | while read -r grammar _ file_sha repository commit file; do
+    [ -f "$table/$file_sha" ] && continue
+    url=https://raw.githubusercontent.com/${repository#https://github.com/}/$commit/$(printf %s "$file" | sed 's/ /%20/g')
+    curl -fsSL "$url" -o "$table/$file_sha.part"
+    got=$(sha "$table/$file_sha.part")
+    if [ "$got" != "$file_sha" ]; then echo "$grammar $file: SHA-256 $got, recorded $file_sha" >&2; exit 1; fi
+    mv "$table/$file_sha.part" "$table/$file_sha"
+  done
 fi

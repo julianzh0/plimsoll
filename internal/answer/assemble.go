@@ -197,7 +197,7 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 	}
 	if len(s.Unparsed) > 0 {
 		add(fmt.Sprintf("the parser could not read %s, so their imports, test code and settings reads are not counted "+
-			"(a file may need at most %d MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
+			"(a file may need at most %.1f MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
 			Named(s.Unparsed)))
 	}
 	if len(s.SyntaxErrors) > 0 {

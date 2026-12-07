@@ -11,10 +11,8 @@ ZIG_VERSION := 0.17.1
 AGENT_FILES_ALLOWED ?= CLAUDE.md
 # How many times `make flake` repeats a test: a test that fails one run in ten fails here with a chance of 88%.
 COUNT ?= 20
-TAGS := -tags integration,e2e
-# One test package at a time: a test binary that parses compiles grammars under the race detector, up to 1.2 GB for one
-# binary (measured 2026-11-16, Swift's grammar alone about 720 MB); at Go's default count the whole suite passed 3.7 GB.
-GO_TEST := go test -count=1 -race -shuffle=on -p 1
+TAGS := -tags integration,e2e,grammars
+GO_TEST := go test -count=1 -race -shuffle=on
 # Coverage of the three test levels, merged: the packages measured leave out the test helpers.
 COVERDIR := $(CURDIR)/bin/cover
 COVERPKG = $(shell go list ./... | grep -v -e /snapshottest -e /gitrepotest -e /parsetest | paste -sd, -)
@@ -75,13 +73,15 @@ lint-windows: check-tools
 	GOOS=windows golangci-lint run
 
 # grammars builds the grammar modules from the sources pins.txt names and records their hashes; grammars-check
-# rebuilds them and fails when one differs from the pins or from the committed file. Neither is part of qa: they need
-# zig and the network.
+# rebuilds them and fails when one differs from the pins or from the committed file, then fails when a file of
+# internal/parse/grammars/memory.txt needs other pages than recorded. Neither is part of qa: they need zig and the
+# network.
 grammars: zig-check
 	sh internal/parse/grammars/build.sh record
 
 grammars-check: zig-check
 	sh internal/parse/grammars/build.sh check
+	go test -count=1 -tags grammars -run '^TestEachGrammarNeedsWhatTheMemoryTableRecords$$' -v ./internal/parse/
 
 zig-check:
 	@[ "$$(zig version 2>/dev/null)" = "$(ZIG_VERSION)" ] || { echo "the grammar modules need zig $(ZIG_VERSION)"; exit 1; }

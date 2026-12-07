@@ -8,7 +8,7 @@ import (
 )
 
 // ParserCapMiB is the memory the parser may use to read one file; a file that needs more is listed in Unparsed.
-const ParserCapMiB = parse.MemoryCapMiB
+const ParserCapMiB = parse.MemoryCapPages * 64.0 / 1024
 
 // NamesShown is how many items an answer names in one list before it counts the rest.
 const NamesShown = conventions.NamesShown

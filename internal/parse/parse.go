@@ -17,20 +17,21 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 )
 
-// MemoryCapMiB is the memory one grammar may use to read one file. The largest file each grammar read in the sixteen
-// field repositories needed at most 46 MiB of module memory (Python, 678 KB), so 128 MiB leaves 2.8 times that. A file
-// that needs more is not read: the call returns an error and the grammar starts afresh on its next file.
-const MemoryCapMiB = 128
+// MemoryCapPages is the memory, in 64 KiB WebAssembly pages, one grammar may use to read one file. measured: the most
+// a file of source a person writes needs in the field repositories at the pins of grammars/pins.txt (Python, 678 KB,
+// 46.8 MiB), each grammar's worst file in grammars/memory.txt, which make grammars-check measures again. A file's need
+// is the smallest cap at which it reads: with more room the grammar's allocator takes more than it needs. A file that
+// needs more, in practice a generated or minified bundle, is not read: the call returns an error and the grammar
+// starts afresh on its next file.
+const MemoryCapPages = 749
 
 const (
-	pageBytes      = 65536 // a WebAssembly page
-	pagesPerMiB    = 16
-	memoryCapPages = MemoryCapMiB * pagesPerMiB
+	pageBytes = 65536 // a WebAssembly page
 	// recyclePages is the memory a grammar may keep between files: half the cap. Memory of a WebAssembly module never
 	// shrinks, so a grammar that grew past it for one large file is closed and made again on its next file. It lies
 	// above the 18 to 33 MiB a grammar holds after the largest files of the field repositories other than that one
 	// Python file, so those keep their instance.
-	recyclePages = memoryCapPages / 2
+	recyclePages = MemoryCapPages / 2
 )
 
 // Capture is one captured node of a match.
@@ -53,7 +54,7 @@ type Result struct {
 // other parser working. Read may be called from any number of goroutines.
 //
 // One parse runs at a time for the whole parser: that keeps memory bounded (docs/guarantees.md), at the cost of one
-// core for cold reading (6 to 10 MB of source a second). Each further lane would cost one MemoryCapMiB of memory.
+// core for cold reading (6 to 10 MB of source a second). Each further lane would cost one MemoryCapPages of memory.
 type Parser struct {
 	mu        sync.Mutex
 	ctx       context.Context
@@ -62,6 +63,7 @@ type Parser struct {
 	instances map[string]*instance
 	kinds     map[string]kindTable // per grammar: its kind names, read once
 	closed    bool
+	capBytes  int // the memory one grammar may use for one file
 	// unmapped is set when the system refused an instance's memory (see start).
 	unmapped bool
 }
@@ -75,9 +77,15 @@ var errClosed = fmt.Errorf("closed: %w", ErrUnavailable)
 // New returns a parser. It compiles nothing yet: a grammar is compiled on its first use. The end of ctx interrupts
 // nothing (the runtime is not configured to close on it): a parse runs to its end and Close frees the grammars.
 func New(ctx context.Context) (*Parser, error) {
-	p := &Parser{compiled: map[string]wazero.CompiledModule{}, instances: map[string]*instance{}, kinds: map[string]kindTable{}}
+	return newParser(ctx, MemoryCapPages)
+}
+
+// newParser returns a parser whose grammars may each use capPages of memory for one file.
+func newParser(ctx context.Context, capPages uint32) (*Parser, error) {
+	p := &Parser{compiled: map[string]wazero.CompiledModule{}, instances: map[string]*instance{}, kinds: map[string]kindTable{},
+		capBytes: int(capPages) * pageBytes}
 	p.ctx = experimental.WithMemoryAllocator(ctx, experimental.MemoryAllocatorFunc(p.mapMemory))
-	p.runtime = wazero.NewRuntimeWithConfig(p.ctx, wazero.NewRuntimeConfig().WithMemoryLimitPages(memoryCapPages))
+	p.runtime = wazero.NewRuntimeWithConfig(p.ctx, wazero.NewRuntimeConfig().WithMemoryLimitPages(capPages))
 	if err := failingHost(p.ctx, p.runtime); err != nil {
 		_ = p.runtime.Close(p.ctx)
 		return nil, fmt.Errorf("starting the parser: %w", err)

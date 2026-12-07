@@ -68,7 +68,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -157,7 +157,7 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"- repository: not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file)\n" +
 		"- repository: 3 untracked files\n" +
 		"- repository: content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`)\n" +
-		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
+		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 46.8 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
 		"- repository: 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`\n"
 	if !strings.HasSuffix(report, wantTail) {
 		t.Fatalf("Render(report) =\n%s\nwant it to end with\n%s", report, wantTail)

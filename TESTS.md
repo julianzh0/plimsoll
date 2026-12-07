@@ -8,6 +8,7 @@ has `—`: plimsoll tracks no specification, so rows cite only guarantees (`G-n`
 go unit:
 go integration: integration
 go e2e: e2e
+go grammars: grammars
 runs: scan
 ```
 
@@ -411,3 +412,5 @@ file.
 - **R-6**: `docs/agent-setup.md` carries the README's install and connect commands.
 - **R-7**: `docs/rules.md` and `docs/agent-setup.md` name every mark the code gives and no other.
 - **R-8**: the embedded grammar modules are the ones `internal/parse/grammars/pins.txt` records.
+| `TestTheCapIsTheLargestNeedOfTheMemoryTable` | `internal/parse/memory_table_test.go` | unit | — | — |
+| `TestEachGrammarNeedsWhatTheMemoryTableRecords` | `internal/parse/memory_grammars_test.go` | grammars | — | — |
