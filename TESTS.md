@@ -92,6 +92,7 @@ runs: scan
 | `TestEveryKindOfMarkIsInExactlyOneArea` | `internal/conventions/areas_test.go` | unit | — | — |
 | `TestDocumentsNameEveryMarkOfTheCode` | `internal/conventions/areas_test.go` | unit | R-7 | — |
 | `TestEveryKindAFunctionTableNamesIsInItsGrammar` | `internal/conventions/functions_test.go` | unit | — | — |
+| `TestAStringEndsWhereTheCompilerEndsIt` | `internal/conventions/functions_test.go` | unit | — | — |
 | `TestEveryLanguageNamesItsImportForms` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestEveryEntryQueryCompiles` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestNoEntryReadsAFactBothWays` | `internal/conventions/imports_test.go` | unit | — | — |

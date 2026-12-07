@@ -66,17 +66,12 @@ func TestStringsAreLiteralPiecesAndTheirHolesCode(t *testing.T) {
 		{"a.py", `'''a \''' b''' x`, []string{`='''a \''' b'''`, "@x"}},
 		// a Go raw string has no escape: a backslash before its closer is text
 		{"a.go", "`a\\` x `b`", []string{"=`a\\`", "@x", "=`b`"}},
-		// a backslash at a line's end goes on with the string on the next line; a Rust string holds line ends as written
-		{"a.c", "s = \"a\\\nb\" x", []string{"@s", "=", "=\"a\\\nb\"", "@x"}},
-		{"a.cpp", "s = \"a\\\r\nb\" x", []string{"@s", "=", "=\"a\\\r\nb\"", "@x"}},
+		// a backslash at a line's end goes on with a quoted string or f-string (an escaped CRLF is one); a Rust string
+		// holds line ends as written (ordinary double-quoted strings: TestAStringEndsWhereTheCompilerEndsIt)
 		{"a.ts", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "f\"a\\\r\nb\" x", []string{"=f\"a\\\r\nb\"", "@x"}},
-		{"a.c", "\"a\\\\\nn\" x", []string{"=\"a\\\\\nn\"", "@x"}},                      // C joins the lines before it reads escapes
-		{"a.c", "\"a\\\\\n\nb\" x", []string{"\"", "@a", "\\", "\\", "@b", "\"", "@x"}}, // the splice joins one line end only
-		{"a.py", "f\"a\\\r\n", []string{"=f\"a\\\r\n"}},
 		{"a.rs", "\"a\nb\" x", []string{"=\"a\nb\"", "@x"}},
-		{"a.go", "\"a\\\nb\" x", []string{"\"", "@a", "\\", "@b", "\"", "@x"}}, // not in Go, Java or C#
 		// still open at a line end or the end of the text: what was handed out stays, the rest is one literal piece
 		{"a.py", `f"""a {b} c`, []string{`=f"""a {`, "@b", `=} c`}},
 		{"a.ts", "`a ${b", []string{"=`a ${", "@b"}},
