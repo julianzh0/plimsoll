@@ -7,7 +7,10 @@ import "regexp"
 // goLanguage is the entry of Go.
 func goLanguage() Language {
 	return Language{Name: "go", Functions: goFunctions(), Tokens: cLikeTokens(doubleQuoted+"|"+character+"|"+backQuoted, PlainStrings), Extensions: []string{".go"}, Imports: goImports(), Grammar: "go", Query: goQuery, Declarations: goDeclarations,
-		Units: goUnits, LayoutCode: LayoutCode{LineBreaks: true}, Peers: FolderPeers}
+		Units: goUnits, LayoutCode: LayoutCode{LineBreaks: true}, Peers: FolderPeers,
+		// workaround: new(expr) named, not parsed; remove when a tree-sitter-go release parses it
+		// (github.com/tree-sitter/tree-sitter-go/issues/201)
+		SyntaxNote: "the pinned Go grammar cannot read Go 1.26's `new(expr)`, a possible cause"}
 }
 
 // goQuery reads the import specs.

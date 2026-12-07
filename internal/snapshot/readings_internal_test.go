@@ -7,6 +7,7 @@ import (
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/parse"
+	"github.com/julianzh0/plimsoll/internal/parse/parsetest"
 )
 
 func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
@@ -26,12 +27,7 @@ func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
 }
 
 func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
-	parser, err := parse.New(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(parser.Close)
-	readings := NewReadings(parser)
+	readings := NewReadings(parsetest.Parser(t))
 	readings.bound = 2
 	language, _ := conventions.Default().LanguageOf("a.go")
 	a, b, c := []byte("package a\n"), []byte("package b\n"), []byte("package c\n")
@@ -54,15 +50,11 @@ func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
 }
 
 func TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds(t *testing.T) {
-	parser, err := parse.New(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(parser.Close)
-	readings := NewReadings(parser)
+	readings := NewReadings(parsetest.Parser(t))
+	readings.bound = 2
 	language, _ := conventions.Default().LanguageOf("a.go")
 	question := readings.begin()
-	made := KeptReadings + 1
+	made := readings.bound + 1
 	for i := range made {
 		readings.of(language, "go", fmt.Appendf(nil, "package p%d\n", i), question, wanted{})
 	}
@@ -81,12 +73,7 @@ func TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds(t *testi
 // An edit gives one file new content: the next question reads it first and must still find every older reading it
 // goes on to use (swc after one edit: 31.8 s instead of 5 s when they were dropped at the first new content).
 func TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent(t *testing.T) {
-	parser, err := parse.New(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(parser.Close)
-	readings := NewReadings(parser)
+	readings := NewReadings(parsetest.Parser(t))
 	readings.bound = 2
 	language, _ := conventions.Default().LanguageOf("a.go")
 	a, b, edited := []byte("package a\n"), []byte("package b\n"), []byte("package a // edited\n")
@@ -111,12 +98,7 @@ func goKey(content []byte) readingKey {
 // One TypeScript entry reads .ts and .tsx with two grammars that split the same content into different units, so the
 // prints of one must not stand for the other: a print per unit is what compareUnits pairs.
 func TestPrintsAreKeptPerGrammar(t *testing.T) {
-	parser, err := parse.New(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(parser.Close)
-	readings := NewReadings(parser)
+	readings := NewReadings(parsetest.Parser(t))
 	content := []byte("const a = <string>y;\n\nfunction g() { return 1 }\n\nconst b = 2;\n")
 	question := readings.begin()
 	for _, p := range []string{"a.tsx", "a.ts"} {
@@ -133,12 +115,7 @@ func TestPrintsAreKeptPerGrammar(t *testing.T) {
 // A reading the parser could not finish (a failure of the moment) leaves no prints or identifiers behind: a later
 // question that reads the same content gives what a fresh read gives.
 func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
-	parser, err := parse.New(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(parser.Close)
-	readings := NewReadings(parser)
+	readings := NewReadings(parsetest.Parser(t))
 	language, _ := conventions.Default().LanguageOf("a.go")
 	content := []byte("package a\n\nfunc Run() int { return 1 }\n")
 	question := readings.begin()

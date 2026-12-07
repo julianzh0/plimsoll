@@ -60,11 +60,9 @@ func (in *instance) call(name string, args ...uint64) (uint64, error) {
 	return results[0], nil
 }
 
-// put copies b and a closing zero into the module's memory and returns where.
+// put copies b and a closing zero into the module's memory and returns where. Content larger than the grammar's
+// memory fails at the allocation, which cannot grow past the runtime's limit.
 func (in *instance) put(b []byte) (uint32, error) {
-	if len(b) >= memoryCapPages*pageBytes {
-		return 0, errMemory
-	}
 	r, err := in.call("shim_alloc", uint64(len(b)+1))
 	if err != nil {
 		return 0, err

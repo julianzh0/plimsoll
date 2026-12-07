@@ -14,7 +14,8 @@ const (
 	ruleNesting    = "function-nesting"
 )
 
-// complexityCounting is how the complexity counts, said in the verify line of every complexity mark and in `explain`.
+// complexityCounting is how the complexity counts, said once in an answer: in the verify line of a complexity mark,
+// in the evidence of a nesting mark.
 const complexityCounting = "counted: 1 for each if, loop, switch, catch and conditional expression plus 1 per level it is nested in; 1 for each else, else-if and run of one boolean operator; functions written inside it and markup are not counted"
 
 // functionID names a function: its path, its name, and #n from the second function of that name in its file on.
@@ -142,8 +143,8 @@ func functionsNotAnalysed(fs snapshot.Functions) []string {
 			"functions could not be read by the parser, now or at the base (a macro or a syntax its grammar does not know), and are not measured")+": "+where)
 	}
 	if len(fs.Minified) > 0 {
-		found = append(found, fmt.Sprintf("%s more than %d bytes a line on average, so its functions were not measured: %s",
-			answer.Agree(len(fs.Minified), "changed file has", "changed files have"), fs.MinifiedLineBytes, answer.Named(fs.Minified)))
+		found = append(found, fmt.Sprintf("%s more than %d bytes a line on average, so %s functions were not measured: %s",
+			answer.Agree(len(fs.Minified), "changed file has", "changed files have"), fs.MinifiedLineBytes, answer.Its(len(fs.Minified)), answer.Named(fs.Minified)))
 	}
 	if len(fs.Unread) > 0 {
 		found = append(found, fmt.Sprintf("the parser could not read the functions of %s: %s", answer.Plural(len(fs.Unread), "changed file"), answer.Named(fs.Unread)))

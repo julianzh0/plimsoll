@@ -3,6 +3,7 @@ package snapshot_test
 import (
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -915,6 +916,7 @@ func TestBuildReadsImportsAroundASyntaxError(t *testing.T) {
 		"pkg/a.py": "import pkg.b\n\nCONFIG = dict(\n    port=1,\n\ndef main():\n    from pkg import c\n    return c\n",
 		"go.mod":   "module example.com/m\n", "a/a.go": "package a\n", "b/b.go": "package b\n",
 		"main.go": "package main\n\nimport \"example.com/m/a\"\n\nfunc f( {\n\nimport \"example.com/m/b\"\n",
+		"c/c.go":  "package c\n\nvar limit = new(0.0)\n", // Go 1.26 new(expr), which the pinned grammar cannot read
 	}
 	s := snapshot.Build(snapshottest.Files(base, now), conventions.Default(), snapshottest.Readings(t))
 	for _, want := range []snapshot.Link{link("main.go", 3, "a"), link("pkg/a.py", 1, "pkg/b.py")} {
@@ -922,8 +924,17 @@ func TestBuildReadsImportsAroundASyntaxError(t *testing.T) {
 			t.Errorf("Build(an unfinished edit): Links = %+v, want %s:%d -> %s", s.Now.Links.List, want.From, want.Line, want.To)
 		}
 	}
-	if want := []string{"main.go", "pkg/a.py"}; !slices.Equal(s.SyntaxErrors, want) || len(s.Unparsed) != 0 {
+	// The Go files are named with the Go entry's note. When a grammar release reads new(expr), c/c.go drops out here:
+	// the note, its marker in conventions/golang.go and this file go in that change.
+	golang, _ := conventions.Default().LanguageOf("main.go")
+	goNote := golang.SyntaxNote
+	want := []snapshot.SyntaxErrors{{Files: []string{"pkg/a.py"}}, {Note: goNote, Files: []string{"c/c.go", "main.go"}}}
+	if !strings.Contains(goNote, "Go 1.26's `new(expr)`, a possible cause") || fmt.Sprintf("%q", s.SyntaxErrors) != fmt.Sprintf("%q", want) || len(s.Unparsed) != 0 {
 		t.Errorf("Build(an unfinished edit) = syntax errors %q, unparsed %q; want %q and nothing unparsed", s.SyntaxErrors, s.Unparsed, want)
+	}
+	source, err := os.ReadFile("../conventions/golang.go")
+	if err != nil || !strings.Contains(string(source), "new(expr) named, not parsed; remove when a tree-sitter-go release parses it") {
+		t.Errorf("conventions/golang.go: the Go note's marker is missing (%v)", err)
 	}
 }
 

@@ -68,10 +68,10 @@ func TestAWalkReadsWhatReadReadsAndKeepsNoMemory(t *testing.T) {
 	if _, err := parser.Nodes("go", goVars(nearTheCap)); err != nil {
 		t.Errorf("Nodes(go, %d var lines) error = %v, want none: a file Read reads is walked too", nearTheCap, err)
 	}
-	if _, err := parser.Nodes("go", goVars(aLargeWalk)); err != nil {
-		t.Fatalf("Nodes(go, %d var lines) error = %v, want none", aLargeWalk, err)
+	if _, err := parser.Nodes("go", goVars(wellUnderTheCap)); err != nil {
+		t.Fatalf("Nodes(go, %d var lines) error = %v, want none", wellUnderTheCap, err)
 	}
 	if _, err := parser.Read("go", "(identifier) @x", goVars(nearTheCap)); err != nil {
-		t.Errorf("Read(go, %d var lines) after a walk of %d error = %v, want none: a walk keeps no memory", nearTheCap, aLargeWalk, err)
+		t.Errorf("Read(go, %d var lines) after a walk of %d error = %v, want none: a walk keeps no memory", nearTheCap, wellUnderTheCap, err)
 	}
 }

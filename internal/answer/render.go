@@ -21,7 +21,7 @@ func Render(a Answer, w Wording) string {
 	var text strings.Builder
 	header(&text, a)
 	if len(a.Narrowed) > 0 {
-		fmt.Fprintf(&text, "Narrowed to %s%s: only the marks, blast-radius files and rows that lie there; the headline and counts are those of the whole change.\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
+		fmt.Fprintf(&text, "Narrowed to %s%s: of the marks, blast-radius files and file rows, only those that lie there are listed, and what a list leaves out is counted there; the lines above, the history and the rows that name no file are the whole change's, but for a count that says \"in the places asked\".\n", QuotedList(a.Narrowed), inline(a.Left.Narrowed))
 	}
 	text.WriteString("\n")
 	if a.Question == Explain {
@@ -59,6 +59,9 @@ func header(text *strings.Builder, a Answer) {
 		counts := fmt.Sprintf("%d new, %d grown, %d resolved", a.Counts.New, a.Counts.Grown, a.Counts.Resolved)
 		if len(a.ReportOnly) > 0 {
 			counts += fmt.Sprintf("; %d more in `report` only", len(a.ReportOnly)+Items(a.Left.ReportOnly))
+			if len(a.Narrowed) > 0 {
+				counts += " in the places asked"
+			}
 		}
 		text.WriteString(counts + "\n")
 	}
@@ -66,6 +69,11 @@ func header(text *strings.Builder, a Answer) {
 		ratio := "no product line added"
 		if f.TestPerProduct != nil {
 			ratio = Decimal(*f.TestPerProduct) + " test lines added per product line added"
+		}
+		// files changed without a counted line: other files' lines, and those of a file whose content a partial clone
+		// lacks, are not counted, and the snapshot records no cause
+		if f.Files > 0 && f.Product == (Lines{}) && f.Test == (Lines{}) && f.Docs == (Lines{}) {
+			ratio = "no counted line of product, test or documentation code added or removed"
 		}
 		fmt.Fprintf(text, "Footprint of the change since the base: %s, %s; product %s, test %s, documentation %s; %s.\n",
 			Plural(f.Commits, "commit"), Plural(f.Files, "file"), lines(f.Product), lines(f.Test), lines(f.Docs), ratio)
@@ -118,7 +126,8 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	}
 	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", c.Standing)
 	if len(a.Acknowledged) > 0 {
-		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists them.\n", Plural(len(a.Acknowledged)+Items(a.Left.Acknowledged), "standing item"), a.AcknowledgedIn)
+		acknowledged := len(a.Acknowledged) + Items(a.Left.Acknowledged)
+		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists %s.\n", Plural(acknowledged, "standing item"), a.AcknowledgedIn, Them(acknowledged))
 	}
 	trailer(text, a)
 	whats := make([]string, 0, len(a.NotAnalysed))
@@ -210,7 +219,16 @@ func explain(text *strings.Builder, a Answer, w Wording) {
 
 func trailer(text *strings.Builder, a Answer) {
 	fmt.Fprintf(text, "History: %s read, %s usable.\n", Plural(a.History.Read, "commit"), Count(float64(a.History.Usable)))
-	fmt.Fprintf(text, "Detectors run: %s.\n", strings.Join(a.Detectors, ", "))
+	// a detector whose same-named area is not analysed ran, but measured nothing there: the line says the area's state
+	detectors := slices.Clone(a.Detectors)
+	if a.Headline != nil {
+		for i, detector := range detectors {
+			if slices.ContainsFunc(a.Headline.Areas, func(area HeadlineArea) bool { return area.Name == detector && area.State == AreaNotAnalysed }) {
+				detectors[i] += " (its area not analysed)"
+			}
+		}
+	}
+	fmt.Fprintf(text, "Detectors run: %s.\n", strings.Join(detectors, ", "))
 }
 
 // counted is the status lines that count whole lists: those fit wrote before it shortened them, else written now.
@@ -382,10 +400,12 @@ func reach(n int, places []FolderCount) string {
 		counted -= place.Files
 	}
 	switch {
+	case counted == n && n == 1:
+		return "; it has no place to narrow to and is only counted"
 	case counted == n:
 		return "; they have no place to narrow to and are only counted"
 	case counted > 0:
-		return placesText(places) + "; " + narrowHint + "; " + Count(float64(counted)) + " of them have no place to narrow to and are only counted"
+		return placesText(places) + "; " + narrowHint + "; " + Agree(counted, "of them has no place to narrow to and is", "of them have no place to narrow to and are") + " only counted"
 	default:
 		return placesText(places) + "; " + narrowHint
 	}

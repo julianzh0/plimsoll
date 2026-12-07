@@ -24,8 +24,9 @@ func sample() snapshot.Snapshot {
 		},
 		History:    snapshot.History{Read: 12, Usable: 11},
 		Unverified: []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}, {Suffix: ".awk", Files: 1, Lines: 41}},
-		Untracked:  3, Missing: []string{"data/big.bin"}, Unparsed: []string{"src/big.ts", "src/huge.ts"}, SyntaxErrors: []string{"src/a.py"},
-		Areas: conventions.Default().Areas,
+		Untracked:  3, Missing: []string{"data/big.bin"}, Unparsed: []string{"src/big.ts", "src/huge.ts"},
+		SyntaxErrors: []snapshot.SyntaxErrors{{Files: []string{"src/a.py"}}, {Note: "the pinned grammar cannot read `x`, a possible cause", Files: []string{"a.go", "b.go"}}},
+		Areas:        conventions.Default().Areas,
 	}
 }
 
@@ -68,7 +69,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"Standing (already at the base, not grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
-		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`); the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`; 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`.\n"
+		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; 1 file without content in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`; the parser could not read 2 files, so their imports, test code and settings reads are not counted (the parser has at most 46.8 MiB per file): `src/big.ts`, `src/huge.ts`; the parser met a syntax error in 1 changed file now or at the base, so an import after it may be missed: `src/a.py`; the parser met a syntax error in 2 changed files now or at the base, so an import after it may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`.\n"
 	got := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording())
 	if got != want {
 		t.Fatalf("Render(status) =\n%s\nwant\n%s", got, want)
@@ -94,6 +95,11 @@ func TestAnswerWithoutMarksReadsWordForWord(t *testing.T) {
 		"Not analysed: none.\n"
 	if got := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", ran}}), wording()); got != want {
 		t.Fatalf("Render(no marks) =\n%s\nwant\n%s", got, want)
+	}
+	// a detector that ran while its same-named area is not analysed is named with that state, not as a plain run
+	settings := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", ran}, {"settings", Findings{}}}), wording())
+	if want := "Detectors run: shape, settings (its area not analysed).\n"; !strings.Contains(settings, want) {
+		t.Errorf("Render(settings ran, its area not analysed) lacks %q:\n%s", want, settings)
 	}
 	wantReport := "plimsoll 0.1.0 report: base `main` 1a2b3c4d5e, head 1a2b3c4d5e\n" +
 		"Areas: none worse; not analysed: settings\n" +
@@ -156,9 +162,10 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"- shape: no `.env.example`, so no settings count\n" +
 		"- repository: not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file)\n" +
 		"- repository: 3 untracked files\n" +
-		"- repository: content not in this partial clone, so its lines, history, links and blast radius are not counted: 1 file (`data/big.bin`)\n" +
-		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (a file may need at most 128 MiB to parse): `src/big.ts`, `src/huge.ts`\n" +
-		"- repository: 1 changed file holds a syntax error, so an import after the error may be missed: `src/a.py`\n"
+		"- repository: 1 file without content in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`\n" +
+		"- repository: the parser could not read 2 files, so their imports, test code and settings reads are not counted (the parser has at most 46.8 MiB per file): `src/big.ts`, `src/huge.ts`\n" +
+		"- repository: the parser met a syntax error in 1 changed file now or at the base, so an import after it may be missed: `src/a.py`\n" +
+		"- repository: the parser met a syntax error in 2 changed files now or at the base, so an import after it may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`\n"
 	if !strings.HasSuffix(report, wantTail) {
 		t.Fatalf("Render(report) =\n%s\nwant it to end with\n%s", report, wantTail)
 	}
@@ -236,6 +243,32 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 	report := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{Statistics: []Statistic{{Name: "product lines", Value: &one, Before: &zero, Unit: "lines"}}}}})
 	if text := Render(report, wording()); !strings.Contains(text, "  product lines: 1 line (net +1)\n") {
 		t.Errorf("Render(one line) lacks the singular:\n%s", text)
+	}
+	// the pronoun agrees with the count of files, for one and for several; files changed without a counted line make
+	// the footprint say that no counted line was added or removed, claiming no cause: a file whose content is not in
+	// a partial clone is changed and not counted; other files' lines are not counted either
+	for _, tc := range []struct {
+		files []string
+		its   string
+	}{
+		{[]string{"a.ts"}, "its"},
+		{[]string{"a.ts", "b.ts"}, "their"},
+	} {
+		s.Footprint = snapshot.Footprint{Commits: 1, Files: len(tc.files)}
+		s.Missing, s.Unparsed = tc.files, tc.files
+		footprint := Plural(len(tc.files), "file") + "; product +0 -0, test +0 -0, documentation +0 -0; no counted line of product, test or documentation code added or removed.\n"
+		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+footprint) {
+			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), footprint, text)
+		}
+		gaps := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{}}}).NotAnalysed
+		for _, want := range []string{
+			fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s", Plural(len(tc.files), "file"), tc.its, Named(tc.files)),
+			fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted", Plural(len(tc.files), "file"), tc.its),
+		} {
+			if !slices.ContainsFunc(gaps, func(g NotAnalysed) bool { return strings.HasPrefix(g.What, want) }) {
+				t.Errorf("Assemble(%d files missing and unparsed).NotAnalysed = %+v, want an entry %q", len(tc.files), gaps, want)
+			}
+		}
 	}
 }
 
@@ -360,6 +393,22 @@ func TestReportOnlyMarksAreCountedInStatusAndListedInReport(t *testing.T) {
 	if text := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording()); !strings.Contains(text, block) {
 		t.Errorf("Render(report) =\n%s\nwant it to hold %q", text, block)
 	}
+	// narrowed: the marks listed and the report-only count are of the asked places, and the header says which counts
+	// are the whole change's
+	s.ReportOnly = []string{"shape.file-size"}
+	whole := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{Marks: []Mark{fileMark("src/in/a.ts", New), fileMark("src/out/b.ts", New)}}}})
+	footprint := "\nFootprint of the change since the base: 5 commits, 5 files;"
+	for places, want := range map[string]string{
+		"src/in":    "\n0 new, 0 grown, 0 resolved; 1 more in `report` only in the places asked\n",
+		"src/other": "\n0 new, 0 grown, 0 resolved\n",
+	} {
+		text := Render(narrow(whole, []string{places}), wording())
+		scope := ": of the marks, blast-radius files and file rows, only those that lie there are listed, and what a list leaves out is counted there; the lines above, the history and the rows that name no file are the whole change's, but for a count that says \"in the places asked\".\n"
+		listed := strings.Contains(text, "src/in/a.ts") == (places == "src/in") && !strings.Contains(text, "src/out/b.ts")
+		if !strings.Contains(text, want) || !strings.Contains(text, scope) || !strings.Contains(text, footprint) || !listed {
+			t.Errorf("Render(report narrowed to %s) =\n%s\nwant %q, %q and the whole change's %q", places, text, want, scope, footprint)
+		}
+	}
 	if text := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording()); strings.Contains(text, "only") {
 		t.Errorf("Render(status without a report-only kind) =\n%s\nwant no report-only line", text)
 	}
@@ -469,7 +518,7 @@ func TestAcknowledgedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 	s.OwnFile = ".plimsoll.toml"
 	s.Acknowledged = snapshot.Acknowledged{Table: "acknowledged", IDs: []string{"shape.file-size:src/b.ts"}}
 	status := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", findings()}}), wording())
-	if !strings.Contains(status, "Standing (already at the base, not grown): none.\n1 standing item acknowledged in `.plimsoll.toml`; `report` lists them.\n") {
+	if !strings.Contains(status, "Standing (already at the base, not grown): none.\n1 standing item acknowledged in `.plimsoll.toml`; `report` lists it.\n") {
 		t.Errorf("Render(status) =\n%s\nwant standing none and the acknowledged line after it", status)
 	}
 	report := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording())

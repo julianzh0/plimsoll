@@ -206,9 +206,10 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   five and counts the rest; status counts every report-only, touched and standing item before any is left out; the
   headline counts each area's marks rather than listing them. What each list keeps (its first item, each rule's
   first mark and the count of the others, the first row of each name and the first note of each detector) is sent
-  whole, even past 23,300 bytes. `report` with `paths` keeps only the marks, blast-radius files and rows that lie
-  there, and each list that leaves items out names the places they lie in (`left.*.folders`, `left.marksIn`,
-  `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
+  whole, even past 23,300 bytes. `report` with `paths` keeps, of the marks, blast-radius files and file rows, only
+  those that lie there, and counts there what a list leaves out (the headline, footprint, history and rows that name
+  no file stay the whole change's, but for a count that says "in the places asked"), and each list that leaves items out names the places they lie in
+  (`left.*.folders`, `left.marksIn`, `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
   down to single files and a pair's other file, a folder of more files than it can name by the starts of their names
   (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and
   row that has a path. Marks without one (settings), notes and what was not analysed lie in no place and are only
@@ -267,8 +268,8 @@ irm https://raw.githubusercontent.com/julianzh0/plimsoll/main/install.ps1 | iex
 ```
 
 The script does the same and puts `plimsoll.exe` in `%LOCALAPPDATA%\plimsoll`, which it adds to your user PATH
-(`$env:PLIMSOLL_INSTALL_DIR` and `$env:PLIMSOLL_VERSION` work as above). Every change runs the unit and integration
-tests on Windows too.
+(`$env:PLIMSOLL_INSTALL_DIR` and `$env:PLIMSOLL_VERSION` work as above). Every change runs the unit, integration and
+end-to-end tests on Windows amd64 too (all but the signal test: Windows has no SIGTERM); Windows arm64 is built only.
 
 plimsoll is listed in the [official MCP registry](https://registry.modelcontextprotocol.io) as
 `io.github.julianzh0/plimsoll`: clients that install from there get an MCP bundle with the binaries above.

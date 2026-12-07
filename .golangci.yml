@@ -4,6 +4,7 @@ run:
   build-tags:
     - integration
     - e2e
+    - grammars
 
 linters:
   default: none
@@ -144,19 +145,18 @@ linters:
       - linters:
           - gosec
         path: _test\.go$
-        text: G204
+        text: G204 # a test starts git with the arguments it writes, to build the repository it reads
       - linters:
           - gosec
         path: _test\.go$
         text: G404 # a test's random cases come from a fixed seed, so a failure repeats
       - linters:
-          - gosec
-        path: ^internal/gitrepo/
-        text: G204 # starting git with computed arguments is this package's purpose
-      - linters:
           - gochecknoglobals
         path: ^internal/parse/parsetest/
-        text: shared # one parser for a whole test binary: under the race detector a grammar compiles in up to 1.5 s and 720 MB
+        # workaround: one parser for a whole test binary, held in a package variable; remove when a parser per test makes
+        # the unit step no slower than its run-to-run spread (GitHub's runners: spread 89 s on amd64, 116 s on arm64; a
+        # parser per test took links and snapshot past Go's 600 s package timeout and answer from 79-147 s to 450-501 s).
+        text: shared
 
 formatters:
   enable:

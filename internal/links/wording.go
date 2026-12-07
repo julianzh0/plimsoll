@@ -42,7 +42,6 @@ func folderCycleWording(m answer.Mark) string {
 
 // The endings of a touched item: the change added none of the imports it rests on.
 const (
-	noneOfItsImports        = "this change added none of its imports"
 	noneOfTheImportsBetween = "this change added none of the imports between them"
 )
 
@@ -69,7 +68,7 @@ func testImportWording(m answer.Mark) string {
 	has := fmt.Sprintf("`%s` is product code and imports %s of test code", path, targets)
 	switch {
 	case m.Change == answer.Touched && m.Measured.Before != nil:
-		return has + ", " + answer.Count(*m.Measured.Before) + " at the base; this change added none of their imports."
+		return has + ", " + answer.Count(*m.Measured.Before) + " at the base; this change added none of its imports."
 	case m.Measured.Before == nil:
 		return has + "; it did not exist at the base."
 	case *m.Measured.Before == 0:
@@ -85,13 +84,13 @@ func cycleWording(m answer.Mark) string {
 		return fmt.Sprintf("The ring of `%s` had %s at the base; no ring found among them now.", path, answer.Plural(int(*m.Measured.Before), "file"))
 	case m.Measured.Before == nil && m.Change == answer.Touched:
 		return fmt.Sprintf("%s import each other in a ring, the first `%s`; no ring was read among them at the base, and %s.",
-			answer.Plural(int(m.Measured.Value), "file"), path, noneOfItsImports)
+			answer.Plural(int(m.Measured.Value), "file"), path, noneOfTheImportsBetween)
 	case m.Measured.Before == nil:
 		return fmt.Sprintf("%s import each other in a ring, the first `%s`; none of them was in a ring at the base.",
 			answer.Plural(int(m.Measured.Value), "file"), path)
 	}
 	grew := fmt.Sprintf("The ring of `%s` has %s, %s at the base", path, answer.Plural(int(m.Measured.Value), "file"), answer.Count(*m.Measured.Before))
-	return touchedEnding(m, grew, noneOfItsImports)
+	return touchedEnding(m, grew, noneOfTheImportsBetween)
 }
 
 // Standing is the detector's part of the one standing line.

@@ -113,7 +113,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
 		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
-		SyntaxErrors:        syntaxErrors(changed, nowReadings, beforeReadings),
+		SyntaxErrors:        syntaxErrors(rules, changed, nowReadings, beforeReadings),
 		Functions:           functionChanges(rules, source.Changes, measured, source.Missing, atBase, now, before, nowContent, beforeContent, nowReadings, beforeReadings),
 		Radius: blastRadius(radiusInput{rules: rules, changes: source.Changes, nowContent: nowContent, baseContent: beforeContent,
 			now: now, before: before, nowReadings: nowReadings, beforeReadings: beforeReadings, missing: source.Missing, unreadable: source.Unreadable,
@@ -121,9 +121,10 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	}
 }
 
-// syntaxErrors are the changed code files whose reading on either side met a syntax error, sorted, each once. A file
-// the change did not touch loses the same statements on both sides, so its links compare alike and it is not named.
-func syntaxErrors(changed map[string]bool, sides ...map[string]reading) []string {
+// syntaxErrors are the changed code files whose reading on either side met a syntax error, sorted, each once, grouped
+// by their language's syntax note, those without one first. A file the change did not touch loses the same statements
+// on both sides, so its links compare alike and it is not named.
+func syntaxErrors(rules conventions.Rules, changed map[string]bool, sides ...map[string]reading) []SyntaxErrors {
 	var found []string
 	for _, readings := range sides {
 		for path, r := range readings {
@@ -133,7 +134,16 @@ func syntaxErrors(changed map[string]bool, sides ...map[string]reading) []string
 		}
 	}
 	slices.Sort(found)
-	return slices.Compact(found)
+	byNote := map[string][]string{}
+	for _, path := range slices.Compact(found) {
+		language, _ := rules.LanguageOf(path)
+		byNote[language.SyntaxNote] = append(byNote[language.SyntaxNote], path)
+	}
+	var groups []SyntaxErrors
+	for _, note := range slices.Sorted(maps.Keys(byNote)) {
+		groups = append(groups, SyntaxErrors{Note: note, Files: byNote[note]})
+	}
+	return groups
 }
 
 // unparsed are the code files, on either side, that the parser could not read, sorted, each once.

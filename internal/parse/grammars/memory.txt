@@ -1,0 +1,20 @@
+# The file of the field repositories that needs the most memory to read, per grammar, at the pins of pins.txt. pages
+# is the smallest memory cap, in 64 KiB WebAssembly pages, at which a fresh parser reads the file as a question does
+# (its language's queries, then the walk, with the product's recycle size, parse.recyclePages): one page less and it is
+# not read. parse.MemoryCapPages is the largest. A change of the cap or of the recycle size measures every row again.
+# A row whose pages is "refused" is a generated bundle, outside what plimsoll reads: under the cap it stays unread.
+# make grammars-check fetches each file at its commit, compares its SHA-256 and measures it again.
+# grammar  pages  file-sha256  repository  commit  file
+c           508  c1d684215a28886e6255d5c8989297b92e246f1b77a5d1da9a63f534794bf7a6  https://github.com/nlohmann/json  abbc29963a3fa7652127a57a9e2a4494ec5b8a6e  tests/thirdparty/doctest/doctest.h
+cpp         707  ae9b8041c6f46ef23526d2a2796165301ba47810cb359d3c39700c3d210a3cc6  https://github.com/nlohmann/json  abbc29963a3fa7652127a57a9e2a4494ec5b8a6e  tests/abi/include/nlohmann/json_v3_10_5.hpp
+csharp      452  78fd11c893081cf49daca3f9d99244efd6ead7a7e989fb5d252138140aa7c4eb  https://github.com/jbogard/MediatR  1fad4c7a35c8dd4e733a0f8d43e28eddc1aa5f5b  test/MediatR.Tests/MicrosoftExtensionsDI/PipelineTests.cs
+dart        435  89a4d0d4fc1747abfcfe0e8428a6e5a486aae7d979bc0a0a0896d6c3c958b3c2  https://github.com/ImranR98/Obtainium  35c3e7fea4f341a716eca4bb3fc625319ce965ab  test/samsunggalaxystore_test.dart
+go          486  35b4e76bb05468ef391be8d754cec5798f96b5748257b4d8be11e6af765eb9c0  https://github.com/junegunn/fzf  4ed1e6e8ce1d92845c2639cd7a6c7d8246f46238  src/terminal.go
+java        347  6441a64edfaf1d9d52f4119a89f9d74b92c515a47eeac359a181794c204ae713  https://github.com/google/gson  7c6a3152b293b2ba1175dfff659fb08c33721f30  gson/src/test/java/com/google/gson/stream/JsonReaderTest.java
+kotlin      502  5a74fb9bfc8f89b4bfa42c0e7159fb3a8757de6b93fc69baaa5924fd76d1e26b  https://github.com/android/nowinandroid  2982e63cb691ad49cd009aab43dc206fee6699c2  feature/foryou/impl/src/main/kotlin/com/google/samples/apps/nowinandroid/feature/foryou/impl/ForYouScreen.kt
+python      749  0a3b656707aaf162887f6cf484145ea93adacd9ba21bb7bb37fb1fbb7b4bbf86  https://github.com/julianzh0/docker-test-toolkit  4e840a57a3432341741a857eed8c0adb35ea7f95  src/docker_test_toolkit/application/lifecycle.py
+rust        491  6f63d96fcb519a8d2ea80c43362e5a1e453a383094e2258be4fe8400d54ed63e  https://github.com/BurntSushi/ripgrep  178cc027e283fd965cb72d0a7395b219eada170c  crates/core/flags/defs.rs
+swift       499  5947183e7cdfe5b78ccc57e7b8e7a554cda3c7d1418bafd785790e744750b903  https://github.com/vapor/vapor  e4a5b7050f5e9e5793be3ebdeb687eac92fd9965  Tests/VaporTests/StreamingBodyTests.swift
+tsx         398  3692ed7367f94d8af569919d83b9d877979cd25c031d92cdac06da61de93f025  https://github.com/davidjbradshaw/iframe-resizer  eec42d7ceaec2f1111a005199369e1162af377b9  js-dist/iframe-resizer.child.js
+typescript  469  4ae1820ca651377b61a31429defb674b3fc7cd602e9a98c3d3f27cee592ca389  https://github.com/colinhacks/zod  9758cb66f47e82328f80ca59974dad0707f9ed48  packages/zod/src/v4/core/schemas.ts
+tsx     refused  12360f5cc8b20d7829fdac31c662cac2edc48217558adc89d8476f4ef8a127b0  https://github.com/basetenlabs/truss  7b3ee117c46ce2d114edaf86026f7e58a4332a89  baseten-performance-client/node_bindings/.yarn/releases/yarn-4.9.2.cjs

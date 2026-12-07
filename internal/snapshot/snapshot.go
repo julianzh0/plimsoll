@@ -61,7 +61,9 @@ type Snapshot struct {
 	Additions       []Addition // the top-level names the change declared in product files, with their uses; sorted
 	// SkippedChanges are the skipped folders that hold changed files, each with how many: "`dist/` (3 files)", sorted.
 	SkippedChanges []string
-	SyntaxErrors   []string // changed code files whose reading on either side met a syntax error; sorted, each once
+	// SyntaxErrors are the changed code files whose reading on either side met a syntax error, each once, grouped by
+	// their language's syntax note: the files without one first, then by note.
+	SyntaxErrors []SyntaxErrors
 	// Functions are the functions of the changed product files that the change made complex or nested deeper.
 	Functions Functions
 	// Radius is the state of each changed code file and the files that use what it altered or removed.
@@ -371,4 +373,11 @@ type Acknowledged struct {
 	IDs      []string
 	Widened  []string // identifiers in the widened form, applied only to an item of exactly that identifier; never printed
 	Problems []string
+}
+
+// SyntaxErrors are changed files that met a syntax error and the note their language entry gives on them: a construct
+// its pinned grammar cannot read, which they may use; "" for none.
+type SyntaxErrors struct {
+	Note  string
+	Files []string // sorted
 }

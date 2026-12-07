@@ -436,6 +436,9 @@ type Language struct {
 	Layout   []Declaration // the standard files and keys in which a project declares its layout; nil for none
 	// Grammar is the tree-sitter grammar that reads the entry's files; "" reads them by the text patterns above.
 	Grammar string
+	// SyntaxNote names a construct the pinned grammar cannot read, said beside the entry's files that met a syntax
+	// error, which they may use; "" for none.
+	SyntaxNote string
 	// Functions says what a function is and what counts in it, in the grammar's node kinds; every entry has one.
 	Functions FunctionKinds
 	// Tokens splits a function's text into tokens; set with Functions.

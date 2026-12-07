@@ -120,8 +120,8 @@ func checkOf(s snapshot.Snapshot, r snapshot.ImportRule, now graph) (importers i
 		if notRead == 1 {
 			verb = "is"
 		}
-		partly = fmt.Sprintf("%d of the %s under %s %s not checked, because their imports are not read or not followed (%s)",
-			notRead, answer.Plural(products, "product file"), answer.Folder(r.From), verb, named(languages))
+		partly = fmt.Sprintf("%d of the %s under %s %s not checked, because %s imports are not read or not followed (%s)",
+			notRead, answer.Plural(products, "product file"), answer.Folder(r.From), verb, answer.Its(notRead), named(languages))
 	}
 	return importers, partly, ""
 }

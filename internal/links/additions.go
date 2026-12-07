@@ -66,12 +66,8 @@ func additionRows(additions []snapshot.Addition) (rows []answer.Statistic, summa
 	for _, g := range groups {
 		rows = append(rows, answer.Statistic{Name: addedCodeRow, Subject: g.path, Note: byKind(g.names) + "; " + g.reason})
 	}
-	them := "them"
-	if names == 1 {
-		them = "it"
-	}
 	return rows, fmt.Sprintf("Added code without a non-test use found: %s in %s; `report` lists %s.",
-		answer.Plural(names, "name"), answer.Plural(len(files), "file"), them)
+		answer.Plural(names, "name"), answer.Plural(len(files), "file"), answer.Them(names))
 }
 
 // byKind names the additions sorted and grouped by kind, functions first: "`a`, `b` (functions), `C` (type)".

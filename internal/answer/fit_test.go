@@ -57,7 +57,8 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 	for i := range 3000 { // a partial clone without thousands of files, thousands the parser could not read, rows of
 		// thousands of new files, and thousands of marks status only counts and of items the repository acknowledges
 		s.Missing = append(s.Missing, fmt.Sprintf("data/blob%04d.bin", i))
-		s.Unparsed, s.SyntaxErrors = append(s.Unparsed, fmt.Sprintf("src/big%04d.ts", i)), append(s.SyntaxErrors, fmt.Sprintf("src/bad%04d.ts", i))
+		s.Unparsed = append(s.Unparsed, fmt.Sprintf("src/big%04d.ts", i))
+		s.SyntaxErrors[0].Files = append(s.SyntaxErrors[0].Files, fmt.Sprintf("src/bad%04d.ts", i))
 		f.Statistics = append(f.Statistics, Statistic{Name: "new product file without an importer", Subject: fmt.Sprintf("src/n%04d.ts", i)})
 		only := fileMark(fmt.Sprintf("src/only%04d.ts", i), New)
 		only.ID = ID("shape", "test-ratio", only.Subject.Paths[0])
@@ -115,7 +116,7 @@ func TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows(t *testing.T) {
 		if q == Status { // status counts every item
 			want = "; 3000 more in `report` only\n"
 			if text := Render(a, wording()); !strings.Contains(text, "Standing (already at the base, not grown): 3002 standing.") ||
-				!strings.Contains(text, "3,000 standing items acknowledged in `.plimsoll.toml`") {
+				!strings.Contains(text, "3,000 standing items acknowledged in `.plimsoll.toml`; `report` lists them.") {
 				t.Errorf("Render(status) =\n%s\nwant 3002 standing and 3,000 acknowledged", text)
 			}
 		}
@@ -310,5 +311,22 @@ func reachEveryItemTheWayAReaderGoes(t *testing.T, whole Answer) {
 	left := slices.DeleteFunc(all, func(i item) bool { return shown[i] })
 	if len(left) > 0 {
 		t.Fatalf("Fit(report) and the places it names never show %d of %d items, such as %v", len(left), len(all), left[:min(len(left), 3)])
+	}
+}
+
+func TestItemsWithoutAPlaceAreCountedInTheirNumber(t *testing.T) {
+	for _, c := range []struct {
+		n      int
+		places []FolderCount
+		want   string
+	}{
+		{1, nil, "; it has no place to narrow to and is only counted"},
+		{2, nil, "; they have no place to narrow to and are only counted"},
+		{3, []FolderCount{{"src/", 2}}, placesText([]FolderCount{{"src/", 2}}) + "; " + narrowHint + "; 1 of them has no place to narrow to and is only counted"},
+		{4, []FolderCount{{"src/", 2}}, placesText([]FolderCount{{"src/", 2}}) + "; " + narrowHint + "; 2 of them have no place to narrow to and are only counted"},
+	} {
+		if got := reach(c.n, c.places); got != c.want {
+			t.Errorf("reach(%d, %v) = %q, want %q", c.n, c.places, got, c.want)
+		}
 	}
 }

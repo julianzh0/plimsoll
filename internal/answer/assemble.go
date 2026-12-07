@@ -192,21 +192,21 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 		add(fmt.Sprintf("`%s` could not be read", path))
 	}
 	if len(s.Missing) > 0 {
-		add(fmt.Sprintf("content not in this partial clone, so its lines, history, links and blast radius are not counted: %s (%s)",
-			Plural(len(s.Missing), "file"), Named(s.Missing)))
+		add(fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s",
+			Plural(len(s.Missing), "file"), Its(len(s.Missing)), Named(s.Missing)))
 	}
 	if len(s.Unparsed) > 0 {
-		add(fmt.Sprintf("the parser could not read %s, so their imports, test code and settings reads are not counted "+
-			"(a file may need at most %d MiB to parse): %s", Plural(len(s.Unparsed), "file"), snapshot.ParserCapMiB,
+		add(fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted "+
+			"(the parser has at most %.1f MiB per file): %s", Plural(len(s.Unparsed), "file"), Its(len(s.Unparsed)), snapshot.ParserCapMiB,
 			Named(s.Unparsed)))
 	}
-	if len(s.SyntaxErrors) > 0 {
-		verb := "hold"
-		if len(s.SyntaxErrors) == 1 {
-			verb = "holds"
+	for _, group := range s.SyntaxErrors {
+		text := fmt.Sprintf("the parser met a syntax error in %s now or at the base, so an import after it may be missed",
+			Plural(len(group.Files), "changed file"))
+		if group.Note != "" {
+			text += " (" + group.Note + ")"
 		}
-		add(fmt.Sprintf("%s %s a syntax error, so an import after the error may be missed: %s",
-			Plural(len(s.SyntaxErrors), "changed file"), verb, Named(s.SyntaxErrors)))
+		add(text + ": " + Named(group.Files))
 	}
 	return entries
 }
@@ -261,6 +261,22 @@ func Agree(n int, one, many string) string {
 		return "1 " + one
 	}
 	return Count(float64(n)) + " " + many
+}
+
+// Its is the possessive of n things: "its" for one, else "their".
+func Its(n int) string {
+	if n == 1 {
+		return "its"
+	}
+	return "their"
+}
+
+// Them is the object pronoun of n things: "it" for one, else "them".
+func Them(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
 }
 
 // Plural prints a count with its noun: "1 file", "3 files".

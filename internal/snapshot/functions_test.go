@@ -557,10 +557,10 @@ func TestBuildKeepsNoFunctionText(t *testing.T) {
 
 func TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile(t *testing.T) {
 	// each function measures its own code once: a file of functions declared inside each other costs what its size costs.
-	// measured 2026-12-06 on the Mac under the race detector: about 3 s; tokenizing every nested function on its own
-	// took 176 s for 1,000 of them, four times as long for each doubling, so about 2,800 s for these 4,000 (the grammar
-	// reads no file nested much deeper than 12,000)
-	const nested = 4000
+	// measured 2026-12-07 on the Mac under the race detector: about 2 s; tokenizing every nested function on its own
+	// took 176 s for 1,000 of them, four times as long for each doubling, so about 1,600 s for these 3,000 (within the
+	// memory cap the grammar reads no file nested much deeper)
+	const nested = 3000
 	var b strings.Builder
 	for i := range nested {
 		fmt.Fprintf(&b, "function f%d(a: number): number { if (a === %d) { a += 1; }\n", i, i)

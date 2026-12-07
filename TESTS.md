@@ -8,6 +8,7 @@ has `—`: plimsoll tracks no specification, so rows cite only guarantees (`G-n`
 go unit:
 go integration: integration
 go e2e: e2e
+go grammars: grammars
 runs: scan
 ```
 
@@ -28,7 +29,7 @@ runs: scan
 | `TestNoticesNameEveryRedistributedComponent` | `cmd/plimsoll/guard_test.go` | unit | R-5 | — |
 | `TestTheSetupPageCarriesTheReadmeCommands` | `cmd/plimsoll/guard_test.go` | unit | R-6 | — |
 | `TestTheGuardTableAsImportRulesFindsWhatTheGuardFinds` | `cmd/plimsoll/import_rules_test.go` | unit | R-4 | — |
-| `TestE2EProgramAnswersAndEndsOnASignal` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | G-6 |
+| `TestE2EProgramAnswersAndEndsOnASignal` | `cmd/plimsoll/signal_e2e_test.go` | e2e | — | G-6 |
 | `TestE2EEndOfInputEndsTheProcess` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | G-6 |
 | `TestE2EArgumentsOnlyPrint` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
 | `TestE2EATerminalAsInputGetsAHintAndStillServes` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
@@ -57,6 +58,7 @@ runs: scan
 | `TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut` | `internal/answer/assemble_test.go` | unit | — | G-14 |
 | `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | G-14 |
+| `TestItemsWithoutAPlaceAreCountedInTheirNumber` | `internal/answer/fit_test.go` | unit | — | G-14 |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | G-3 |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestTheHeadlineCountsEveryFailingMark` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
@@ -224,6 +226,8 @@ runs: scan
 | `TestDecodeRefusesARecordOutsideItsBounds` | `internal/parse/decode_test.go` | unit | — | — |
 | `TestModulesImportOnlyTheFailingHost` | `internal/parse/modules_test.go` | unit | — | G-8 |
 | `TestEmbeddedModulesMatchThePins` | `internal/parse/modules_test.go` | unit | R-8 | — |
+| `TestTheCapIsTheLargestNeedOfTheMemoryTable` | `internal/parse/memory_table_test.go` | unit | R-9 | — |
+| `TestEachGrammarNeedsWhatTheMemoryTableRecords` | `internal/parse/memory_grammars_test.go` | grammars | R-9 | — |
 | `TestNodesAreTheTreeInTextOrder` | `internal/parse/nodes_test.go` | unit | — | — |
 | `TestNodesFlagWhatTheGrammarCouldNotRead` | `internal/parse/nodes_test.go` | unit | — | — |
 | `TestNodesFlagAMissingToken` | `internal/parse/nodes_test.go` | unit | — | — |
@@ -256,6 +260,7 @@ runs: scan
 | `TestExplainGivesTheEvidenceOfEachRule` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestExplainHoldsNoFileContentOrSettingValue` | `internal/shape/explain_test.go` | unit | — | G-2 |
 | `TestExplainGivesTheEvidenceOfAFunctionNestedDeeper` | `internal/shape/explain_test.go` | unit | — | — |
+| `TestAnExplainAnswerStatesTheCountingRuleOnce` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestDetectMarksFunctionsAChangeMadeComplexOrDeeper` | `internal/shape/functions_test.go` | unit | — | G-10 |
 | `TestDetectOnEachLanguageSample` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestRatioMarks` | `internal/shape/shape_test.go` | unit | — | — |
@@ -395,6 +400,7 @@ runs: scan
 | G-5 | unit, integration | the unit tests order marks and sections in `internal/answer`; the integration test sees the report's sections in the detector list's order through the real server and its JSON |
 | G-7 | unit, integration | the guard sees imported packages only; the integration test sees git itself reaching a remote, which no import shows |
 | G-11 | unit, integration | the unit tests map exit statuses and sentences given to them; the integration tests see the kinds that real git's own exit statuses and messages produce, and the JSON-RPC codes of the real server |
+| R-9 | unit, grammars | the unit test reads only the committed table, offline on every run; only the grammars test parses each row's file again under the rebuilt modules, which catches a grammar or pin change that needs more than the table records |
 
 ## Rules
 
@@ -411,3 +417,5 @@ file.
 - **R-6**: `docs/agent-setup.md` carries the README's install and connect commands.
 - **R-7**: `docs/rules.md` and `docs/agent-setup.md` name every mark the code gives and no other.
 - **R-8**: the embedded grammar modules are the ones `internal/parse/grammars/pins.txt` records.
+- **R-9**: the parser's memory cap is the largest need recorded in `internal/parse/grammars/memory.txt`, and each
+  recorded file needs exactly its pages at the pins.

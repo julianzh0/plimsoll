@@ -26,7 +26,7 @@ func TestLinksWordingStandingAndEvidence(t *testing.T) {
 		new(testImport(answer.Grown, 3, &two)):    "`src/a.ts` is product code and imports 3 files or packages of test code, 2 at the base.",
 		new(testImport(answer.Standing, 3, &two)): "`src/a.ts` is product code and imports 3 files or packages of test code, 2 at the base.",
 		new(testImport(answer.Resolved, 0, &two)): "No import of test code found in `src/a.ts` now; it had 2 at the base.",
-		new(testImport(answer.Touched, 2, &zero)): "`src/a.ts` is product code and imports 2 files or packages of test code, 0 at the base; this change added none of their imports.",
+		new(testImport(answer.Touched, 2, &zero)): "`src/a.ts` is product code and imports 2 files or packages of test code, 0 at the base; this change added none of its imports.",
 	} {
 		if got := (Detector{}).Wording(*m); got != want {
 			t.Errorf("Wording(%s, %v) = %q, want %q", m.Change, m.Measured.Value, got, want)
@@ -50,8 +50,8 @@ func TestLinksWordingStandingAndEvidence(t *testing.T) {
 		new(cycle(answer.Grown, 4, &three)):    "The ring of `src/a.ts` has 4 files, 3 at the base.",
 		new(cycle(answer.Standing, 4, &three)): "The ring of `src/a.ts` has 4 files, 3 at the base.",
 		new(cycle(answer.Resolved, 0, &three)): "The ring of `src/a.ts` had 3 files at the base; no ring found among them now.",
-		new(cycle(answer.Touched, 41, nil)):    "41 files import each other in a ring, the first `src/a.ts`; no ring was read among them at the base, and this change added none of its imports.",
-		new(cycle(answer.Touched, 4, &three)):  "The ring of `src/a.ts` has 4 files, 3 at the base; this change added none of its imports.",
+		new(cycle(answer.Touched, 41, nil)):    "41 files import each other in a ring, the first `src/a.ts`; no ring was read among them at the base, and this change added none of the imports between them.",
+		new(cycle(answer.Touched, 4, &three)):  "The ring of `src/a.ts` has 4 files, 3 at the base; this change added none of the imports between them.",
 	} {
 		if got := (Detector{}).Wording(*m); got != want {
 			t.Errorf("Wording(cycle %s, %v) = %q, want %q", m.Change, m.Measured.Value, got, want)

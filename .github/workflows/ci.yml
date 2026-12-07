@@ -1,7 +1,7 @@
 name: CI
 
-# Every push to main and every pull request runs make qa on GitHub-hosted arm64 and amd64 runners, and the unit and
-# integration tests on a Windows runner.
+# Every push to main and every pull request runs make qa on GitHub-hosted arm64 and amd64 runners, and the unit,
+# integration and end-to-end tests on a Windows runner.
 on:
   push:
     branches: [main]
@@ -37,7 +37,8 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: make install-golangci-lint BINDIR=/usr/local/bin
       - run: make qa
-      # Coverage from the qa run above, as information in the run's summary; it never fails the job.
+      # Coverage from the qa run above, as information in the run's summary. No bar: mutation testing at story closure is
+      # the bar (.gomutants.yml), so it never fails the job.
       - name: Coverage
         continue-on-error: true
         run: |
@@ -48,7 +49,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The unit and integration tests on Windows with Git for Windows' defaults (line endings converted on checkout), so
+  # The unit, integration and end-to-end tests on Windows with Git for Windows' defaults (line endings converted on checkout), so
   # paths with spaces or other letters, separators and CRLF files are checked where users meet them.
   windows:
     runs-on: windows-latest
@@ -61,8 +62,9 @@ jobs:
         with:
           go-version-file: go.mod
       - run: git --version
-      - run: go test -count=1 -shuffle=on -p 1 ./...
-      - run: go test -count=1 -shuffle=on -p 1 -tags integration -run '^TestIntegration' ./...
+      - run: go test -count=1 -shuffle=on ./...
+      - run: go test -count=1 -shuffle=on -tags integration -run '^TestIntegration' ./...
+      - run: go test -count=1 -shuffle=on -v -tags e2e -run '^TestE2E' ./...
 
   # The MCP bundle the release attaches: packed from this tree, started as a client starts it on this runner's
   # processor, and its server.json validated by the MCP registry.
