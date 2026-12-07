@@ -227,14 +227,14 @@ secrets-history: allowlists
 # Every gosec exception, in .golangci.yml or a nolint comment, carries an ID, a reason and an expiry, and no other form
 # silences gosec (internal/cmd/gosec-entries).
 gosec-entries:
-	@files=$$(git ls-files --cached --others --exclude-standard '*.go') && go run ./internal/cmd/gosec-entries .golangci.yml $$files
+	@packages=$$(go list $(TAGS) -f '{{.Dir}}' ./...) && go run ./internal/cmd/gosec-entries .golangci.yml $$packages
 
 # The workflows use only GitHub's own actions, pinned by commit; every other tool is a pinned release binary. Every line
-# that mentions uses, outside a comment, must be one of those two in block style.
+# that uses as a key, outside a whole-line comment, must be one of those two in block style.
 actions:
 	@files=$$(git ls-files '.github/workflows/*.yml' '.github/workflows/*.yaml') && test -n "$$files" && \
-	awk '{ line = $$0; sub(/^#.*/, "", line); sub(/[[:space:]]#.*/, "", line) } \
-		line ~ /(^|[^[:alnum:]_-])uses[^[:alnum:]_-]/ && line !~ /^[[:space:]]*(- )?uses: actions\/(checkout|setup-go)@[0-9a-f]{40}[[:space:]]*$$/ \
+	awk '$$0 !~ /^[[:space:]]*#/ && $$0 ~ /(^|[^[:alnum:]_-])["'"'"']?uses["'"'"']?[[:space:]]*:/ && \
+		$$0 !~ /^[[:space:]]*(- )?uses: actions\/(checkout|setup-go)@[0-9a-f]{40}([[:space:]]+#.*)?$$/ \
 		{ print FILENAME ":" FNR ": " $$0; found = 1 } END { exit found }' $$files \
 		|| { echo "actions: only actions/checkout and actions/setup-go, pinned by commit; install other tools with make"; exit 1; }
 
