@@ -1,7 +1,8 @@
 name: Vulnerabilities
 
-# Once a week, govulncheck against the newest Go patch release of the pinned minor version, so a fixed
-# vulnerability in Go or its standard library shows up. The Go version is bumped by hand (Dependabot does not raise it).
+# Once a week: govulncheck against the newest Go patch release of the pinned minor version, so a fixed vulnerability in
+# Go or its standard library shows up; a check that go.mod's Go minor is the newest (Dependabot does not raise it); and
+# the grammar modules rebuilt from their pins and compared with the committed ones.
 on:
   schedule:
     - cron: '17 5 * * 1'
@@ -24,3 +25,53 @@ jobs:
           minor=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' go.mod)
           docker run --rm -v "$PWD:/src" -w /src -e GOTOOLCHAIN=local -e GOFLAGS=-mod=readonly "golang:${minor}" \
             sh -euc 'go version && go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...'
+
+  # Fails when go.dev lists a newer stable Go minor than go.mod's, or answers with nothing to compare.
+  go-minor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: go.mod's Go minor against the newest on go.dev
+        run: |
+          pinned=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' go.mod)
+          newest=$(curl -fsSL 'https://go.dev/dl/?mode=json' | jq -er '[.[] | select(.stable)][0].version | capture("^go(?<v>[0-9]+[.][0-9]+)").v')
+          echo "go.mod: $pinned, newest: $newest"
+          [ -n "$pinned" ] || { echo "go.mod names no Go version"; exit 1; }
+          if [ "$(printf '%s\n%s\n' "$pinned" "$newest" | sort -V | tail -1)" != "$pinned" ]; then
+            echo "Go $newest is out; go.mod and the CI images pin $pinned"
+            exit 1
+          fi
+
+  # The grammar modules built again from pins.txt with the pinned zig must equal the pins and the committed files.
+  grammars:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, ubuntu-24.04]
+    container:
+      image: golang:1.27.4-trixie@sha256:b54b2639de8c1bfe538ec5ffc45f29b1932235ac5f6d63c059853646677112d9
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      # ziglang.org asks automated downloads to use its community mirrors: each source is tried once, ziglang.org last,
+      # and the archive is taken only when its hash is the one pins.txt records.
+      - name: zig from a mirror
+        run: |
+          read -r _ url version sha _ <<EOF
+          $(awk -v row="zig-linux-$(uname -m)" '$1 == row' internal/parse/grammars/pins.txt)
+          EOF
+          file=${url##*/}
+          for source in $(curl -fsSL https://ziglang.org/download/community-mirrors.txt) "${url%/*}"; do
+            case $source in *ziglang.org*) from=$source/$file ;; *) from="$source/$file?source=plimsoll-ci" ;; esac
+            if curl -fsSL "$from" -o zig.tar.xz && echo "$sha  zig.tar.xz" | sha256sum -c --status; then
+              echo "zig $version from $source"
+              mkdir -p /opt/zig && tar -xJf zig.tar.xz -C /opt/zig --strip-components 1 && echo /opt/zig >> "$GITHUB_PATH"
+              exit 0
+            fi
+            echo "zig from $source failed"
+          done
+          exit 1
+      - run: make grammars-check
