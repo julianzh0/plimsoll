@@ -1,6 +1,7 @@
 # The file of the field repositories that needs the most memory to read, per grammar, at the pins of pins.txt. pages
 # is the smallest memory cap, in 64 KiB WebAssembly pages, at which a fresh parser reads the file as a question does
-# (its language's queries, then the walk): one page less and it is not read. parse.MemoryCapPages is the largest.
+# (its language's queries, then the walk, with the product's recycle size of half the cap): one page less and it is
+# not read. parse.MemoryCapPages is the largest. A change of the cap or of the recycle size measures every row again.
 # A row whose pages is "refused" is a generated bundle, outside what plimsoll reads: under the cap it stays unread.
 # make grammars-check fetches each file at its commit, compares its SHA-256 and measures it again.
 # grammar  pages  file-sha256  repository  commit  file
