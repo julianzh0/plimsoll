@@ -343,13 +343,12 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 	}
 
 	changed, changedFindings := detect(t, snapshottest.Files(files("[[banned]]\nname = \"a\"\npattern = \"x\"\n"), files("[[banned]]\nname = \"a\"\npattern = \"z\"\n")))
-	for _, mark := range changedFindings.Marks {
-		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
-			evidence := strings.Join(Detector{}.Explain(changed, mark), "\n")
-			if !strings.Contains(evidence, "`.plimsoll.toml` `[[banned]]` at the base: 1 entry") || !strings.Contains(evidence, "changed: `a`") {
-				t.Errorf("a ban's pattern changed: evidence %q, want the table as a list of tables and the entry that changed", evidence)
-			}
-		}
+	at := slices.IndexFunc(changedFindings.Marks, func(m answer.Mark) bool { return answer.RuleOf(m.ID) == ruleDeclarationChange })
+	if at < 0 {
+		t.Fatalf("a ban's pattern changed: marks %v, want a declaration change", changedFindings.Marks)
+	}
+	if evidence := strings.Join(Detector{}.Explain(changed, changedFindings.Marks[at]), "\n"); !strings.Contains(evidence, "`.plimsoll.toml` `[[banned]]` at the base: 1 entry") || !strings.Contains(evidence, "changed: `a`") {
+		t.Errorf("a ban's pattern changed: evidence %q, want the table as a list of tables and the entry that changed", evidence)
 	}
 
 	added, addedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\n"), files("[tests]\nunit = [\"a/**\", \"b/**\"]\n")))
@@ -388,7 +387,7 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 	}
 
 	s, f = detect(t, snapshottest.Files(files("[acknowledged]\n"+acknowledgedLines("a", "z")), files("[acknowledged]\n"+acknowledgedLines("a", "b", "c"))))
-	at := slices.IndexFunc(f.Marks, func(m answer.Mark) bool { return m.ID == "process.declaration-change:acknowledged" })
+	at = slices.IndexFunc(f.Marks, func(m answer.Mark) bool { return m.ID == "process.declaration-change:acknowledged" })
 	tableEvidence := []string{"`.plimsoll.toml` `[acknowledged]` at the base: 2 entries", "`.plimsoll.toml` `[acknowledged]` now: 3 entries",
 		"added: `links.cycle:b`", "added: `links.cycle:c`", "removed: `links.cycle:z`"}
 	if at < 0 || f.Marks[at].Hint != "compare the `[acknowledged]` table of `.plimsoll.toml` at the base and now." || !slices.Equal((Detector{}).Explain(s, f.Marks[at]), tableEvidence) {

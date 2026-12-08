@@ -139,7 +139,31 @@ func charged(ban Ban, limit int) (Ban, int, string) {
 const noExpression = "`pattern` is no regular expression"
 
 // withCapture is a pattern with an empty capture in front of all of it, a top-level alternation included.
-func withCapture(text string) string { return "()(?:" + text + ")" }
+func withCapture(text string) string {
+	if quoting(text) { // Go ends a quote left open at the expression's end, which here is before the group's end
+		text += `\E`
+	}
+	return "()(?:" + text + ")"
+}
+
+// quoting tells whether a pattern ends inside a `\Q` quote, read as Go's parser reads it: outside a quote a backslash
+// escapes the byte after it, and a quote runs to the next `\E`.
+func quoting(text string) bool {
+	for i := 0; i < len(text)-1; i++ {
+		switch {
+		case text[i] != '\\':
+		case text[i+1] != 'Q':
+			i++
+		default:
+			end := strings.Index(text[i+2:], `\E`)
+			if end < 0 {
+				return true
+			}
+			i += 2 + end + 1
+		}
+	}
+	return false
+}
 
 // compiledBans are a table's applied entries built, each once a question for the head alone (a table may compile to
 // as much as one pattern Go accepts).

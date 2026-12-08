@@ -14,7 +14,7 @@ import (
 // The estimate is never below the program Go builds, for every pattern of a grammar that nests each operator.
 func TestCompiledSizeIsNeverBelowTheBuiltProgram(t *testing.T) {
 	random := rand.New(rand.NewPCG(1, 2)) // a fixed seed: a failing case repeats
-	atoms := []string{"a", "(?i)k", "é", `\pL`, `[^\p{Greek}\d]`, ".", "(?s:.)", "^", `\b`, "()", "[a-z0-9_]", "日本"}
+	atoms := []string{"a", "(?i)k", "é", `\pL`, `[^\p{Greek}\d]`, ".", "(?s:.)", "^", `\b`, "()", "[a-z0-9_]", "日本", `\Qk)`}
 	var pattern func(depth int) string
 	pattern = func(depth int) string {
 		if depth == 0 {
@@ -50,7 +50,7 @@ func TestCompiledSizeIsNeverBelowTheBuiltProgram(t *testing.T) {
 		}
 		built, err := syntax.Parse(withCapture(text), syntax.Perl) // as the entry is compiled, with its capture in front
 		if err != nil {
-			continue
+			t.Fatalf("withCapture(%q) = %q: %v; want it to parse as the entry does", text, withCapture(text), err)
 		}
 		program, err := syntax.Compile(built.Simplify())
 		if err != nil {
