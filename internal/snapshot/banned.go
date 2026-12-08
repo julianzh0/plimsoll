@@ -30,7 +30,6 @@ type Ban struct {
 type bannedTable struct {
 	unread   bool                // the table has another shape than a list of tables
 	applied  []Ban               // in file order
-	names    []string            // one per entry with a usable name, in file order
 	declared map[string][]string // per usable name: the canonical texts of its entries
 	problems []string
 }
@@ -57,12 +56,11 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string, applying 
 		}
 		ban, fault := readBan(b, entry, declaredKinds)
 		if name := ban.Name; name != "" {
-			t.names = append(t.names, name)
 			t.declared[name] = append(t.declared[name], canonical(entry, "reason"))
 			positions[name] = append(positions[name], fmt.Sprint(at))
 		}
 		ban.at = at
-		entries = append(entries, readEntry{at: at, ban: ban, fault: fault})
+		entries = append(entries, readEntry{ban: ban, fault: fault})
 	}
 	if applying {
 		t.admit(b, entries, positions)
@@ -70,9 +68,8 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string, applying 
 	return t
 }
 
-// readEntry is one entry of the table as read: its position, its ban and the fault that refuses it, if any.
+// readEntry is one entry of the table as read: its ban, which holds its position, and the fault that refuses it, if any.
 type readEntry struct {
-	at    int
 	ban   Ban
 	fault string
 }
@@ -89,8 +86,8 @@ func (t *bannedTable) admit(b conventions.Bans, entries []readEntry, positions m
 			var cost int
 			e.ban, cost, e.fault = charged(e.ban, (b.Memory-size)/instructionBytes)
 			size += cost
-			for _, p := range slices.Concat(e.ban.Files, e.ban.Allowed) {
-				if e.fault == "" { // a refused entry's path patterns are never tried
+			if e.fault == "" { // a refused entry's path patterns are never tried
+				for _, p := range slices.Concat(e.ban.Files, e.ban.Allowed) {
 					paths[p.Text()] = true
 				}
 			}
@@ -103,7 +100,7 @@ func (t *bannedTable) admit(b conventions.Bans, entries []readEntry, positions m
 			}
 		}
 		if e.fault != "" {
-			t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, e.at, e.fault))
+			t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, e.ban.at, e.fault))
 			continue
 		}
 		t.applied = append(t.applied, e.ban)
@@ -300,9 +297,4 @@ func changedEntries(now, before map[string][]string) []string {
 	}
 	slices.Sort(changed)
 	return changed
-}
-
-// distinct is the names once each, sorted: entries sharing a name are counted as one name, as none of them applies.
-func distinct(names []string) []string {
-	return slices.Compact(slices.Sorted(slices.Values(names)))
 }

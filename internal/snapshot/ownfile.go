@@ -320,9 +320,9 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 			Whole: true, Compared: !now.unreadable && !before.unreadable,
 		})
 	}
-	if len(now.bans.names) > 0 || len(before.bans.names) > 0 {
+	if len(now.bans.declared) > 0 || len(before.bans.declared) > 0 {
 		declared = append(declared, DeclaredValues{
-			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: distinct(now.bans.names), Before: distinct(before.bans.names),
+			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: slices.Sorted(maps.Keys(now.bans.declared)), Before: slices.Sorted(maps.Keys(before.bans.declared)), // a shared name counts once
 			Whole: true, Entries: true, Changed: changedEntries(now.bans.declared, before.bans.declared), UnreadAtBase: before.bans.unread,
 			Compared: !now.unreadable && !before.unreadable && !now.bans.unread && !before.bans.unread,
 		})
