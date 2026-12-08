@@ -85,10 +85,14 @@ func Assemble(q Question, version string, s snapshot.Snapshot, results []Result)
 			})
 		}
 	}
+	shown := make(map[string]bool, len(a.Marks)) // the subjects of the marks, built once
+	for _, m := range a.Marks {
+		shown[m.Subject.key()] = true
+	}
 	for _, m := range standing {
 		_, listed := acknowledged[m.ID]
 		switch {
-		case shownAsMark(a.Marks, m.Subject):
+		case shown[m.Subject.key()]:
 		case listed:
 			a.Acknowledged = append(a.Acknowledged, m)
 		default:
@@ -150,26 +154,9 @@ func footprint(f snapshot.Footprint) *Footprint {
 	}
 }
 
-// equal says whether two subjects are the same, a list left out apart from an empty one. The conversion stops compiling
-// when Subject gains a field this does not compare.
-func (s Subject) equal(o Subject) bool {
-	_ = struct {
-		Kind                          string
-		Paths, Names                  []string
-		Unnamed, PathsLeft, NamesLeft int
-	}(s)
-	sameList := func(a, b []string) bool { return (a == nil) == (b == nil) && slices.Equal(a, b) }
-	return s.Kind == o.Kind && s.Unnamed == o.Unnamed && s.PathsLeft == o.PathsLeft && s.NamesLeft == o.NamesLeft && sameList(s.Paths, o.Paths) && sameList(s.Names, o.Names)
-}
-
-func shownAsMark(marks []Mark, subject Subject) bool {
-	for _, m := range marks {
-		if m.Subject.equal(subject) {
-			return true
-		}
-	}
-	return false
-}
+// key is a subject in full, every field and a nil list apart from an empty one, so that two subjects are the same
+// exactly when their keys are.
+func (s Subject) key() string { return fmt.Sprintf("%#v", s) }
 
 // repositoryNotAnalysed is what the reading itself could not see.
 func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {

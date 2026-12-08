@@ -19,6 +19,8 @@ type Ban struct {
 	text     string                    // the pattern as written
 	texts    []string                  // one of which every match holds (see required), or nil
 	program  int64                     // its compiled instructions, at most: matching one byte costs about as many units
+	spaces   bool                      // it may match spaces alone (see spaced)
+	memory   int                       // the bytes it takes compiled, with the search for its texts (see memoryOf)
 	Comments bool                      // matched in the comments rather than the code
 	Files    []conventions.PathPattern // the tracked files it reaches; nil for the code files
 	Kinds    []string                  // the roles of the code files it reaches; nil for every role
@@ -83,9 +85,8 @@ func (t *bannedTable) admit(b conventions.Bans, entries []readEntry, positions m
 			continue
 		}
 		if e.fault == "" {
-			var cost int
-			e.ban, cost, e.fault = charged(e.ban, (b.Memory-size)/instructionBytes)
-			size += cost
+			e.ban, e.fault = charged(e.ban, (b.Memory-size)/instructionBytes)
+			size += e.ban.memory
 			if e.fault == "" { // a refused entry's path patterns are never tried
 				for _, p := range slices.Concat(e.ban.Files, e.ban.Allowed) {
 					paths[p.Text()] = true
@@ -114,23 +115,24 @@ func (t *bannedTable) admit(b conventions.Bans, entries []readEntry, positions m
 }
 
 // charged is an entry made ready to be charged and matched: its compiled size, counted to at most limit instructions,
-// its texts and, with them, the bytes it takes; or the fault that refuses it.
-func charged(ban Ban, limit int) (Ban, int, string) {
+// its texts and, with them, the bytes it takes (its memory); or the fault that refuses it.
+func charged(ban Ban, limit int) (Ban, string) {
 	parsed, err := syntax.Parse(ban.text, syntax.Perl)
 	if err != nil {
-		return ban, 0, noExpression
+		return ban, noExpression
 	}
 	ban.program = int64(compiledSize(parsed, limit))
 	ban.texts = required(parsed)
-	empty, _ := spaced(parsed)
-	size := memoryOf(parsed, ban)
+	var empty bool
+	empty, ban.spaces = spaced(parsed)
+	ban.memory = memoryOf(parsed, ban)
 	switch {
 	case empty:
-		return ban, size, "`pattern` matches empty text"
+		return ban, "`pattern` matches empty text"
 	case endsLine(parsed):
-		return ban, size, "`pattern` needs a line's end, and lines are matched without theirs"
+		return ban, "`pattern` needs a line's end, and lines are matched without theirs"
 	}
-	return ban, size, ""
+	return ban, ""
 }
 
 const noExpression = "`pattern` is no regular expression"

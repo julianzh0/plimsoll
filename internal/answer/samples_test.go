@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/answer"
+	"github.com/julianzh0/plimsoll/internal/banned"
 	"github.com/julianzh0/plimsoll/internal/cochange"
 	"github.com/julianzh0/plimsoll/internal/conventions"
 	"github.com/julianzh0/plimsoll/internal/hotspots"
@@ -22,7 +23,7 @@ import (
 
 // everyDetector are the program's detectors, for the samples that must show every sentence.
 func everyDetector() []answer.Detector {
-	return []answer.Detector{shape.Detector{}, process.Detector{}, settings.Detector{}, hotspots.Detector{}, cochange.Detector{}, links.Detector{}}
+	return []answer.Detector{shape.Detector{}, process.Detector{}, banned.Detector{}, settings.Detector{}, hotspots.Detector{}, cochange.Detector{}, links.Detector{}}
 }
 
 // withHistory gives a source commits, newest first; the first since of them are since the base.
@@ -309,7 +310,7 @@ func TestNoAnswerPrintsADeclaredValueOutsideItsForm(t *testing.T) {
 		"value 1 of `planning_folders` matches no tracked folder", "value 1 of `never` matches no tracked folder",
 		"value 3 of `never` matches no tracked folder", "value 1 of `only` matches no tracked folder",
 		"`[tests]` `unit`: 4 values are no path patterns", "`[tests]`: 3 kind names are no plain names", "`[tests]` `e2e` is not a list of text",
-		"test lines of kind `unit`", "`[[banned]]` entry 2: `name` is not a plain name",
+		"test lines of kind `unit`", "banned.occurrence:call:tools/a.txt", "`[[banned]]` entry 2: `name` is not a plain name",
 		"`[[banned]]` entry 3: `name` is not a plain name", "`[[banned]]` entry 5: `pattern` is no regular expression"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the report lacks %q:\n%s", want, text)

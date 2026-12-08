@@ -56,6 +56,7 @@ func WantsOf(rules conventions.Rules) Wants {
 		SniffBytes: conventions.BinarySniffBytes,
 		BaseFile:   rules.OwnFile,
 		Base:       func(content []byte) (string, string) { return declaredBaseIn(rules, content) },
+		Select:     func(own []byte, tracked []string) func(string) bool { return selectedBy(rules, own, tracked) },
 	}
 }
 

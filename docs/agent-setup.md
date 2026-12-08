@@ -228,6 +228,7 @@ Exact definitions: `docs/rules.md` above; search it for the identifier.
 | `process.doc-churn` | documentation churn against code churn | nothing to declare |
 | `process.limit-change` | a limit `.plimsoll.toml` changes | none: setup never sets a limit |
 | `process.declaration-change` | a declaration `.plimsoll.toml` changes | expected after setup until the file is on the base branch |
+| `banned.occurrence` | lines that match an entry of the repository's own `[[banned]]` table | declare only what the repository's own rules already ban, each entry with its reason |
 | `settings.defined-twice` | a name set twice in `.env.example` | nothing to declare |
 | `settings.compose-only` | a compose variable `.env.example` does not name | nothing to declare |
 | `co-change.pair` | two files that keep changing together | a pair of generated files goes away with `[ignore]` |

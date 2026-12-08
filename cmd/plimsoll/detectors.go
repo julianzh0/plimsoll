@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/julianzh0/plimsoll/internal/answer"
+	"github.com/julianzh0/plimsoll/internal/banned"
 	"github.com/julianzh0/plimsoll/internal/cochange"
 	"github.com/julianzh0/plimsoll/internal/hotspots"
 	"github.com/julianzh0/plimsoll/internal/links"
@@ -15,5 +16,5 @@ const version = "0.11.0"
 
 // detectors are the detectors of the program, in the order of the report.
 func detectors() []answer.Detector {
-	return []answer.Detector{shape.Detector{}, process.Detector{}, settings.Detector{}, hotspots.Detector{}, cochange.Detector{}, links.Detector{}}
+	return []answer.Detector{shape.Detector{}, process.Detector{}, banned.Detector{}, settings.Detector{}, hotspots.Detector{}, cochange.Detector{}, links.Detector{}}
 }

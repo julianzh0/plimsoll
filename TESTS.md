@@ -78,6 +78,7 @@ runs: scan
 | `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | G-11 |
 | `TestExplainSaysAnItemIsAcknowledged` | `internal/answer/questions_test.go` | unit | — | — |
+| `TestABanMarkIsAcknowledgedByItsIdentifierAndOnlyCountedInStatus` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestStatusAndReportCarryTheBlastRadiusAndHeadlineAndExplainLeavesThemOut` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestTheSamplesShowEveryRuleAndChange` | `internal/answer/samples_test.go` | unit | — | — |
 | `TestNoAnswerPrintsADeclaredValueOutsideItsForm` | `internal/answer/samples_test.go` | unit | — | G-2 |
@@ -145,6 +146,7 @@ runs: scan
 | `TestIntegrationReadLeavesOutTheFilesOfAFolderReplacedByAFile` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadFollowsARename` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadLeavesUnwantedAndBinaryContentUnread` | `internal/gitrepo/reader_integration_test.go` | integration | — | G-2 |
+| `TestIntegrationReadReadsTheFilesAnEntrySelects` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadCountsAnUnmergedFileOnce` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadAcceptsAFolderInsideTheRepository` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadRefuses` | `internal/gitrepo/reader_integration_test.go` | integration | — | G-1, G-11 |
@@ -367,9 +369,23 @@ runs: scan
 | `TestBuildReadsTheTestsTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestBuildReadsTheBannedTableOfTheOwnFile` | `internal/snapshot/banned_test.go` | unit | — | G-2 |
 | `TestTheBannedTableIsComparedByNameAndCanonicalText` | `internal/snapshot/banned_test.go` | unit | — | — |
-| `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestBuildCountsBannedOccurrencesOnBothSides` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `TestWantsSelectOnlyTheFilesAnEntrySelects` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `TestBannedReachesSelectedPlainFilesAndSkipsUnknownContent` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestATableNamingTooManyPathPatternsIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
+| `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestEntriesSharingATextShareItsLines` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestWhatMarksHoldStaysWithinTheTablesMemory` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestAKeptFileServesOnlyItsPathAndTheTableThatReachesIt` | `internal/snapshot/banned_test.go` | unit | — | G-4 |
+| `TestTheBudgetDecidesTheSameInAnyOrderOfFiles` | `internal/snapshot/banned_test.go` | unit | — | G-4, G-13 |
+| `TestFilesNoEntryReachesAreNotCharged` | `internal/snapshot/banned_test.go` | unit | — | G-4, G-13 |
+| `TestAnEntryNamingMorePathPatternsIsChargedMoreVisits` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
+| `TestAnEntryTooCostlyForTheQuestionIsNamedNotMatched` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
 | `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
+| `TestTheSearchGivesEveryLineAMatchIsOn` | `internal/snapshot/bansearch_internal_test.go` | unit | — | — |
+| `TestTheSearchesStopSoonAfterTheirWork` | `internal/snapshot/bansearch_internal_test.go` | unit | — | G-13 |
+| `TestAnAddedOccurrenceIsMarkedInEveryLanguage` | `internal/banned/banned_test.go` | unit | — | — |
+| `TestStandingGrownAndResolvedBans` | `internal/banned/banned_test.go` | unit | — | — |
 | `TestBuiltPatternsHoldNoMoreThanTheirCharge` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
 | `TestTheTestsTableReadsBackWhatWasWritten` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `FuzzTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |

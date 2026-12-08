@@ -75,7 +75,9 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	now.Links = links(rules, nowContent, now, nowReadings, baseImportsOf(source.Changes, before, atBase, beforeReadings))
 	unreadable = append(unreadable, unreadableNow...)
 	slices.Sort(unreadable)
-	bans, compileProblems := compiledBans(rules.Banned, ownNow.bans.applied)
+	applied, compileProblems := compiledBans(rules.Banned, ownNow.bans.applied)
+	bans := bannedFiles(rules, applied, source.Changes, renamedFrom, now, before, source.Now, beforeEntries, source.Missing, readings,
+		question, int64(rules.Banned.Budget)*(contentBytes(source.Now)+contentBytes(source.Before)))
 	return Snapshot{
 		AskedBase:           source.AskedBase,
 		Base:                source.Base,
@@ -90,8 +92,12 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		DeclaredLimits:      declaredLimits,
 		Declarations:        declaredValues(rules, ownNow, ownBefore),
 		ImportRules:         importRules,
-		Bans:                bans,
 		OwnFileProblems:     slices.Concat(ownNow.problems, compileProblems),
+		Bans:                applied,
+		Banned:              bans.files,
+		BansUnchecked:       bans.unchecked,
+		BansReachingNothing: bans.nothing,
+		BansNotCompared:     lacking(bans.notCompared, source.Missing),
 		Acknowledged:        Acknowledged{Table: rules.AcknowledgedTable, IDs: ownNow.ack.applied, Widened: ownNow.ack.widened, Problems: ownNow.ack.problems()},
 		TestKinds:           testKinds(rules, ownNow.tests, now, before, lackingAtBase(beforeEntries, source.Missing)),
 		OwnFileUnreadAtBase: ownBefore.unreadable,
@@ -236,10 +242,7 @@ func tracks(entries []Entry, path string) bool {
 
 // unchangedFromNow gives every base entry that no change names the content it has now: it is the same file.
 func unchangedFromNow(before, now []Entry, changed map[string]bool) []Entry {
-	current := map[string]Entry{}
-	for _, entry := range now {
-		current[entry.Path] = entry
-	}
+	current := entriesByPath(now)
 	entries := make([]Entry, 0, len(before))
 	for _, entry := range before {
 		if same, found := current[entry.Path]; found && !changed[entry.Path] {
@@ -314,6 +317,11 @@ func lackingAtBase(entries []Entry, missing []string) []string {
 	return lacking
 }
 
+// lacking is the paths a partial clone lacks content of, of those given; an unreadable file has its own line.
+func lacking(paths, missing []string) []string {
+	return slices.DeleteFunc(paths, func(path string) bool { _, found := slices.BinarySearch(missing, path); return !found })
+}
+
 // withTestLines gives each product file the test lines its reading counts.
 func withTestLines(files []File, readings map[string]reading) {
 	for i, file := range files {
@@ -364,4 +372,13 @@ func skippedChanges(rules conventions.Rules, changes []Change) []string {
 		found = append(found, fmt.Sprintf("`%s` (%d %s)", folder, counts[folder], noun))
 	}
 	return found
+}
+
+// contentBytes are the bytes of the entries' contents: what a question reads of one side.
+func contentBytes(entries []Entry) int64 {
+	var n int64
+	for _, e := range entries {
+		n += int64(len(e.Content))
+	}
+	return n
 }
