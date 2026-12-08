@@ -5,13 +5,14 @@ import "regexp/syntax"
 // What an entry takes in memory, per part: Go's instruction (regexp/syntax, parse.go, go1.27.4: instSize = 5 * 8), twice,
 // as a program's instructions are appended to a slice whose capacity doubles below 256 and grows by less past it
 // (runtime, slice.go, nextslicecap), so it is at most twice their number; a rune (runeSize = 4); and, measured on
-// go1.27.4, arm64, a compiled pattern's fixed part (521 B for `q`, 2,000 built) and the search's states per byte of text
-// (83 B, a million bytes of texts sharing no prefix).
+// go1.27.4, arm64, the worst of five runs plus 20 %, rounded up to two significant digits: a compiled pattern's fixed
+// part (705 B for `()(?:q)`, 2,000 built: 850) and the search's states per byte of text (86 B, a million bytes of
+// texts sharing no prefix: 110).
 const (
 	instructionBytes = 2 * 5 * 8
 	runeBytes        = 4
-	patternBytes     = 521
-	searchBytes      = 83
+	patternBytes     = 850
+	searchBytes      = 110
 )
 
 // memoryOf is the bytes an entry's pattern takes compiled, with its runes kept once for each node however often it is

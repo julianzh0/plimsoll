@@ -16,6 +16,8 @@ func bans() Bans {
 }
 
 // BanMemory is the most bytes the patterns of one table take compiled, with the search for their texts, in one question
-// (G-12), so at most eight times that while eight questions run: Go's own ceiling for one pattern's instructions
-// (regexp/syntax, parse.go, go1.27.4: maxSize = 128 << 20 / instSize), which one pattern alone may already ask of Go.
+// (G-12), so at most eight times that while eight questions run. Not measured: it is Go's own ceiling for one
+// pattern's compiled instructions, which one pattern alone may already ask of Go (go1.27.4,
+// src/regexp/syntax/parse.go:96-104, maxSize = 128 << 20 / instSize: "128 MB is enough for a 3.3 million Inst
+// structures").
 const BanMemory = 128 << 20
