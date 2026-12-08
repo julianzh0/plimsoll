@@ -95,6 +95,13 @@ func TestBuildReadsTheBannedTableOfTheOwnFile(t *testing.T) {
 			valid + "[[banned]]\nname = \"dup\"\npattern = \"x\"\n[[banned]]\nname = \"dup\"\npattern = \"(\"\n[[banned]]\nname = \"dup\"\npattern = \"y\"\n",
 			[]string{"no-print code   "},
 			[]string{"`[[banned]]` entries 2, 3 and 4 share the name `dup`, so none of them is applied"}},
+		{"a pattern needing a line's end is refused, one ending without needing it applies; a closed quote reads as its text",
+			"[[banned]]\nname = \"c\"\npattern = 'x[\\r\\n]'\n[[banned]]\nname = \"r\"\npattern = '\\n{2,}'\n" +
+				"[[banned]]\nname = \"o\"\npattern = 'x\\n{0,2}'\n[[banned]]\nname = \"q\"\npattern = '\\Qprint(\\E'\n" +
+				"[[banned]]\nname = \"k\"\npattern = '\\Qk)k)\\E'\n",
+			[]string{"o code   ", "q code   ", "k code   "},
+			[]string{"`[[banned]]` entry 1: `pattern` needs a line's end, and lines are matched without theirs, so the entry is not applied",
+				"`[[banned]]` entry 2: `pattern` needs a line's end, and lines are matched without theirs, so the entry is not applied"}},
 		{"a table refused as a whole", "[banned]\nname = \"a\"\npattern = \"x\"\n", nil,
 			[]string{"`banned` is not a list of tables, so none of its entries is applied"}},
 		{"a value refused as a whole", "banned = \"x\"\n", nil,

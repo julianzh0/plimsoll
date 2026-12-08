@@ -199,6 +199,11 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 		before := float64(len(d.Before))
 		unit := d.Name
 		switch {
+		case len(added)+len(removed) == 0 && !d.OrderChanged: // the same entries, a rule changed: the set itself did not
+			unit = fmt.Sprintf("rules of %d of the %s", len(d.Changed), d.Name)
+			if len(d.Changed) == 1 {
+				unit = "rule of 1 of the " + d.Name
+			}
 		case d.OrderChanged:
 			unit += " and the order of the kinds"
 		case len(d.Changed) == 1:

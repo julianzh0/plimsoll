@@ -66,7 +66,7 @@ func TestCompiledSizeIsNeverBelowTheBuiltProgram(t *testing.T) {
 // a second time with every class's runes copied once for each instruction.
 func TestBuiltPatternsHoldNoMoreThanTheirCharge(t *testing.T) {
 	bans := conventions.Default().Banned
-	for _, text := range []string{`^\pL{900}0$`, `(?i)^` + strings.Repeat("k", 990) + `$`, `\pL{900}0`} {
+	for _, text := range []string{`^\pL{900}0$`, `(?i)^` + strings.Repeat("k", 990) + `$`, `\pL{900}0`, `\pL`, `[\pL\pN]x`, "[" + strings.Repeat("a", 10_000) + "]"} {
 		const entries = 64 // one pattern alone is too small to tell from the heap's noise
 		value := make([]any, entries)
 		for i := range value {
