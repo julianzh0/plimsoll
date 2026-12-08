@@ -2,6 +2,7 @@ package snapshot
 
 import (
 	"regexp/syntax"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -85,4 +86,81 @@ func shortest(set []string) int {
 		n = min(n, len(text))
 	}
 	return n
+}
+
+// spaced says whether a parsed pattern may match empty text, and whether it may match text of spaces alone, taking
+// every empty-width assertion as met: a match of a pattern that cannot holds a byte other than a space.
+func spaced(re *syntax.Regexp) (empty, spaces bool) {
+	switch re.Op {
+	case syntax.OpLiteral:
+		return len(re.Rune) == 0, len(re.Rune) > 0 && !slices.ContainsFunc(re.Rune, func(r rune) bool { return r != ' ' })
+	case syntax.OpCharClass:
+		for i := 0; i+1 < len(re.Rune); i += 2 {
+			if re.Rune[i] <= ' ' && ' ' <= re.Rune[i+1] {
+				return false, true
+			}
+		}
+		return false, false
+	case syntax.OpAnyChar, syntax.OpAnyCharNotNL:
+		return false, true
+	case syntax.OpCapture, syntax.OpPlus:
+		return spaced(re.Sub[0])
+	case syntax.OpStar, syntax.OpQuest:
+		_, spaces = spaced(re.Sub[0])
+		return true, spaces
+	case syntax.OpRepeat:
+		if re.Max == 0 {
+			return true, false
+		}
+		empty, spaces = spaced(re.Sub[0])
+		return empty || re.Min == 0, spaces
+	case syntax.OpConcat:
+		empty, all := true, true
+		for _, sub := range re.Sub {
+			e, s := spaced(sub)
+			empty, all, spaces = empty && e, all && (e || s), spaces || s
+		}
+		return empty, all && spaces
+	case syntax.OpAlternate:
+		for _, sub := range re.Sub {
+			e, s := spaced(sub)
+			empty, spaces = empty || e, spaces || s
+		}
+		return empty, spaces
+	case syntax.OpNoMatch:
+		return false, false
+	case syntax.OpEmptyMatch, syntax.OpBeginLine, syntax.OpEndLine, syntax.OpBeginText, syntax.OpEndText,
+		syntax.OpWordBoundary, syntax.OpNoWordBoundary:
+	}
+	return true, false
+}
+
+// endsLine says whether every match of a parsed pattern holds a line feed or a carriage return, which a line matched
+// without its end never does.
+func endsLine(re *syntax.Regexp) bool {
+	switch re.Op {
+	case syntax.OpLiteral:
+		return slices.ContainsFunc(re.Rune, func(r rune) bool { return r == '\n' || r == '\r' })
+	case syntax.OpCharClass:
+		for i := 0; i+1 < len(re.Rune); i += 2 {
+			for r := re.Rune[i]; r <= re.Rune[i+1]; r++ { // ends at the first rune of neither kind
+				if r != '\n' && r != '\r' {
+					return false
+				}
+			}
+		}
+		return len(re.Rune) > 0
+	case syntax.OpCapture, syntax.OpPlus:
+		return endsLine(re.Sub[0])
+	case syntax.OpRepeat:
+		return re.Min > 0 && endsLine(re.Sub[0])
+	case syntax.OpConcat:
+		return slices.ContainsFunc(re.Sub, endsLine)
+	case syntax.OpAlternate:
+		return !slices.ContainsFunc(re.Sub, func(sub *syntax.Regexp) bool { return !endsLine(sub) })
+	case syntax.OpNoMatch, syntax.OpEmptyMatch, syntax.OpAnyCharNotNL, syntax.OpAnyChar, syntax.OpBeginLine,
+		syntax.OpEndLine, syntax.OpBeginText, syntax.OpEndText, syntax.OpWordBoundary, syntax.OpNoWordBoundary,
+		syntax.OpStar, syntax.OpQuest:
+	}
+	return false // what may match without either
 }

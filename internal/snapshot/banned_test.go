@@ -59,7 +59,7 @@ func TestBuildReadsTheBannedTableOfTheOwnFile(t *testing.T) {
 				"[[banned]]\nname = \"p6\"\n" +
 				"[[banned]]\nname = \"p7\"\npattern = \"(\"\n" +
 				"[[banned]]\nname = \"p8\"\npattern = \"x*\"\n" +
-				"[[banned]]\nname = \"p9\"\npattern = \"^$\"\n" +
+				"[[banned]]\nname = \"p9\"\npattern = 'TODO|\\b'\n" +
 				"[[banned]]\nname = \"p10\"\npattern = \"x\"\nmatches = \"strings\"\n" +
 				"[[banned]]\nname = \"p11\"\npattern = \"x\"\nfiles = []\n" +
 				"[[banned]]\nname = \"p12\"\npattern = \"x\"\nfiles = [\"src/**\", \"e2e/\"]\n" +
@@ -67,8 +67,11 @@ func TestBuildReadsTheBannedTableOfTheOwnFile(t *testing.T) {
 				"[[banned]]\nname = \"p14\"\npattern = \"x\"\nallowed = \"src/**\"\n" +
 				"[[banned]]\nname = \"p15\"\npattern = \"x\"\nreason = 1\n" +
 				"[[banned]]\nname = \"p16\"\npattern = \"x\"\nseverity = \"high\"\n" +
-				"[[banned]]\nname = \"p17\"\npattern = \"x\"\n\"a b\" = 1\n",
-			[]string{"no-print code   "},
+				"[[banned]]\nname = \"p17\"\npattern = \"x\"\n\"a b\" = 1\n" +
+				"[[banned]]\nname = \"p18\"\npattern = '(?:a|;)\\r?\\n\\s*b'\n" +
+				"[[banned]]\nname = \"p19\"\npattern = '[\\r]$|\\r+\\z'\n" +
+				"[[banned]]\nname = \"p20\"\npattern = '\\s+$'\n",
+			[]string{"no-print code   ", "p20 code   "},
 			[]string{
 				"`[[banned]]` entry 10: `matches` is neither `code` nor `comments`, so the entry is not applied",
 				"`[[banned]]` entry 11: `files` is not a list of path patterns, so the entry is not applied",
@@ -78,6 +81,8 @@ func TestBuildReadsTheBannedTableOfTheOwnFile(t *testing.T) {
 				"`[[banned]]` entry 15: `reason` is not text, so the entry is not applied",
 				"`[[banned]]` entry 16: `severity` is no key of an entry, so the entry is not applied",
 				"`[[banned]]` entry 17: a key with no plain name is no key of an entry, so the entry is not applied",
+				"`[[banned]]` entry 18: `pattern` needs a line's end, and lines are matched without theirs, so the entry is not applied",
+				"`[[banned]]` entry 19: `pattern` needs a line's end, and lines are matched without theirs, so the entry is not applied",
 				"`[[banned]]` entry 2: `name` is missing, so the entry is not applied",
 				"`[[banned]]` entry 3: `name` is not a plain name, so the entry is not applied",
 				"`[[banned]]` entry 4: `name` is not a plain name, so the entry is not applied",

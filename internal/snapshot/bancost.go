@@ -2,11 +2,13 @@ package snapshot
 
 import "regexp/syntax"
 
-// What an entry takes in memory, per part: Go's instruction (regexp/syntax, parse.go, go1.27.4: instSize = 5 * 8) and
-// rune (runeSize = 4), and measured on go1.27.4, arm64: a compiled pattern's fixed part (521 B for `q`, 2,000 built)
-// and the search's states per byte of text (83 B, a million bytes of texts sharing no prefix).
+// What an entry takes in memory, per part: Go's instruction (regexp/syntax, parse.go, go1.27.4: instSize = 5 * 8), twice,
+// as a program's instructions are appended to a slice whose capacity doubles below 256 and grows by less past it
+// (runtime, slice.go, nextslicecap), so it is at most twice their number; a rune (runeSize = 4); and, measured on
+// go1.27.4, arm64, a compiled pattern's fixed part (521 B for `q`, 2,000 built) and the search's states per byte of text
+// (83 B, a million bytes of texts sharing no prefix).
 const (
-	instructionBytes = 5 * 8
+	instructionBytes = 2 * 5 * 8
 	runeBytes        = 4
 	patternBytes     = 521
 	searchBytes      = 83
@@ -34,7 +36,7 @@ func memoryOf(parsed *syntax.Regexp, ban Ban) int {
 // parsed form before anything is simplified or built, so that a pattern too large is refused without building it.
 // The count saturates: once it passes limit, it is limit+1.
 func compiledSize(re *syntax.Regexp, limit int) int {
-	return min(2+instructions(re, limit), limit+1) // the program's first instruction fails, its last matches
+	return min(4+instructions(re, limit), limit+1) // the program's first instruction fails, its last matches; the capture compiledBans puts in front
 }
 
 func instructions(re *syntax.Regexp, limit int) int {

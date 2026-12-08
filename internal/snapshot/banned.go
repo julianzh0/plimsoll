@@ -79,6 +79,11 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 				e.ban.program = int64(compiledSize(parsed, (b.Memory-size)/instructionBytes))
 				e.ban.texts = required(parsed)
 				size += memoryOf(parsed, e.ban)
+				if empty, _ := spaced(parsed); empty {
+					e.fault = "`pattern` matches empty text"
+				} else if endsLine(parsed) {
+					e.fault = "`pattern` needs a line's end, and lines are matched without theirs"
+				}
 			} else {
 				e.fault = noExpression
 			}
@@ -111,19 +116,20 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 const noExpression = "`pattern` is no regular expression"
 
 // compiledBans are a table's applied entries built, each once a question for the head alone (a table may compile to
-// as much as one pattern Go accepts); an entry whose pattern matches empty text is named and left out.
+// as much as one pattern Go accepts).
 func compiledBans(b conventions.Bans, bans []Ban) (built []Ban, problems []string) {
 	for _, ban := range bans {
-		pattern, err := regexp.Compile(ban.text) // parsed already, within the bound: it builds
-		switch {
-		case err != nil:
+		// workaround: Go's regexp builds a program that starts at the beginning of the text a second time, one-pass, with
+		// each class's runes copied for every instruction ('^\pL{900}' holds 170 times its program, go1.27.4), and no
+		// caller can skip it, while a program that starts with a capture, as the empty one in front makes each one, matches
+		// the same text and is never built twice; remove when a Go release lets a caller skip the one-pass copy.
+		pattern, err := regexp.Compile("()" + ban.text) // parsed already, within the bound: it builds
+		if err != nil {
 			problems = append(problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, ban.at, noExpression))
-		case pattern.MatchString(""):
-			problems = append(problems, fmt.Sprintf("`[[%s]]` entry %d: `pattern` matches empty text, so the entry is not applied", b.Table, ban.at))
-		default:
-			ban.Pattern = pattern
-			built = append(built, ban)
+			continue
 		}
+		ban.Pattern = pattern
+		built = append(built, ban)
 	}
 	return built, problems
 }

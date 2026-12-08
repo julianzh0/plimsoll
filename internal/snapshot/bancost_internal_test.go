@@ -4,9 +4,12 @@ import (
 	"math"
 	"math/rand/v2"
 	"regexp/syntax"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/julianzh0/plimsoll/internal/conventions"
 )
 
 // The estimate is never below the program Go builds, for every pattern of a grammar that nests each operator.
@@ -52,6 +55,39 @@ func TestCompiledSizeIsNeverBelowTheBuiltProgram(t *testing.T) {
 		}
 		if got := compiledSize(parsed, math.MaxInt/4); got < len(program.Inst) {
 			t.Errorf("compiledSize(%q) = %d, want at least the built program's %d instructions", text, got, len(program.Inst))
+		}
+	}
+}
+
+// A table's patterns, built, hold no more memory than they were charged, also where Go would build an anchored program
+// a second time with every class's runes copied once for each instruction.
+func TestBuiltPatternsHoldNoMoreThanTheirCharge(t *testing.T) {
+	bans := conventions.Default().Banned
+	for _, text := range []string{`^\pL{900}0$`, `(?i)^` + strings.Repeat("k", 990) + `$`, `\pL{900}0`} {
+		const entries = 64 // one pattern alone is too small to tell from the heap's noise
+		value := make([]any, entries)
+		for i := range value {
+			value[i] = map[string]any{"name": "b" + strconv.Itoa(i), "pattern": text}
+		}
+		table := readBanned(bans, value, nil)
+		charged := 0
+		for _, ban := range table.applied {
+			parsed, err := syntax.Parse(ban.text, syntax.Perl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			charged += memoryOf(parsed, ban)
+		}
+		var before, after runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+		built, problems := compiledBans(bans, table.applied)
+		runtime.GC()
+		runtime.ReadMemStats(&after)
+		runtime.KeepAlive(built)
+		if held := after.HeapAlloc - min(before.HeapAlloc, after.HeapAlloc); len(built) != entries || held > uint64(charged) {
+			t.Errorf("compiledBans(%d x %.12q) built %d (problems %q) holding %d bytes; want %d built within the %d charged",
+				entries, text, len(built), problems, held, entries, charged)
 		}
 	}
 }

@@ -265,7 +265,8 @@ reason = "logging goes through src/log"
 ```
 
 - `name` and `pattern` are required. A name is 1 to 200 ASCII letters, digits, `_` and `-`. A pattern is what Go's
-  `regexp` compiles and must not match empty text; it is never printed. `reason` is for the file's readers and is
+  `regexp` compiles and must not match empty text anywhere in a line (`x*` and `\b` cannot), nor need
+  a line feed or carriage return, as each line is matched without its end; it is never printed. `reason` is for the file's readers and is
   never printed either. Any other key, a value of the wrong type, an empty list or one bad value in a list refuses that
   entry alone, named under "not analysed" by its position; entries sharing a name are all refused. `product` and
   `test` always mean the built-in roles, so a `[tests]` kind of either name cannot be named in `kinds`.

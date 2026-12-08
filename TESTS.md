@@ -369,6 +369,7 @@ runs: scan
 | `TestTheBannedTableIsComparedByNameAndCanonicalText` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
 | `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
+| `TestBuiltPatternsHoldNoMoreThanTheirCharge` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
 | `TestTheTestsTableReadsBackWhatWasWritten` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `FuzzTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `FuzzBuildReadsAnyOwnFile` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |
