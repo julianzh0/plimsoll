@@ -74,19 +74,9 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 			continue
 		}
 		if e.fault == "" { // admitted in file order: each pattern is charged before it is compiled, a refused one too
-			parsed, err := syntax.Parse(e.ban.text, syntax.Perl)
-			if err == nil {
-				e.ban.program = int64(compiledSize(parsed, (b.Memory-size)/instructionBytes))
-				e.ban.texts = required(parsed)
-				size += memoryOf(parsed, e.ban)
-				if empty, _ := spaced(parsed); empty {
-					e.fault = "`pattern` matches empty text"
-				} else if endsLine(parsed) {
-					e.fault = "`pattern` needs a line's end, and lines are matched without theirs"
-				}
-			} else {
-				e.fault = noExpression
-			}
+			var cost int
+			e.ban, cost, e.fault = charged(e.ban, (b.Memory-size)/instructionBytes)
+			size += cost
 			for _, p := range slices.Concat(e.ban.Files, e.ban.Allowed) {
 				paths[p.Text()] = true
 			}
@@ -111,6 +101,26 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 		}
 	}
 	return t
+}
+
+// charged is an entry made ready to be charged and matched: its compiled size, counted to at most limit instructions,
+// its texts and, with them, the bytes it takes; or the fault that refuses it.
+func charged(ban Ban, limit int) (Ban, int, string) {
+	parsed, err := syntax.Parse(ban.text, syntax.Perl)
+	if err != nil {
+		return ban, 0, noExpression
+	}
+	ban.program = int64(compiledSize(parsed, limit))
+	ban.texts = required(parsed)
+	empty, _ := spaced(parsed)
+	size := memoryOf(parsed, ban)
+	switch {
+	case empty:
+		return ban, size, "`pattern` matches empty text"
+	case endsLine(parsed):
+		return ban, size, "`pattern` needs a line's end, and lines are matched without theirs"
+	}
+	return ban, size, ""
 }
 
 const noExpression = "`pattern` is no regular expression"
