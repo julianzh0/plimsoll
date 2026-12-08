@@ -33,6 +33,8 @@ type Readings struct {
 	// changed files it compares; each depends on a content alone and is kept and dropped like the readings.
 	identifiers byContent[identifiers]
 	prints      byContent[prints]
+	bans        byContent[map[int]keptLines] // what an unchanged file keeps of each admitted entry that reaches it, with any
+	banCharges  byContent[banCharge]         // what trying a table's entries on a content costs
 }
 
 // printsOfReading gives the prints of a content read with its units by a grammar, made once per content and grammar
@@ -123,6 +125,8 @@ func (rs *Readings) end(question uint64) {
 	}
 	rs.identifiers.drop(question, rs.bound)
 	rs.prints.drop(question, rs.bound)
+	rs.bans.drop(question, 0) // what a question's marks keep was charged to it alone: an older question's goes
+	rs.banCharges.drop(question, rs.bound)
 }
 
 // wanted is what a reading holds beside the entry's query: the file's declarations, its functions, and the rules that

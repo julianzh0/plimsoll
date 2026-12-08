@@ -152,3 +152,10 @@ func pythonTokens() Tokens {
 
 // rustLiterals are Rust's strings and characters the token pattern reads; the scanner reads raw strings.
 const rustLiterals = `[bc]?` + linesQuoted + `|b?` + character
+
+// AnswerBytes is the most bytes an answer's JSON may take: Claude Code warns when one tool's output exceeds 10,000
+// tokens (code.claude.com/docs/en/mcp, "MCP output limits and warnings"), and shows the agent the JSON. derived: the
+// densest answer measured took 2.33 bytes per token (status and report of this repository, 2.33 to 2.46 bytes per token
+// counted on Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, which gave the same counts), so 23,300 bytes take at most
+// 10,000 tokens and raise no warning.
+const AnswerBytes = 23_300

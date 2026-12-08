@@ -13,6 +13,9 @@ const ParserCapMiB = parse.MemoryCapMiB
 // NamesShown is how many items an answer names in one list before it counts the rest.
 const NamesShown = conventions.NamesShown
 
+// AnswerBytes is the most bytes an answer's JSON may take.
+const AnswerBytes = conventions.AnswerBytes
+
 // Snapshot is the common model every detector reads.
 type Snapshot struct {
 	AskedBase  string
@@ -38,7 +41,11 @@ type Snapshot struct {
 	// TestKinds are the kinds of test code now's own file declares, with what each holds on both sides.
 	TestKinds           TestKinds
 	OwnFileProblems     []string
-	Bans                []Ban // the entries of the own file's banned table that apply, in file order, built
+	Bans                []Ban     // the entries of the own file's banned table that apply, in file order
+	Banned              []BanFile // their occurrences, file by file
+	BansUnchecked       []string  // the applied entries the question's budget did not admit, in table order
+	BansReachingNothing []string  // the applied entries that reach no file on either side, in table order
+	BansNotCompared     []string  // the files an admitted entry reaches that a partial clone lacks content of, sorted
 	OwnFileUnreadAtBase bool
 	OwnFileUnread       bool // the own file is tracked now and could not be read or is no valid TOML
 	Before              Tree

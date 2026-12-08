@@ -250,6 +250,30 @@ func TestExplainSaysAnItemIsAcknowledged(t *testing.T) {
 	}
 }
 
+// A ban mark is acknowledged by its identifier, in either form, and status only counts it.
+func TestABanMarkIsAcknowledgedByItsIdentifierAndOnlyCountedInStatus(t *testing.T) {
+	own := "[[banned]]\nname = \"call\"\npattern = 'call\\('\n[acknowledged]\n\"banned.occurrence:call:src/a.ts\" = \"kept\"\n\"banned.occurrence:call:my dir/b.ts\" = \"kept\"\n"
+	both := map[string]string{"src/a.ts": "call(1)\n", "my dir/b.ts": "call(2)\n", ".plimsoll.toml": own}
+	bans, _ := questions(t, snapshottest.Files(both, both), nil)
+	bans.Detectors = everyDetector()
+	report, err := bans.Report(context.Background(), aRepository(), "main", nil, nil)
+	var got []string
+	for _, m := range report.Acknowledged {
+		got = append(got, m.ID)
+	}
+	if err != nil || !slices.Equal(got, []string{"banned.occurrence:call:my dir/b.ts", "banned.occurrence:call:src/a.ts"}) || len(report.Standing) != 0 {
+		t.Errorf("Report(two acknowledged ban marks, one in the widened form) = acknowledged %q, standing %d, %v; want both acknowledged", got, len(report.Standing), err)
+	}
+	added, _ := questions(t, snapshottest.Files(map[string]string{"src/a.ts": "x\n", "my dir/b.ts": "call(2)\n", ".plimsoll.toml": own}, both), nil)
+	added.Detectors = everyDetector()
+	status, err := added.Status(context.Background(), aRepository(), "main")
+	text := added.Text(status)
+	if err != nil || len(status.ReportOnly) != 1 || len(status.Marks) != 0 || !strings.Contains(text, "; 1 more in `report` only\n") ||
+		!strings.Contains(text, "Areas: none worse; not analysed: dependencies, settings\n") {
+		t.Errorf("Status(a new ban mark) = counts %+v, report-only %d, marks %d, %v:\n%s\nwant it counted, report-only, and the process area analysed", status.Counts, len(status.ReportOnly), len(status.Marks), err, text)
+	}
+}
+
 // radiusDetector gives a blast radius and the size marks of shape, as the link detector gives a radius.
 type radiusDetector struct{ shape.Detector }
 

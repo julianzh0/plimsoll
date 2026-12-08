@@ -112,6 +112,7 @@ func allowedImports() map[string][]string {
 		"internal/mcpserver":             {"internal/answer"},
 		"internal/answer":                {"internal/snapshot"},
 		"internal/shape":                 {"internal/answer", "internal/snapshot"},
+		"internal/banned":                {"internal/answer", "internal/snapshot"},
 		"internal/process":               {"internal/answer", "internal/snapshot"},
 		"internal/settings":              {"internal/answer", "internal/snapshot"},
 		"internal/hotspots":              {"internal/answer", "internal/snapshot"},

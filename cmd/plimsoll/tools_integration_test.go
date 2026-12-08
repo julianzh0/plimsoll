@@ -253,7 +253,7 @@ func TestIntegrationEveryDetectorAnswersForOneRepository(t *testing.T) {
 		t.Errorf("report with files = %s, want a named file row in the links section", responses[len(responses)-1])
 	}
 
-	want := []any{"shape", "process", "settings", "hotspots", "co-change", "links"}
+	want := []any{"shape", "process", "banned", "settings", "hotspots", "co-change", "links"}
 	var sections []any
 	for _, section := range as[[]any](t, report["sections"]) {
 		sections = append(sections, as[map[string]any](t, section)["detector"])

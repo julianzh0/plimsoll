@@ -10,12 +10,8 @@ import (
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
 
-// answerBytes is the most bytes an answer's JSON may take: Claude Code warns when one tool's output exceeds 10,000
-// tokens (code.claude.com/docs/en/mcp, "MCP output limits and warnings"), and shows the agent the JSON. derived: the
-// densest answer measured took 2.33 bytes per token (status and report of this repository, 2.33 to 2.46 bytes per token
-// counted on Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, which gave the same counts), so 23,300 bytes take at most
-// 10,000 tokens and raise no warning.
-const answerBytes = 23_300
+// answerBytes is the most bytes an answer's JSON may take (see conventions.AnswerBytes).
+const answerBytes = snapshot.AnswerBytes
 
 // Left counts the items of each list an answer leaves out to stay within answerBytes: the lists of marks by rule,
 // the numbered marks and the not-analysed entries by number; radius paths and evidence lines count theirs in

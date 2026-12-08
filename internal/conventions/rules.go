@@ -627,7 +627,7 @@ func Default() Rules {
 		// requests read blind (2026-11-18), under the bar of one in two.
 		ReportOnly: []string{
 			"shape.file-size", "shape.settings", "process.doc-churn", "settings.compose-only",
-			"co-change.pair", "links.test-import", "links.folder-cycle", "shape.function-nesting",
+			"co-change.pair", "links.test-import", "links.folder-cycle", "shape.function-nesting", "banned.occurrence",
 		},
 		Areas: []Area{
 			{Name: "size", Kinds: []string{"shape.test-ratio", "shape.file-size"}},
@@ -635,7 +635,7 @@ func Default() Rules {
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
 			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting"}},
 			{Name: "settings", Kinds: []string{"settings.defined-twice", "settings.compose-only", "shape.settings"}},
-			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn"}},
+			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"}},
 		},
 		FunctionRules: defaultFunctionRules(),
 		Limits: Limits{

@@ -1,6 +1,6 @@
 # What plimsoll checks
 
-Six detectors look at a change from different sides:
+Seven detectors look at a change from different sides:
 
 - **Size** (`shape`): how much product and test code there is, the largest files, new dependencies and new settings,
   and the functions a change made complex or nested deeper.
@@ -12,6 +12,8 @@ Six detectors look at a change from different sides:
 - **Wiring** (`links`): who imports whom, import rings, folders that depend on each other in a circle, product code
   that imports test code, imports that break a rule the repository declares, the blast radius of a change, and the code a
   change added that nothing uses.
+- **Banned text** (`banned`): new lines holding text that an entry of the repository's own `[[banned]]` table
+  bans.
 
 Each detector compares now with a base you choose, such as `main`, so old debt stays quiet and new growth stands out.
 
@@ -55,6 +57,7 @@ What it could not see is always named under "not analysed".
 | `process.doc-churn:repository` | over the commits since the base, documentation churn is above product plus test churn | documentation above code |
 | `process.limit-change:<key>` | `.plimsoll.toml` sets a limit to another value now than at the base, so a change that raised a limit to clear a mark says so | any change |
 | `process.declaration-change:<key>` | `.plimsoll.toml` declares other values under a key of `[layout]`, `[ignore]`, `[imports]` or `[defaults]`, other entries in `[acknowledged]` (the key is then `acknowledged`), or other kinds, patterns or an other order of kinds in `[tests]` (the key is then `tests`), or other entries in `[[banned]]`, by name or by any key but `reason` (the key is then `banned`), now than at the base; editing only a reason, or the order of one kind's patterns, is no change | any change |
+| `banned.occurrence:<entry>:<path>` | a line of a file a `[[banned]]` entry of `.plimsoll.toml` reaches matches the entry's pattern, in the code or the comments as the entry says (below); new when the base had no such line in the file, grown when the head has more lines of one text than the base, standing when none is new, resolved when none is left (candidate) | the `[[banned]]` table of `.plimsoll.toml` |
 | `settings.defined-twice:<NAME>` | a name on two or more lines of `.env.example` that are not commented out (candidate) | plimsoll's rule: one name, one setting |
 | `settings.compose-only:<NAME>` | a compose `environment` key that takes its value from the host (no value, or `$`) and that `.env.example` does not name (candidate) | the three lists agree |
 | `co-change.pair:<a>+<b>` | two code files changed together in at least 5 usable commits and did not at the base (new), or their share of the commits that touched either rose by at least 0.1 (grown). The mark shows that share and comes after every other mark | 5 shared commits, plimsoll's rule |
@@ -78,7 +81,7 @@ resolved. Report-only kinds never move an area.
 | wiring | `links.cycle`, `links.never`, `links.only` | `links.test-import`, `links.folder-cycle`, `co-change.pair` |
 | functions | `shape.function-complexity` | `shape.function-nesting` |
 | settings | `settings.defined-twice` | `settings.compose-only`, `shape.settings` |
-| process | `process.planning-file`, `process.limit-change`, `process.declaration-change` | `process.doc-churn` |
+| process | `process.planning-file`, `process.limit-change`, `process.declaration-change` | `process.doc-churn`, `banned.occurrence` |
 
 ### Planning and review paths
 
@@ -128,10 +131,11 @@ one file by `#2`.
 
 Some kinds are shown in `report` only: a file over its line limit (new or grown), settings added,
 documentation churn, compose-only settings, pairs of files that changed together, imports of test
-code, folder cycles and functions nested deeper. Seven outside models judged real answers of each kind and found them useful as background
+code, folder cycles, functions nested deeper and text a `[[banned]]` entry bans. Seven outside models judged real answers of each kind and found them useful as background
 but too noisy to show on every change. A file crossing its line limit was read blind in 150 agent pull requests: worth
 acting on in 45, most others a file long by nature, a small addition that tipped it over, or moved, vendored or
-generated code. `status` counts them in one line; `report` lists them; `explain` gives their
+generated code. Banned text was read blind in 150 agent pull requests: worth acting on in 104, but they came from
+only seven repositories, too few to tell how it holds elsewhere. `status` counts them in one line; `report` lists them; `explain` gives their
 evidence.
 
 A link item that is new or larger since the base although the change added none of its imports (a file moved, or a
@@ -251,7 +255,8 @@ note names the kinds in order with their patterns in use: each kind's patterns t
 
 #### Banned text
 
-`[[banned]]` lists text the repository's own rules already ban, each entry with its reason.
+`[[banned]]` lists text the repository's own rules already ban, each entry with its reason, so that a change adding
+it is told at once: `banned.occurrence:<entry>:<path>`, a candidate in the process area that never decides `status`.
 
 ```toml
 [[banned]]
@@ -270,7 +275,38 @@ reason = "logging goes through src/log"
   never printed either. Any other key, a value of the wrong type, an empty list or one bad value in a list refuses that
   entry alone, named under "not analysed" by its position; entries sharing a name are all refused. `product` and
   `test` always mean the built-in roles, so a `[tests]` kind of either name cannot be named in `kinds`.
+- Without `files` an entry reaches the code files of the 12 languages (not binary, not generated, not under a skipped
+  folder or `[ignore]`). With `files` it reaches every tracked file a pattern selects that is not binary and not
+  under a skipped folder or `[ignore]`; a file in none of the languages, such as a script, is matched as its plain
+  lines, and an entry with `kinds` or on comments reads nothing there. `allowed` subtracts last. `.plimsoll.toml` is
+  never matched.
+- The code view blanks every comment and every string literal; what stands in a string's interpolation hole is code.
+  The comments view keeps the comments alone. A match counts only where it covers a byte its view kept, and a line with
+  two matches is one occurrence.
+- A mark is new when the base had no such line in the file, grown when the head has more lines of one text (spaces
+  brought to one) than the base, standing when none is new, resolved when none is left. A moved or re-indented line is
+  not new. The head's entries apply on both sides, so an entry added now finds its old occurrences standing. The
+  hint names the first new lines; `explain` lists them, or the lines of a standing mark, the first 1,941 of each (as
+  many as one answer can hold).
 - A table whose patterns, compiled and with the search for their texts, take more memory than Go accepts for one
   pattern's instructions (128 MiB), or that names more than 100 distinct path patterns, applies none of its entries;
   which entries run never depends on their order.
+- An entry is matched only on the lines that hold a text every match of it holds (`time.Sleep(` for `time\.Sleep\(`),
+  found for all entries in one pass over each file; an entry without such a text tries every line. Before any entry is
+  matched, each is charged its work: every line it would be tried on, at the line's bytes and one, times its compiled
+  size, on every file it reaches by its `files`, `kinds` and `allowed`. An entry that can match spaces alone is charged
+  twice, and searches a line on past a match over blanked text alone while that charge lasts in the file. Entries are
+  admitted in table order while the work stays within 37 instructions per byte the question reads, which adds at most
+  about the question's own cost; finding the lines, each step of it charged as three instructions, stops once it passes
+  that, however many files are searched at once. An entry past it, or past its charge in a file it reaches, is reported
+  as "banned entry `<name>` of `.plimsoll.toml` not checked: too costly here", never dropped silently, and gives no
+  mark; the entries after it are still admitted while they fit. An entry that reaches no file, at the head or the base,
+  is reported as "banned entry `<name>` of `.plimsoll.toml` checks nothing: it reaches no tracked file", so a typo in
+  `files` does not read as a clean repository; the files an entry reaches whose content a partial clone lacks are named
+  as not compared, and give no mark. The memory an entry's marks would hold is charged the same way: each file it would
+  be tried on as one mark, with the lines there that hold its texts, at most 1,941; entries are admitted only while that
+  fits in the 128 MiB their patterns left.
+- Not seen: a TypeScript or JavaScript regex literal that holds a backtick makes the rest of the file read as a
+  string, so neither view sees anything after it; regex literal bodies, JSX text and preprocessor lines read as code;
+  string contents, Python docstrings included, are in neither view.
 - A change to an entry's name or to any key but `reason` is a `process.declaration-change:banned` mark.

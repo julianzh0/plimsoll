@@ -71,6 +71,9 @@ type Wants struct {
 	// its content (nil when it could not be read): the name, or the problem that makes it unusable.
 	BaseFile string
 	Base     func(content []byte) (name, problem string)
+	// Select turns the head's own file, read once, and the tracked paths into the paths its entries read beyond Path,
+	// on both sides; nil when no entry selects files.
+	Select func(own []byte, tracked []string) func(path string) bool
 }
 
 // RefusalKind says why a question cannot be answered.

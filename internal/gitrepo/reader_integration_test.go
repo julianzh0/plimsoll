@@ -194,6 +194,25 @@ func TestIntegrationReadLeavesUnwantedAndBinaryContentUnread(t *testing.T) {
 	}
 }
 
+// A file a [[banned]] entry selects by files is read on both sides, also where plimsoll reads no such file otherwise,
+// and so is the base of a file renamed into the selection; one it does not select stays unread.
+func TestIntegrationReadReadsTheFilesAnEntrySelects(t *testing.T) {
+	repo := gitrepotest.New(t)
+	moved := "one\ntwo\nthree\nfour\n"
+	base := repo.Commit(gitrepotest.Commit{Message: "base", Files: map[string]string{"art/a.svg": "old\n", "logo.svg": "<svg/>\n", "notes/run.svg": moved}})
+	repo.Commit(gitrepotest.Commit{Message: "head", Files: map[string]string{"art/a.svg": "new\n", "logo.svg": "<svg a/>\n", "art/run.svg": moved + "x\n",
+		".plimsoll.toml": "[[banned]]\nname = \"p\"\npattern = 'x'\nfiles = [\"art/*.svg\"]\n"}, Remove: []string{"notes/run.svg"}})
+	src, err := read(t, repo.Dir, base)
+	if err != nil {
+		t.Fatalf("Read = %v", err)
+	}
+	got := []string{content(src.Now, "art/a.svg"), content(src.Before, "art/a.svg"), content(src.Now, "logo.svg"), content(src.Before, "logo.svg"),
+		content(src.Before, "notes/run.svg")}
+	if want := []string{"new\n", "old\n", "", "", moved}; !slices.Equal(got, want) {
+		t.Errorf("Read of art/a.svg now and before, logo.svg now and before, the renamed file's base = %q, want %q", got, want)
+	}
+}
+
 func TestIntegrationReadCountsAnUnmergedFileOnce(t *testing.T) {
 	repo := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: map[string]string{"a.ts": "one\n"}})
 	repo.Git("switch", "-q", "-c", "side")

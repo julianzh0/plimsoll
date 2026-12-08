@@ -49,10 +49,29 @@ func (r *Reader) Read(ctx context.Context, repository, base string, wants snapsh
 	if err != nil {
 		return snapshot.Source{}, refusal(err, snapshot.NoCommit, "")
 	}
+	listed, err := run(nil, "ls-files", "-s", "-z")
+	if err != nil {
+		return snapshot.Source{}, gitFailed(err)
+	}
+	files := parseTracked(listed, 1)
+	own, ownAt, err := readOwn(top, files, wants)
+	if err != nil {
+		return snapshot.Source{}, err
+	}
+	if ownAt >= 0 && own.err == nil && wants.Select != nil {
+		paths := make([]string, 0, len(files))
+		for _, f := range files {
+			paths = append(paths, f.path)
+		}
+		if selected := wants.Select(own.content, paths); selected != nil {
+			baseline := wants.Path
+			wants.Path = func(path string) bool { return baseline(path) || selected(path) }
+		}
+	}
 	declared := base == ""
 	var askedCommit string
 	if declared {
-		if base, askedCommit, err = declaredBase(run, top, wants); err != nil {
+		if base, askedCommit, err = declaredBase(run, own, ownAt >= 0, wants); err != nil {
 			return snapshot.Source{}, err
 		}
 	} else {
@@ -95,7 +114,7 @@ func (r *Reader) Read(ctx context.Context, repository, base string, wants snapsh
 	if source.Changes, err = withMissingChanges(run, source.Base, missing, source.Changes); err != nil {
 		return snapshot.Source{}, err
 	}
-	if source.Now, err = now(run, top, wants, &source); err != nil {
+	if source.Now, err = now(top, files, own, ownAt, wants, &source); err != nil {
 		return snapshot.Source{}, err
 	}
 	var absent []string
@@ -120,28 +139,15 @@ type runner func(input []byte, args ...string) ([]byte, error)
 
 // declaredBase is the base a repository declares in its tracked file, read from the working tree, and its commit: a
 // branch first, then a remote branch, then a tag of that name, never a revision expression.
-func declaredBase(run runner, top string, wants snapshot.Wants) (name, commit string, err error) {
+func declaredBase(run runner, own fileRead, tracked bool, wants snapshot.Wants) (name, commit string, err error) {
 	noBase := func(problem string) error {
 		return &snapshot.Refusal{Kind: snapshot.NoBase, Detail: problem, File: wants.BaseFile}
 	}
-	listed, err := run(nil, "ls-files", "-s", "-z", "--", wants.BaseFile)
-	if err != nil {
-		return "", "", gitFailed(err)
-	}
-	tracked := parseTracked(listed, 1)
-	if len(tracked) == 0 || !regular(tracked[0].mode) {
+	if !tracked || errors.Is(own.err, os.ErrNotExist) || errors.Is(own.err, errNotRegular) {
 		return "", "", noBase("")
 	}
-	root, err := os.OpenRoot(top)
-	if err != nil {
-		return "", "", gitFailed(err)
-	}
-	defer func() { _ = root.Close() }()
-	content, readErr := readFile(root, wants.BaseFile, wants)
-	switch {
-	case errors.Is(readErr, os.ErrNotExist):
-		return "", "", noBase("")
-	case readErr != nil:
+	content := own.content
+	if own.err != nil {
 		content = nil
 	}
 	name, problem := wants.Base(content)
@@ -205,18 +211,16 @@ func withMissingChanges(run runner, base string, missing []string, changes []sna
 }
 
 // now lists the tracked files and reads the wanted ones from the working tree, never outside the top folder.
-func now(run runner, top string, wants snapshot.Wants, source *snapshot.Source) ([]snapshot.Entry, error) {
-	output, err := run(nil, "ls-files", "-s", "-z")
-	if err != nil {
-		return nil, gitFailed(err)
-	}
+func now(top string, files []trackedEntry, own fileRead, ownAt int, wants snapshot.Wants, source *snapshot.Source) ([]snapshot.Entry, error) {
 	root, err := os.OpenRoot(top)
 	if err != nil {
 		return nil, gitFailed(err)
 	}
 	defer func() { _ = root.Close() }()
-	files := parseTracked(output, 1)
-	read := readAll(root, files, wants)
+	read := readAll(root, files, ownAt, wants)
+	if ownAt >= 0 {
+		read[ownAt] = own // the one read that also chose the base and the files the entries select
+	}
 	var entries []snapshot.Entry
 	for i, tracked := range files {
 		if tracked.mode == modeSubmodule {
@@ -243,6 +247,21 @@ func now(run runner, top string, wants snapshot.Wants, source *snapshot.Source) 
 	return entries, nil
 }
 
+// readOwn reads the head's own file once, when it is tracked as a regular file, and gives its place among the tracked
+// files, or -1.
+func readOwn(top string, files []trackedEntry, wants snapshot.Wants) (own fileRead, at int, err error) {
+	at = slices.IndexFunc(files, func(f trackedEntry) bool { return f.path == wants.BaseFile })
+	if at < 0 || !regular(files[at].mode) {
+		return fileRead{}, -1, nil
+	}
+	root, err := os.OpenRoot(top)
+	if err != nil {
+		return fileRead{}, -1, gitFailed(err)
+	}
+	defer func() { _ = root.Close() }()
+	return readTracked(root, wants.BaseFile, wants), at, nil
+}
+
 // fileRead is what reading one tracked file found: its content when the snapshot wants it, else only whether it
 // exists (err holds os.ErrNotExist when it does not).
 type fileRead struct {
@@ -251,15 +270,16 @@ type fileRead struct {
 	err     error
 }
 
-// readAll reads the regular tracked files of the working tree, one goroutine per processor, each taking every n-th
-// folder: a folder is opened once and its files by name, since opening a path through the root opens each of its
-// folders again (swc, 83,143 files: 5.9 s by one reader opening paths). The results keep the order of the files.
-func readAll(root *os.Root, files []trackedEntry, wants snapshot.Wants) []fileRead {
+// readAll reads the regular tracked files of the working tree but the own file at ownAt, read already, one goroutine
+// per processor, each taking every n-th folder: a folder is opened once and its files by name, since opening a path
+// through the root opens each of its folders again (swc, 83,143 files: 5.9 s by one reader opening paths). The
+// results keep the order of the files.
+func readAll(root *os.Root, files []trackedEntry, ownAt int, wants snapshot.Wants) []fileRead {
 	read := make([]fileRead, len(files))
 	var folders []string
 	inFolder := map[string][]int{}
 	for i, f := range files {
-		if !regular(f.mode) {
+		if !regular(f.mode) || i == ownAt {
 			continue
 		}
 		folder := path.Dir(f.path)
@@ -370,11 +390,17 @@ func before(run runner, base string, changes []snapshot.Change, wants snapshot.W
 		return nil, nil, nil, gitFailed(err)
 	}
 	changed := map[string]bool{}
+	renamedTo := map[string]string{} // a base path the change renames, to its path now
 	for _, change := range changes {
 		changed[change.Path] = true
 		if change.From != "" {
 			changed[change.From] = true
+			renamedTo[change.From] = change.Path
 		}
+	}
+	wantedAt := func(path string) bool { // a renamed file is read at the base when it is wanted now
+		to, renamed := renamedTo[path]
+		return wants.Path(path) || renamed && wants.Path(to)
 	}
 	var wanted []string
 	objects := map[string]string{}
@@ -384,7 +410,7 @@ func before(run runner, base string, changes []snapshot.Change, wants snapshot.W
 			continue
 		}
 		entries = append(entries, snapshot.Entry{Path: tracked.path})
-		if changed[tracked.path] && wants.Path(tracked.path) {
+		if changed[tracked.path] && wantedAt(tracked.path) {
 			wanted = append(wanted, tracked.object)
 			objects[tracked.path] = tracked.object
 		}
