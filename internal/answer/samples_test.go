@@ -374,7 +374,7 @@ func printedIn(t *testing.T, q answer.Questions, marker string) string {
 		t.Fatal(err)
 	}
 	answers := []answer.Answer{status, report}
-	for _, list := range [][]answer.Mark{report.Marks, report.Standing, report.Resolved, report.Acknowledged} {
+	for _, list := range [][]answer.Mark{report.Marks, report.ReportOnly, report.Touched, report.Standing, report.Resolved, report.Acknowledged} {
 		for _, m := range list {
 			explained, err := q.Explain(ctx, aRepository(), "main", m.ID)
 			if err != nil {

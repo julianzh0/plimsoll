@@ -36,8 +36,9 @@ type bannedTable struct {
 }
 
 // readBanned reads the banned table's value. An entry with a fault, and every entry that shares its name with
-// another, is named by its position and not applied; the others apply.
-func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTable {
+// another, is named by its position and not applied; the others apply. A table read for the comparison alone (the
+// base's) gives its declarations and nothing applies: none of its patterns is parsed.
+func readBanned(b conventions.Bans, value any, declaredKinds []string, applying bool) bannedTable {
 	t := bannedTable{declared: map[string][]string{}}
 	items, isList := value.([]any)
 	if !isList {
@@ -45,12 +46,7 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 		t.problems = []string{fmt.Sprintf("`%s` is not a list of tables, so none of its entries is applied", b.Table)}
 		return t
 	}
-	type read struct {
-		at    int
-		ban   Ban
-		fault string
-	}
-	var entries []read
+	var entries []readEntry
 	positions := map[string][]string{}
 	for i, item := range items {
 		at := i + 1
@@ -66,23 +62,41 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 			positions[name] = append(positions[name], fmt.Sprint(at))
 		}
 		ban.at = at
-		entries = append(entries, read{at: at, ban: ban, fault: fault})
+		entries = append(entries, readEntry{at: at, ban: ban, fault: fault})
 	}
-	size, paths := 0, map[string]bool{}
+	if applying {
+		t.admit(b, entries, positions)
+	}
+	return t
+}
+
+// readEntry is one entry of the table as read: its position, its ban and the fault that refuses it, if any.
+type readEntry struct {
+	at    int
+	ban   Ban
+	fault string
+}
+
+// admit applies the entries in file order, each charged before it is compiled, a refused one too; an entry sharing its
+// name with another is refused. Past the table's bounds nothing applies.
+func (t *bannedTable) admit(b conventions.Bans, entries []readEntry, positions map[string][]string) {
+	size, paths, listed := 0, map[string]bool{}, len(t.problems)
 	for _, e := range entries {
 		if len(positions[e.ban.Name]) > 1 {
 			continue
 		}
-		if e.fault == "" { // admitted in file order: each pattern is charged before it is compiled, a refused one too
+		if e.fault == "" {
 			var cost int
 			e.ban, cost, e.fault = charged(e.ban, (b.Memory-size)/instructionBytes)
 			size += cost
 			for _, p := range slices.Concat(e.ban.Files, e.ban.Allowed) {
-				paths[p.Text()] = true
+				if e.fault == "" { // a refused entry's path patterns are never tried
+					paths[p.Text()] = true
+				}
 			}
 			if size > b.Memory || len(paths) > b.PathPatterns {
-				t.applied = nil
-				t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` holds more than one question may compile and try (at most %d MiB "+
+				t.applied = nil // one line for the whole table, whatever entries came before: their order changes nothing
+				t.problems = append(t.problems[:listed], fmt.Sprintf("`[[%s]]` holds more than one question may compile and try (at most %d MiB "+
 					"for its patterns compiled and searched for, and %d distinct path patterns), so none of its entries is applied",
 					b.Table, b.Memory>>20, b.PathPatterns))
 				break
@@ -100,7 +114,6 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTab
 				b.Table, strings.Join(at[:len(at)-1], ", "), at[len(at)-1], name))
 		}
 	}
-	return t
 }
 
 // charged is an entry made ready to be charged and matched: its compiled size, counted to at most limit instructions,
@@ -125,6 +138,9 @@ func charged(ban Ban, limit int) (Ban, int, string) {
 
 const noExpression = "`pattern` is no regular expression"
 
+// withCapture is a pattern with an empty capture in front of all of it, a top-level alternation included.
+func withCapture(text string) string { return "()(?:" + text + ")" }
+
 // compiledBans are a table's applied entries built, each once a question for the head alone (a table may compile to
 // as much as one pattern Go accepts).
 func compiledBans(b conventions.Bans, bans []Ban) (built []Ban, problems []string) {
@@ -133,7 +149,7 @@ func compiledBans(b conventions.Bans, bans []Ban) (built []Ban, problems []strin
 		// each class's runes copied for every instruction ('^\pL{900}' holds 170 times its program, go1.27.4), and no
 		// caller can skip it, while a program that starts with a capture, as the empty one in front makes each one, matches
 		// the same text and is never built twice; remove when a Go release lets a caller skip the one-pass copy.
-		pattern, err := regexp.Compile("()" + ban.text) // parsed already, within the bound: it builds
+		pattern, err := regexp.Compile(withCapture(ban.text)) // parsed already, within the bound: it builds
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, ban.at, noExpression))
 			continue
@@ -251,12 +267,18 @@ func canonicalValue(value any) string {
 }
 
 // changedEntries counts the names declared on both sides whose entries differ.
-func changedEntries(now, before map[string][]string) int {
-	changed := 0
+func changedEntries(now, before map[string][]string) []string {
+	var changed []string
 	for name, texts := range now {
 		if old, found := before[name]; found && !slices.Equal(slices.Sorted(slices.Values(texts)), slices.Sorted(slices.Values(old))) {
-			changed++
+			changed = append(changed, name)
 		}
 	}
+	slices.Sort(changed)
 	return changed
+}
+
+// distinct is the names once each, sorted: entries sharing a name are counted as one name, as none of them applies.
+func distinct(names []string) []string {
+	return slices.Compact(slices.Sorted(slices.Values(names)))
 }

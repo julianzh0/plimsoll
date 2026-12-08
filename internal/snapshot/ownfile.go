@@ -22,10 +22,10 @@ type DeclaredValues struct {
 	// Ordered says the order of the table's entries decides what they do; OrderChanged that it changed: the entries
 	// both sides name stand in another order.
 	Ordered, OrderChanged bool
-	// Entries says the values are the names of a list of tables, written [[Table]]; Changed counts the names
-	// declared on both sides whose entries differ.
+	// Entries says the values are the distinct names of a list of tables, written [[Table]]; Changed is the names
+	// declared on both sides whose entries differ, sorted.
 	Entries      bool
-	Changed      int
+	Changed      []string
 	Compared     bool
 	UnreadAtBase bool
 }
@@ -107,8 +107,8 @@ func counted(n int, one, many string) string {
 // readOwnFile reads one side's own file: its limits and its text keys. A file that is not valid TOML applies nothing;
 // its problem names the line, never its text. In a valid file, a table, a key or a value it does not read is a problem
 // phrase, and what it names keeps plimsoll's default. Values are brought to their form; one without it is counted,
-// never kept.
-func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []string) ownFile {
+// never kept. Its [[banned]] entries apply when applying; otherwise they are read as declarations alone.
+func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []string, applying bool) ownFile {
 	o := ownFile{
 		limits: map[string]float64{}, values: map[string][]string{}, unusable: map[string]int{}, unread: map[string]bool{},
 		single: map[string]string{}, tracked: tracked,
@@ -178,7 +178,7 @@ func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []s
 	}
 	o.problems = append(o.problems, o.tests.problems(rules.TestsTable)...)
 	if value, set := document[rules.Banned.Table]; set {
-		o.bans = readBanned(rules.Banned, value, o.tests.names())
+		o.bans = readBanned(rules.Banned, value, o.tests.names(), applying)
 		o.problems = append(o.problems, o.bans.problems...)
 	}
 	slices.Sort(o.problems)
@@ -322,7 +322,7 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 	}
 	if len(now.bans.names) > 0 || len(before.bans.names) > 0 {
 		declared = append(declared, DeclaredValues{
-			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: now.bans.names, Before: before.bans.names,
+			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: distinct(now.bans.names), Before: distinct(before.bans.names),
 			Whole: true, Entries: true, Changed: changedEntries(now.bans.declared, before.bans.declared), UnreadAtBase: before.bans.unread,
 			Compared: !now.unreadable && !before.unreadable && !now.bans.unread && !before.bans.unread,
 		})

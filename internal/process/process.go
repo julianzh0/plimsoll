@@ -191,7 +191,7 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 	var marks []answer.Mark
 	for _, d := range s.Declarations {
 		added, removed := answer.Added(d.Before, d.Now), answer.Added(d.Now, d.Before)
-		if !d.Compared || len(added)+len(removed) == 0 && !d.OrderChanged && d.Changed == 0 {
+		if !d.Compared || len(added)+len(removed) == 0 && !d.OrderChanged && len(d.Changed) == 0 {
 			continue
 		}
 		named := slices.DeleteFunc(slices.Clone(added), func(v string) bool { return slices.Contains(d.Hidden, v) })
@@ -201,10 +201,10 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 		switch {
 		case d.OrderChanged:
 			unit += " and the order of the kinds"
-		case d.Changed == 1:
+		case len(d.Changed) == 1:
 			unit += " and the rule of 1 entry"
-		case d.Changed > 1:
-			unit += fmt.Sprintf(" and the rules of %d entries", d.Changed)
+		case len(d.Changed) > 1:
+			unit += fmt.Sprintf(" and the rules of %d entries", len(d.Changed))
 		}
 		marks = append(marks, answer.Mark{
 			ID:         answer.ID(name, ruleDeclarationChange, d.Key),

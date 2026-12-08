@@ -368,6 +368,7 @@ runs: scan
 | `TestBuildReadsTheBannedTableOfTheOwnFile` | `internal/snapshot/banned_test.go` | unit | — | G-2 |
 | `TestTheBannedTableIsComparedByNameAndCanonicalText` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestATableNamingTooManyPathPatternsIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
 | `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
 | `TestBuiltPatternsHoldNoMoreThanTheirCharge` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
 | `TestTheTestsTableReadsBackWhatWasWritten` | `internal/snapshot/ownfile_test.go` | unit | — | — |

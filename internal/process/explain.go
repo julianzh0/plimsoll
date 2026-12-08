@@ -105,9 +105,13 @@ func tableEvidence(ownFile string, d snapshot.DeclaredValues) []string {
 		}
 		return answer.Agree(len(values), "entry", "entries")
 	}
+	table := "[" + d.Table + "]"
+	if d.Entries {
+		table = "[" + table + "]"
+	}
 	lines := []string{
-		fmt.Sprintf("`%s` `[%s]` at the base: %s", ownFile, d.Table, entries(d.Before)),
-		fmt.Sprintf("`%s` `[%s]` now: %s", ownFile, d.Table, entries(d.Now)),
+		fmt.Sprintf("`%s` `%s` at the base: %s", ownFile, table, entries(d.Before)),
+		fmt.Sprintf("`%s` `%s` now: %s", ownFile, table, entries(d.Now)),
 	}
 	if d.Ordered {
 		for _, side := range []struct {
@@ -134,6 +138,9 @@ func tableEvidence(ownFile string, d snapshot.DeclaredValues) []string {
 		if unnamed > 0 {
 			lines = append(lines, fmt.Sprintf("%s: %s", change.verb, answer.Agree(unnamed, "entry that is no plain identifier", "entries that are no plain identifiers")))
 		}
+	}
+	for _, name := range d.Changed {
+		lines = append(lines, fmt.Sprintf("changed: `%s`", name))
 	}
 	return lines
 }

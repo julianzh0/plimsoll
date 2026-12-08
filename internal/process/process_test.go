@@ -300,6 +300,14 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`, removed 1; 2 declared now, 2 at the base."}},
 		{"a ban's pattern changed and nothing else", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\n", "[[banned]]\nname = \"a\"\npattern = \"z\"\n",
 			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`; 1 declared now, 1 at the base."}},
+		{"a ban removed while another's name is doubled", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"a\"\npattern = \"x\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: removed 1; 1 declared now, 2 at the base."}},
+		{"a doubled name made one, a ban added", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"a\"\npattern = \"x\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`; 2 declared now, 1 at the base."}},
 		{"a ban's reason edited", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"r\"\n", "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"s\"\n", nil},
 	}
 	for _, tc := range cases {
@@ -330,6 +338,16 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 			evidence := strings.Join(Detector{}.Explain(swapped, mark), "\n")
 			if !strings.Contains(evidence, "at the base, 1 of 2: `unit: a/**`\nat the base, 2 of 2: `e2e: c/**`") || !strings.Contains(evidence, "now, 1 of 2: `e2e: c/**`\nnow, 2 of 2: `unit: a/**`") {
 				t.Errorf("kinds swapped: evidence %q, want both sides in their order", evidence)
+			}
+		}
+	}
+
+	changed, changedFindings := detect(t, snapshottest.Files(files("[[banned]]\nname = \"a\"\npattern = \"x\"\n"), files("[[banned]]\nname = \"a\"\npattern = \"z\"\n")))
+	for _, mark := range changedFindings.Marks {
+		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
+			evidence := strings.Join(Detector{}.Explain(changed, mark), "\n")
+			if !strings.Contains(evidence, "`.plimsoll.toml` `[[banned]]` at the base: 1 entry") || !strings.Contains(evidence, "changed: `a`") {
+				t.Errorf("a ban's pattern changed: evidence %q, want the table as a list of tables and the entry that changed", evidence)
 			}
 		}
 	}

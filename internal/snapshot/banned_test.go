@@ -124,13 +124,13 @@ func TestTheBannedTableIsComparedByNameAndCanonicalText(t *testing.T) {
 	}{
 		{"nothing changed but the reason and the order of keys, lists and entries",
 			"[[banned]]\nname = \"gone\"\npattern = \"(\"\n[[banned]]\nfiles = [\"cmd/**\", \"src/**\"]\npattern = \"x\"\nname = \"a\"\nreason = \"new\"\n",
-			snapshot.DeclaredValues{Now: []string{"gone", "a"}, Before: []string{"a", "gone"}}},
+			snapshot.DeclaredValues{Now: []string{"a", "gone"}, Before: []string{"a", "gone"}}},
 		{"one added, one removed, one changed in its pattern only",
 			"[[banned]]\nname = \"a\"\npattern = \"y\"\nfiles = [\"src/**\", \"cmd/**\"]\n[[banned]]\nname = \"new\"\npattern = \"z\"\n",
-			snapshot.DeclaredValues{Now: []string{"a", "new"}, Before: []string{"a", "gone"}, Changed: 1}},
+			snapshot.DeclaredValues{Now: []string{"a", "new"}, Before: []string{"a", "gone"}, Changed: []string{"a"}}},
 		{"a second entry of one name changes it",
 			base + "[[banned]]\nname = \"a\"\npattern = \"x\"\nfiles = [\"src/**\", \"cmd/**\"]\n",
-			snapshot.DeclaredValues{Now: []string{"a", "gone", "a"}, Before: []string{"a", "gone"}, Changed: 1}},
+			snapshot.DeclaredValues{Now: []string{"a", "gone"}, Before: []string{"a", "gone"}, Changed: []string{"a"}}},
 	}
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(map[string]string{".plimsoll.toml": base}, map[string]string{".plimsoll.toml": tc.now}), conventions.Default(), snapshottest.Readings(t))
@@ -147,6 +147,19 @@ func TestTheBannedTableIsComparedByNameAndCanonicalText(t *testing.T) {
 
 // A table whose patterns together, compiled and searched for, would take more than one question may hold is not
 // applied, and the question neither keeps nor builds them: each pattern alone is one Go accepts.
+func TestATableNamingTooManyPathPatternsIsNotApplied(t *testing.T) {
+	rules := conventions.Default()
+	var own strings.Builder
+	for i := range rules.Banned.PathPatterns + 1 {
+		fmt.Fprintf(&own, "[[banned]]\nname = \"b%d\"\npattern = 'x'\nfiles = [\"n%d/**\"]\n", i, i)
+	}
+	tracked := map[string]string{".plimsoll.toml": own.String(), "src/a.go": "package a\n"}
+	s := snapshot.Build(snapshottest.Files(tracked, tracked), rules, snapshottest.Readings(t))
+	if len(s.Bans) > 0 || !slices.ContainsFunc(s.OwnFileProblems, func(p string) bool { return strings.Contains(p, "so none of its entries is applied") }) {
+		t.Errorf("applied %d entries, problems %q; want the table named as not applied", len(s.Bans), s.OwnFileProblems)
+	}
+}
+
 func TestATableTooLargeToCompileIsNotApplied(t *testing.T) {
 	drawn := 0
 	text := func() string { // a long text that shares no prefix with another, so the search keeps all of it
@@ -195,6 +208,14 @@ func TestATableTooLargeToCompileIsNotApplied(t *testing.T) {
 		}
 		if all := float64(c.entries) * float64(one); float64(held) > all/4 || float64(total) > all {
 			t.Errorf("%s: the question held %d bytes and built %d, the entries compiled %.0f; want under a quarter and under all", c.name, held, total, all)
+		}
+		const faulty = "[[banned]]\npattern = 'x'\n" // an entry with no name, first or last
+		var problems [2][]string
+		for i, table := range []string{faulty + own.String(), own.String() + faulty} {
+			problems[i] = snapshot.Build(snapshottest.Files(nil, map[string]string{".plimsoll.toml": table}), conventions.Default(), snapshottest.Readings(t)).OwnFileProblems
+		}
+		if !slices.Equal(problems[0], problems[1]) {
+			t.Errorf("%s: problems %q with a faulty entry first, %q with it last; want the same", c.name, problems[0], problems[1])
 		}
 	}
 }

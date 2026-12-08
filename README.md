@@ -155,14 +155,15 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   starts no file monitor, runs no filter and fetches nothing from a remote.
 - **trust**: G-2. no answer shows the content of a file or the value of a setting: only names, paths, line numbers and
   counts, and, from the repository's own `.plimsoll.toml`, its limits, the declared values that are plain paths,
-  file-name patterns or branch names, import rules rebuilt from their two plain paths, key and table names that are
-  plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
+  file-name patterns or branch names, import rules rebuilt from their two plain paths, key and table names and
+  `[[banned]]` entry names that are plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
   identifiers in their strict form (letters, digits and the punctuation of paths, functions, pairs and import rules;
   never a space or a quote); a folder or identifier with other characters only when it equals a tracked path or an item
   the answer holds, and otherwise only its key and position or a count; never a name, a value, a pattern or an
   identifier of that file over its length bound (for an import rule, either of its two folders): of such a one, at most
   its key and position, a note that does not repeat it, or a count; never a TOML decoder's message; never the reason
-  of an acknowledged entry; and function names. Documentation and configuration files are read for their words alone, to
+  of an acknowledged entry; never a `[[banned]]` entry's pattern, reason or compile error; and function
+  names. Documentation and configuration files are read for their words alone, to
   see whether they name code a change added, and root licence files for the names of their copyright holders. Code files
   are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
   adds no such name, declaration or import text to any answer. Content plimsoll does not need is never read.

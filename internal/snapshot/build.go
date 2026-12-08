@@ -25,7 +25,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	beforeEntries := unchangedFromNow(source.Before, source.Now, changed)
 	nowContent, beforeContent := contentOf(source.Now), contentOf(beforeEntries)
 	tracked := trackedPaths(nowContent, beforeContent)
-	ownNow, ownBefore := readOwnFile(rules, nowContent, tracked), readOwnFile(rules, beforeContent, tracked)
+	ownNow, ownBefore := readOwnFile(rules, nowContent, tracked, true), readOwnFile(rules, beforeContent, tracked, false)
 	layout := ownLayout(declaredLayout(rules, nowContent, beforeContent, tracked), rules, ownNow, tracked)
 	importRules, ruleRecords := importRules(rules, ownNow)
 	layout.Rules = ruleRecords

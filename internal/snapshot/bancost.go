@@ -15,7 +15,7 @@ const (
 )
 
 // memoryOf is the bytes an entry's pattern takes compiled, with its runes kept once for each node however often it is
-// repeated, and the bytes the search for its texts takes, at most.
+// repeated and its text as compiled (a Regexp keeps it), and the bytes the search for its texts takes, at most.
 func memoryOf(parsed *syntax.Regexp, ban Ban) int {
 	var runes func(re *syntax.Regexp) int
 	runes = func(re *syntax.Regexp) int {
@@ -29,14 +29,14 @@ func memoryOf(parsed *syntax.Regexp, ban Ban) int {
 	for _, text := range ban.texts {
 		texts += len(text)
 	}
-	return patternBytes + int(ban.program)*instructionBytes + runes(parsed)*runeBytes + texts*searchBytes
+	return patternBytes + len(withCapture(ban.text)) + int(ban.program)*instructionBytes + runes(parsed)*runeBytes + texts*searchBytes
 }
 
 // compiledSize is at least the number of instructions Go's regexp package builds for a parsed pattern, counted on the
 // parsed form before anything is simplified or built, so that a pattern too large is refused without building it.
 // The count saturates: once it passes limit, it is limit+1.
 func compiledSize(re *syntax.Regexp, limit int) int {
-	return min(4+instructions(re, limit), limit+1) // the program's first instruction fails, its last matches; the capture compiledBans puts in front
+	return min(5+instructions(re, limit), limit+1) // the program's first instruction fails, its last matches; the empty capture compiledBans puts in front is three
 }
 
 func instructions(re *syntax.Regexp, limit int) int {

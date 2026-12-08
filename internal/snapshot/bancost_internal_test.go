@@ -49,7 +49,11 @@ func TestCompiledSizeIsNeverBelowTheBuiltProgram(t *testing.T) {
 		if err != nil {
 			continue
 		}
-		program, err := syntax.Compile(parsed.Simplify())
+		built, err := syntax.Parse(withCapture(text), syntax.Perl) // as the entry is compiled, with its capture in front
+		if err != nil {
+			continue
+		}
+		program, err := syntax.Compile(built.Simplify())
 		if err != nil {
 			continue
 		}
@@ -69,7 +73,7 @@ func TestBuiltPatternsHoldNoMoreThanTheirCharge(t *testing.T) {
 		for i := range value {
 			value[i] = map[string]any{"name": "b" + strconv.Itoa(i), "pattern": text}
 		}
-		table := readBanned(bans, value, nil)
+		table := readBanned(bans, value, nil, true)
 		charged := 0
 		for _, ban := range table.applied {
 			parsed, err := syntax.Parse(ban.text, syntax.Perl)
