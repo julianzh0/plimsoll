@@ -4,7 +4,6 @@ import (
 	"math"
 	"math/rand/v2"
 	"regexp/syntax"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -82,14 +81,10 @@ func TestBuiltPatternsHoldNoMoreThanTheirCharge(t *testing.T) {
 			}
 			charged += memoryOf(parsed, ban)
 		}
-		var before, after runtime.MemStats
-		runtime.GC()
-		runtime.ReadMemStats(&before)
-		built, problems := compiledBans(bans, table.applied)
-		runtime.GC()
-		runtime.ReadMemStats(&after)
-		runtime.KeepAlive(built)
-		if held := after.HeapAlloc - min(before.HeapAlloc, after.HeapAlloc); len(built) != entries || held > uint64(charged) {
+		var built []Ban
+		var problems []string
+		held, _ := HeapUsedBy(func() any { built, problems = compiledBans(bans, table.applied); return built })
+		if len(built) != entries || held > uint64(charged) {
 			t.Errorf("compiledBans(%d x %.12q) built %d (problems %q) holding %d bytes; want %d built within the %d charged",
 				entries, text, len(built), problems, held, entries, charged)
 		}

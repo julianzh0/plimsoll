@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"regexp"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -182,27 +181,19 @@ func TestATableTooLargeToCompileIsNotApplied(t *testing.T) {
 			fmt.Fprintf(&own, "[[banned]]\nname = \"b%d\"\npattern = '%s'\n", i, patterns[i])
 		}
 		source := snapshottest.Files(nil, map[string]string{".plimsoll.toml": own.String(), "src/a.go": "package a\n" + patterns[0]})
-		allocated := func(build func() any) (held, total uint64) {
-			var before, after runtime.MemStats
-			runtime.GC()
-			runtime.ReadMemStats(&before)
-			kept := build()
-			runtime.GC()
-			runtime.ReadMemStats(&after)
-			runtime.KeepAlive(kept)
-			return after.HeapAlloc - min(before.HeapAlloc, after.HeapAlloc), after.TotalAlloc - before.TotalAlloc
-		}
 		const copies = 64 // one pattern alone is too small to tell from the heap's noise
-		one, _ := allocated(func() any {
+		one, _ := snapshot.HeapUsedBy(func() any {
 			kept := make([]*regexp.Regexp, copies)
 			for i := range kept {
 				kept[i] = regexp.MustCompile(patterns[i])
 			}
 			return kept
 		})
-		one /= copies
+		if one /= copies; one == 0 { // compiling frees nothing that was there before, so 0 is a reading of something else
+			t.Fatalf("%s: %d compiled patterns held no bytes; want the heap reading to see them", c.name, copies)
+		}
 		var s snapshot.Snapshot
-		held, total := allocated(func() any { s = snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)); return s })
+		held, total := snapshot.HeapUsedBy(func() any { s = snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)); return s })
 		if len(s.Bans) > 0 || !slices.ContainsFunc(s.OwnFileProblems, func(p string) bool { return strings.Contains(p, "so none of its entries is applied") }) {
 			t.Errorf("%s: applied %d entries, problems %q; want the table named as not applied", c.name, len(s.Bans), s.OwnFileProblems)
 		}
