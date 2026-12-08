@@ -294,6 +294,25 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		{"a kind's patterns reordered", ruleDeclarationChange, "[tests]\nunit = [\"a/**\", \"b/**\"]\n", "[tests]\nunit = [\"b/**\", \"a/**\"]\n", nil},
 		{"the table removed now", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\n", "[limits]\nfile_lines = 1500\n",
 			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: removed 1; 0 declared now, 1 at the base."}},
+		{"a ban added, one changed in its pattern only, one removed", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`, removed 1; 2 declared now, 2 at the base."}},
+		{"a ban's pattern changed and nothing else", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\n", "[[banned]]\nname = \"a\"\npattern = \"z\"\n",
+			[]string{"This change altered the rule of 1 of the banned entries declared in `.plimsoll.toml`; 1 declared now, 1 at the base."}},
+		{"two bans' patterns changed and nothing else", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"b\"\npattern = \"y\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"b\"\npattern = \"w\"\n",
+			[]string{"This change altered the rules of 2 of the banned entries declared in `.plimsoll.toml`; 2 declared now, 2 at the base."}},
+		{"a ban removed while another's name is doubled", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"a\"\npattern = \"x\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: removed 1; 1 declared now, 2 at the base."}},
+		{"a doubled name made one, a ban added", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"a\"\npattern = \"x\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`; 2 declared now, 1 at the base."}},
+		{"a ban's reason edited", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"r\"\n", "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"s\"\n", nil},
 	}
 	for _, tc := range cases {
 		s, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))
@@ -325,6 +344,15 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 				t.Errorf("kinds swapped: evidence %q, want both sides in their order", evidence)
 			}
 		}
+	}
+
+	changed, changedFindings := detect(t, snapshottest.Files(files("[[banned]]\nname = \"a\"\npattern = \"x\"\n"), files("[[banned]]\nname = \"a\"\npattern = \"z\"\n")))
+	at := slices.IndexFunc(changedFindings.Marks, func(m answer.Mark) bool { return answer.RuleOf(m.ID) == ruleDeclarationChange })
+	if at < 0 {
+		t.Fatalf("a ban's pattern changed: marks %v, want a declaration change", changedFindings.Marks)
+	}
+	if evidence := strings.Join(Detector{}.Explain(changed, changedFindings.Marks[at]), "\n"); !strings.Contains(evidence, "`.plimsoll.toml` `[[banned]]` at the base: 1 entry") || !strings.Contains(evidence, "changed: `a`") {
+		t.Errorf("a ban's pattern changed: evidence %q, want the table as a list of tables and the entry that changed", evidence)
 	}
 
 	added, addedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\n"), files("[tests]\nunit = [\"a/**\", \"b/**\"]\n")))
@@ -363,7 +391,7 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 	}
 
 	s, f = detect(t, snapshottest.Files(files("[acknowledged]\n"+acknowledgedLines("a", "z")), files("[acknowledged]\n"+acknowledgedLines("a", "b", "c"))))
-	at := slices.IndexFunc(f.Marks, func(m answer.Mark) bool { return m.ID == "process.declaration-change:acknowledged" })
+	at = slices.IndexFunc(f.Marks, func(m answer.Mark) bool { return m.ID == "process.declaration-change:acknowledged" })
 	tableEvidence := []string{"`.plimsoll.toml` `[acknowledged]` at the base: 2 entries", "`.plimsoll.toml` `[acknowledged]` now: 3 entries",
 		"added: `links.cycle:b`", "added: `links.cycle:c`", "removed: `links.cycle:z`"}
 	if at < 0 || f.Marks[at].Hint != "compare the `[acknowledged]` table of `.plimsoll.toml` at the base and now." || !slices.Equal((Detector{}).Explain(s, f.Marks[at]), tableEvidence) {

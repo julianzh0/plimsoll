@@ -54,7 +54,7 @@ What it could not see is always named under "not analysed".
 | `process.planning-file:<path>` | a file under a planning or review path (below, and those `.plimsoll.toml` declares) is tracked now and was not at the base; or a Markdown file the change added has a working-note name (below; candidate) | repositories hold no planning records; for a name, notes about one change do not belong in the merged repository |
 | `process.doc-churn:repository` | over the commits since the base, documentation churn is above product plus test churn | documentation above code |
 | `process.limit-change:<key>` | `.plimsoll.toml` sets a limit to another value now than at the base, so a change that raised a limit to clear a mark says so | any change |
-| `process.declaration-change:<key>` | `.plimsoll.toml` declares other values under a key of `[layout]`, `[ignore]`, `[imports]` or `[defaults]`, other entries in `[acknowledged]` (the key is then `acknowledged`), or other kinds, patterns or an other order of kinds in `[tests]` (the key is then `tests`), now than at the base; editing only a reason, or the order of one kind's patterns, is no change | any change |
+| `process.declaration-change:<key>` | `.plimsoll.toml` declares other values under a key of `[layout]`, `[ignore]`, `[imports]` or `[defaults]`, other entries in `[acknowledged]` (the key is then `acknowledged`), or other kinds, patterns or an other order of kinds in `[tests]` (the key is then `tests`), or other entries in `[[banned]]`, by name or by any key but `reason` (the key is then `banned`), now than at the base; editing only a reason, or the order of one kind's patterns, is no change | any change |
 | `settings.defined-twice:<NAME>` | a name on two or more lines of `.env.example` that are not commented out (candidate) | plimsoll's rule: one name, one setting |
 | `settings.compose-only:<NAME>` | a compose `environment` key that takes its value from the host (no value, or `$`) and that `.env.example` does not name (candidate) | the three lists agree |
 | `co-change.pair:<a>+<b>` | two code files changed together in at least 5 usable commits and did not at the base (new), or their share of the commits that touched either rose by at least 0.1 (grown). The mark shows that share and comes after every other mark | 5 shared commits, plimsoll's rule |
@@ -248,3 +248,29 @@ note names the kinds in order with their patterns in use: each kind's patterns t
 - What no path expresses cannot be declared: pytest markers, JUnit tags, xUnit traits, Go build tags that file names
   do not follow, CTest labels, test code inside product files (Rust's `#[cfg(test)]` lines count as no declared
   kind). Benchmarks are not a kind of test code.
+
+#### Banned text
+
+`[[banned]]` lists text the repository's own rules already ban, each entry with its reason.
+
+```toml
+[[banned]]
+name = "no-print"                 # what marks call the entry
+pattern = '\bprint\('             # a Go regular expression, put to one line at a time
+matches = "code"                  # or "comments"; "code" when left out
+files = ["**/*.sh", "tools/**"]   # path patterns as in [tests]; the code files when left out
+kinds = ["product"]               # product, test, or a kind [tests] declares; any role when left out
+allowed = ["src/log/**"]          # path patterns it does not reach
+reason = "logging goes through src/log"
+```
+
+- `name` and `pattern` are required. A name is 1 to 200 ASCII letters, digits, `_` and `-`. A pattern is what Go's
+  `regexp` compiles and must not match empty text anywhere in a line (`x*` and `\b` cannot), nor need
+  a line feed or carriage return, as each line is matched without its end; it is never printed. `reason` is for the file's readers and is
+  never printed either. Any other key, a value of the wrong type, an empty list or one bad value in a list refuses that
+  entry alone, named under "not analysed" by its position; entries sharing a name are all refused. `product` and
+  `test` always mean the built-in roles, so a `[tests]` kind of either name cannot be named in `kinds`.
+- A table whose patterns, compiled and with the search for their texts, take more memory than Go accepts for one
+  pattern's instructions (128 MiB), or that names more than 100 distinct path patterns, applies none of its entries;
+  which entries run never depends on their order.
+- A change to an entry's name or to any key but `reason` is a `process.declaration-change:banned` mark.

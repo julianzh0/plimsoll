@@ -100,6 +100,12 @@ only = ["src/domain -> src/shared"]         # code under the first folder import
 integration = ["**/*_integration_test.go", "tests/integration/**"]
 e2e = ["e2e/**"]
 unit = ["**/*_test.go", "tests/**"]
+
+[[banned]]                                  # text your own rules ban, each entry with its reason
+name = "no-print"
+pattern = '\bprint\('
+allowed = ["src/log/**"]
+reason = "logging goes through src/log"
 ```
 
 | Key | What it declares |
@@ -116,6 +122,7 @@ unit = ["**/*_test.go", "tests/**"]
 | `never`, `only` under `[imports]` | Import rules, each `"<folder> -> <folder>"` (below) |
 | an entry of `[tests]` | A kind of test code by the repository's own name (letters, digits, `_`, `-`) and its path patterns from the root: `*` and `?` within one folder level, `**` for any depth (`e2e/**`, `**/*IT.java`). A test-code file belongs to the first kind listed that matches it; `report` counts each kind's test lines and the rest. A kind never makes a file test code: declare that in `[layout]` |
 | `base` | The branch, remote branch or tag a question without a base compares with. A remote branch is named with its remote (`origin/main`): `main` alone finds no remote branch. A branch of the name comes before a remote branch, and a remote branch before a tag |
+| `[[banned]]` | Text the repository's rules already ban, each entry with its reason (`docs/rules.md`, "Banned text") |
 
 A declaration adds to the defaults and takes none away. The file switches no rule off: an acknowledged item is still
 measured and counted, only listed apart, and `[ignore]` is the one way to leave files out. Every mark names its
@@ -148,14 +155,15 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   starts no file monitor, runs no filter and fetches nothing from a remote.
 - **trust**: G-2. no answer shows the content of a file or the value of a setting: only names, paths, line numbers and
   counts, and, from the repository's own `.plimsoll.toml`, its limits, the declared values that are plain paths,
-  file-name patterns or branch names, import rules rebuilt from their two plain paths, key and table names that are
-  plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
+  file-name patterns or branch names, import rules rebuilt from their two plain paths, key and table names and
+  `[[banned]]` entry names that are plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
   identifiers in their strict form (letters, digits and the punctuation of paths, functions, pairs and import rules;
   never a space or a quote); a folder or identifier with other characters only when it equals a tracked path or an item
   the answer holds, and otherwise only its key and position or a count; never a name, a value, a pattern or an
   identifier of that file over its length bound (for an import rule, either of its two folders): of such a one, at most
   its key and position, a note that does not repeat it, or a count; never a TOML decoder's message; never the reason
-  of an acknowledged entry; and function names. Documentation and configuration files are read for their words alone, to
+  of an acknowledged entry; never a `[[banned]]` entry's pattern, reason or compile error; and function
+  names. Documentation and configuration files are read for their words alone, to
   see whether they name code a change added, and root licence files for the names of their copyright holders. Code files
   are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
   adds no such name, declaration or import text to any answer. Content plimsoll does not need is never read.
@@ -186,15 +194,18 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
 - **ownership**: G-12. the memory plimsoll answers with stays bounded however many questions a client sends at once: at
   most eight questions are answered at the same time and the others wait, holding only their request; the grammars
   parse one file at a time, each file within its own memory cap; a question that ends with more file readings kept than
-  a bound drops those last used by a question that began before it; and comparing two versions of a file takes memory
-  that grows with their length, never with its square. It promises nothing about the size of a repository, whose tree
+  a bound drops those last used by a question that began before it; comparing two versions of a file takes memory
+  that grows with their length, never with its square; and a `[[banned]]` table whose patterns, compiled and searched for,
+  take more memory than Go accepts for one pattern's instructions applies none of its entries and compiles no pattern
+  past that point. It promises nothing about the size of a repository, whose tree
   and history are held whole, or the number of repositories one server is asked about, each of which keeps its two
   latest histories.
 - **trust**: G-13. what an analysed repository declares or holds cannot multiply the work of one question: its tests
   table puts at most a fixed number of patterns to use and counts the rest as declared, not matched; a function is
   compared with at most a fixed number of the nearest base files that hold its name, and at most a fixed number of the
-  functions of one measure are compared with the code at the base, the others counted as not compared; a file of
-  functions declared inside each other, or a long run of macro names, costs what its size costs.
+  functions of one measure are compared with the code at the base, the others counted as not compared; a `[[banned]]`
+  table that names more than a fixed number of path patterns applies none of its entries; a file of functions
+  declared inside each other, or a long run of macro names, costs what its size costs.
 - **trust**: G-14. an answer's JSON stays within 23,300 bytes (the densest answer measured took 2.33 bytes per token,
   so it stays within the 10,000 tokens past which Claude Code warns about one tool's output), unless what its lists
   always keep is longer (below): a list too long ends

@@ -48,8 +48,9 @@ const (
 	splicedLines          // the lines are joined before escapes are read (C, C++)
 )
 
-// stringEnd reads an ordinary string from its opening quote as a compiler does and returns the offset after its
-// closing quote, or -1 when the string is still open at a line end or the text's end.
+// stringEnd reads an ordinary string from its opening quote by a model of how its compiler reads it, and returns the
+// offset after its closing quote, or -1 when the string is still open at a line end or the text's end. The model agrees
+// with go/scanner, CPython, node and clang on the texts tried; javac and csc were not run.
 func stringEnd(text string, continuation int) int {
 	lineEnd := func(i int) int { // the length of the line end at i, or 0
 		switch {
@@ -94,7 +95,7 @@ func stringEnd(text string, continuation int) int {
 	return -1
 }
 
-func TestAStringEndsWhereTheCompilerEndsIt(t *testing.T) {
+func TestAStringEndsWhereAModelOfItsCompilerEndsIt(t *testing.T) {
 	const alphabet = "a\\\"\r\n"
 	for file, c := range map[string]struct {
 		continuation int

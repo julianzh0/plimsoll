@@ -22,8 +22,12 @@ type DeclaredValues struct {
 	// Ordered says the order of the table's entries decides what they do; OrderChanged that it changed: the entries
 	// both sides name stand in another order.
 	Ordered, OrderChanged bool
-	Compared              bool
-	UnreadAtBase          bool
+	// Entries says the values are the distinct names of a list of tables, written [[Table]]; Changed is the names
+	// declared on both sides whose entries differ, sorted.
+	Entries      bool
+	Changed      []string
+	Compared     bool
+	UnreadAtBase bool
 }
 
 // ownFile is what one side's own file says.
@@ -38,6 +42,7 @@ type ownFile struct {
 	ack        acknowledged        // its acknowledged table
 	tracked    []string            // the tracked paths of either side, against which a widened value is checked
 	tests      testsTable          // its tests table
+	bans       bannedTable         // its banned table
 }
 
 // acknowledged is what one side's acknowledged table says: the identifiers in their form, sorted, those whose entry
@@ -102,8 +107,8 @@ func counted(n int, one, many string) string {
 // readOwnFile reads one side's own file: its limits and its text keys. A file that is not valid TOML applies nothing;
 // its problem names the line, never its text. In a valid file, a table, a key or a value it does not read is a problem
 // phrase, and what it names keeps plimsoll's default. Values are brought to their form; one without it is counted,
-// never kept.
-func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []string) ownFile {
+// never kept. Its [[banned]] entries apply when applying; otherwise they are read as declarations alone.
+func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []string, applying bool) ownFile {
 	o := ownFile{
 		limits: map[string]float64{}, values: map[string][]string{}, unusable: map[string]int{}, unread: map[string]bool{},
 		single: map[string]string{}, tracked: tracked,
@@ -130,6 +135,9 @@ func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []s
 	for _, name := range slices.Sorted(maps.Keys(document)) {
 		table, isTable := document[name].(map[string]any)
 		switch {
+		case name == rules.Banned.Table:
+			found = true
+			continue // read below, once the tests table names its kinds
 		case !isTable:
 			problem("%s lies outside a table", keyName(name))
 			continue
@@ -169,6 +177,10 @@ func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []s
 		problem("it holds no table plimsoll reads")
 	}
 	o.problems = append(o.problems, o.tests.problems(rules.TestsTable)...)
+	if value, set := document[rules.Banned.Table]; set {
+		o.bans = readBanned(rules.Banned, value, o.tests.names(), applying)
+		o.problems = append(o.problems, o.bans.problems...)
+	}
 	slices.Sort(o.problems)
 	o.problems = slices.Compact(o.problems)
 	return o
@@ -306,6 +318,13 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 			Table: rules.AcknowledgedTable, Key: rules.AcknowledgedTable, Name: rules.AcknowledgedName,
 			Now: nowIDs, Before: beforeIDs, Hidden: slices.Concat(now.ack.wideAll, before.ack.wideAll),
 			Whole: true, Compared: !now.unreadable && !before.unreadable,
+		})
+	}
+	if len(now.bans.declared) > 0 || len(before.bans.declared) > 0 {
+		declared = append(declared, DeclaredValues{
+			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: slices.Sorted(maps.Keys(now.bans.declared)), Before: slices.Sorted(maps.Keys(before.bans.declared)), // a shared name counts once
+			Whole: true, Entries: true, Changed: changedEntries(now.bans.declared, before.bans.declared), UnreadAtBase: before.bans.unread,
+			Compared: !now.unreadable && !before.unreadable && !now.bans.unread && !before.bans.unread,
 		})
 	}
 	if nowPairs, beforePairs := now.tests.pairs(), before.tests.pairs(); len(nowPairs) > 0 || len(beforePairs) > 0 {
