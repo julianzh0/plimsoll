@@ -67,7 +67,7 @@ func TestStringsAreLiteralPiecesAndTheirHolesCode(t *testing.T) {
 		// a Go raw string has no escape: a backslash before its closer is text
 		{"a.go", "`a\\` x `b`", []string{"=`a\\`", "@x", "=`b`"}},
 		// a backslash at a line's end goes on with a quoted string or f-string (an escaped CRLF is one); a Rust string
-		// holds line ends as written (ordinary double-quoted strings: TestAStringEndsWhereTheCompilerEndsIt)
+		// holds line ends as written (ordinary double-quoted strings: TestAStringEndsWhereAModelOfItsCompilerEndsIt)
 		{"a.ts", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "'a\\\nb' x", []string{"='a\\\nb'", "@x"}},
 		{"a.py", "f\"a\\\r\nb\" x", []string{"=f\"a\\\r\nb\"", "@x"}},

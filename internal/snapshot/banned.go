@@ -1,0 +1,246 @@
+package snapshot
+
+import (
+	"fmt"
+	"maps"
+	"regexp"
+	"regexp/syntax"
+	"slices"
+	"strings"
+
+	"github.com/julianzh0/plimsoll/internal/conventions"
+)
+
+// Ban is one applied entry of the own file's banned table: text that may not occur in the files it reaches.
+type Ban struct {
+	Name     string
+	Pattern  *regexp.Regexp            // built for the head's table only (see compiledBans)
+	at       int                       // its place in the table, from 1
+	text     string                    // the pattern as written
+	texts    []string                  // one of which every match holds (see required), or nil
+	program  int64                     // its compiled instructions, at most: matching one byte costs about as many units
+	Comments bool                      // matched in the comments rather than the code
+	Files    []conventions.PathPattern // the tracked files it reaches; nil for the code files
+	Kinds    []string                  // the roles of the code files it reaches; nil for every role
+	Allowed  []conventions.PathPattern // the paths it does not reach
+}
+
+// bannedTable is what one side's banned table says. Its entries are compared as declarations by name, every entry
+// with a usable name counted, whether it applies or not; no pattern is parsed for that.
+type bannedTable struct {
+	unread   bool                // the table has another shape than a list of tables
+	applied  []Ban               // in file order
+	names    []string            // one per entry with a usable name, in file order
+	declared map[string][]string // per usable name: the canonical texts of its entries
+	problems []string
+}
+
+// readBanned reads the banned table's value. An entry with a fault, and every entry that shares its name with
+// another, is named by its position and not applied; the others apply.
+func readBanned(b conventions.Bans, value any, declaredKinds []string) bannedTable {
+	t := bannedTable{declared: map[string][]string{}}
+	items, isList := value.([]any)
+	if !isList {
+		t.unread = true
+		t.problems = []string{fmt.Sprintf("`%s` is not a list of tables, so none of its entries is applied", b.Table)}
+		return t
+	}
+	type read struct {
+		at    int
+		ban   Ban
+		fault string
+	}
+	var entries []read
+	positions := map[string][]string{}
+	for i, item := range items {
+		at := i + 1
+		entry, isTable := item.(map[string]any)
+		if !isTable {
+			t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` entry %d is not a table, so it is not applied", b.Table, at))
+			continue
+		}
+		ban, fault := readBan(b, entry, declaredKinds)
+		if name := ban.Name; name != "" {
+			t.names = append(t.names, name)
+			t.declared[name] = append(t.declared[name], canonical(entry, "reason"))
+			positions[name] = append(positions[name], fmt.Sprint(at))
+		}
+		ban.at = at
+		entries = append(entries, read{at: at, ban: ban, fault: fault})
+	}
+	size, paths := 0, map[string]bool{}
+	for _, e := range entries {
+		if len(positions[e.ban.Name]) > 1 {
+			continue
+		}
+		if e.fault == "" { // admitted in file order: each pattern is charged before it is compiled, a refused one too
+			parsed, err := syntax.Parse(e.ban.text, syntax.Perl)
+			if err == nil {
+				e.ban.program = int64(compiledSize(parsed, (b.Memory-size)/instructionBytes))
+				e.ban.texts = required(parsed)
+				size += memoryOf(parsed, e.ban)
+			} else {
+				e.fault = noExpression
+			}
+			for _, p := range slices.Concat(e.ban.Files, e.ban.Allowed) {
+				paths[p.Text()] = true
+			}
+			if size > b.Memory || len(paths) > b.PathPatterns {
+				t.applied = nil
+				t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` holds more than one question may compile and try (at most %d MiB "+
+					"for its patterns compiled and searched for, and %d distinct path patterns), so none of its entries is applied",
+					b.Table, b.Memory>>20, b.PathPatterns))
+				break
+			}
+		}
+		if e.fault != "" {
+			t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, e.at, e.fault))
+			continue
+		}
+		t.applied = append(t.applied, e.ban)
+	}
+	for name, at := range positions {
+		if len(at) > 1 {
+			t.problems = append(t.problems, fmt.Sprintf("`[[%s]]` entries %s and %s share the name `%s`, so none of them is applied",
+				b.Table, strings.Join(at[:len(at)-1], ", "), at[len(at)-1], name))
+		}
+	}
+	return t
+}
+
+const noExpression = "`pattern` is no regular expression"
+
+// compiledBans are a table's applied entries built, each once a question for the head alone (a table may compile to
+// as much as one pattern Go accepts); an entry whose pattern matches empty text is named and left out.
+func compiledBans(b conventions.Bans, bans []Ban) (built []Ban, problems []string) {
+	for _, ban := range bans {
+		pattern, err := regexp.Compile(ban.text) // parsed already, within the bound: it builds
+		switch {
+		case err != nil:
+			problems = append(problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, ban.at, noExpression))
+		case pattern.MatchString(""):
+			problems = append(problems, fmt.Sprintf("`[[%s]]` entry %d: `pattern` matches empty text, so the entry is not applied", b.Table, ban.at))
+		default:
+			ban.Pattern = pattern
+			built = append(built, ban)
+		}
+	}
+	return built, problems
+}
+
+// readBan reads one entry, its keys in a fixed order: the first fault found, or "".
+func readBan(b conventions.Bans, entry map[string]any, declaredKinds []string) (Ban, string) {
+	var ban Ban
+	name, isText := entry["name"].(string)
+	switch _, set := entry["name"]; {
+	case !set:
+		return ban, "`name` is missing"
+	case !isText || !conventions.KindName(name):
+		return ban, "`name` is not a plain name"
+	}
+	ban.Name = name // usable for comparing the sides, whatever fault follows
+	text, isText := entry["pattern"].(string)
+	if _, set := entry["pattern"]; !set {
+		return ban, "`pattern` is missing"
+	}
+	if !isText {
+		return ban, noExpression
+	}
+	ban.text = text
+	if matches, set := entry["matches"]; set {
+		if matches != b.Code && matches != b.Comments {
+			return ban, fmt.Sprintf("`matches` is neither `%s` nor `%s`", b.Code, b.Comments)
+		}
+		ban.Comments = matches == b.Comments
+	}
+	var usable bool
+	if ban.Files, usable = pathPatterns(entry, "files"); !usable {
+		return ban, "`files` is not a list of path patterns"
+	}
+	if kinds, set := entry["kinds"]; set {
+		var isList bool
+		ban.Kinds, isList = tomlTexts(kinds)
+		known := func(kind string) bool {
+			return kind == b.Product || kind == b.Test || slices.Contains(declaredKinds, kind)
+		}
+		if !isList || len(ban.Kinds) == 0 || slices.ContainsFunc(ban.Kinds, func(k string) bool { return !known(k) }) {
+			return ban, fmt.Sprintf("`kinds` names a kind that is neither `%s`, `%s` nor one of `[tests]`", b.Product, b.Test)
+		}
+	}
+	if ban.Allowed, usable = pathPatterns(entry, "allowed"); !usable {
+		return ban, "`allowed` is not a list of path patterns"
+	}
+	if reason, set := entry["reason"]; set {
+		if _, isText := reason.(string); !isText {
+			return ban, "`reason` is not text"
+		}
+	}
+	for _, key := range slices.Sorted(maps.Keys(entry)) {
+		switch key {
+		case "name", "pattern", "matches", "files", "kinds", "allowed", "reason":
+		default:
+			return ban, keyName(key) + " is no key of an entry"
+		}
+	}
+	return ban, ""
+}
+
+// pathPatterns reads an entry's list of path patterns: nil when the key is not set; usable is false when it is set to
+// anything but a non-empty list of path patterns.
+func pathPatterns(entry map[string]any, key string) (patterns []conventions.PathPattern, usable bool) {
+	value, set := entry[key]
+	if !set {
+		return nil, true
+	}
+	items, isList := tomlTexts(value)
+	if !isList || len(items) == 0 {
+		return nil, false
+	}
+	for _, item := range items {
+		pattern, usable := conventions.NewPathPattern(item)
+		if !usable {
+			return nil, false
+		}
+		patterns = append(patterns, pattern)
+	}
+	return patterns, true
+}
+
+// canonical is a table's text as compared between the sides: every key but the one it leaves out, in sorted order,
+// lists as sorted sets. An entry's is compared and never printed.
+func canonical(table map[string]any, leftOut string) string {
+	var b strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(table)) {
+		if key != leftOut {
+			fmt.Fprintf(&b, "%q=%s;", key, canonicalValue(table[key]))
+		}
+	}
+	return b.String()
+}
+
+func canonicalValue(value any) string {
+	switch v := value.(type) {
+	case []any:
+		items := make([]string, 0, len(v))
+		for _, item := range v {
+			items = append(items, canonicalValue(item))
+		}
+		slices.Sort(items)
+		return "[" + strings.Join(slices.Compact(items), ",") + "]"
+	case map[string]any:
+		return "{" + canonical(v, "") + "}"
+	default:
+		return fmt.Sprintf("%#v", v)
+	}
+}
+
+// changedEntries counts the names declared on both sides whose entries differ.
+func changedEntries(now, before map[string][]string) int {
+	changed := 0
+	for name, texts := range now {
+		if old, found := before[name]; found && !slices.Equal(slices.Sorted(slices.Values(texts)), slices.Sorted(slices.Values(old))) {
+			changed++
+		}
+	}
+	return changed
+}

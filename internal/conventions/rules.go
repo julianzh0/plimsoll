@@ -69,6 +69,7 @@ type Rules struct {
 	// TestKindsName is what an answer calls them. TestKinds are the kinds now's own file declares, in file order:
 	// empty in the shared rules.
 	TestsTable, TestKindsName string
+	Banned                    Bans // the table of banned text
 	TestKinds                 []TestKind
 	TestNames                 []string  // file-name patterns of test code; empty in the shared rules
 	IgnoredPaths              []string  // folders, as paths from the repository root, whose files are left out; empty in the shared rules
@@ -589,7 +590,7 @@ func Default() Rules {
 		OwnFile:           ".plimsoll.toml",
 		LimitsTable:       "limits",
 		AcknowledgedTable: "acknowledged", AcknowledgedName: "acknowledged items",
-		TestsTable: "tests", TestKindsName: "test kind patterns",
+		TestsTable: "tests", TestKindsName: "test kind patterns", Banned: bans(),
 		OwnKeys: []OwnKey{
 			{Table: "layout", Key: "test_folders", Name: "test folders", Holds: TestFolderPaths},
 			{Table: "layout", Key: "test_files", Name: "test files", Holds: TestFileNames},

@@ -75,6 +75,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	now.Links = links(rules, nowContent, now, nowReadings, baseImportsOf(source.Changes, before, atBase, beforeReadings))
 	unreadable = append(unreadable, unreadableNow...)
 	slices.Sort(unreadable)
+	bans, compileProblems := compiledBans(rules.Banned, ownNow.bans.applied)
 	return Snapshot{
 		AskedBase:           source.AskedBase,
 		Base:                source.Base,
@@ -89,7 +90,8 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		DeclaredLimits:      declaredLimits,
 		Declarations:        declaredValues(rules, ownNow, ownBefore),
 		ImportRules:         importRules,
-		OwnFileProblems:     ownNow.problems,
+		Bans:                bans,
+		OwnFileProblems:     slices.Concat(ownNow.problems, compileProblems),
 		Acknowledged:        Acknowledged{Table: rules.AcknowledgedTable, IDs: ownNow.ack.applied, Widened: ownNow.ack.widened, Problems: ownNow.ack.problems()},
 		TestKinds:           testKinds(rules, ownNow.tests, now, before, lackingAtBase(beforeEntries, source.Missing)),
 		OwnFileUnreadAtBase: ownBefore.unreadable,

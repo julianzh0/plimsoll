@@ -92,7 +92,7 @@ runs: scan
 | `TestEveryKindOfMarkIsInExactlyOneArea` | `internal/conventions/areas_test.go` | unit | — | — |
 | `TestDocumentsNameEveryMarkOfTheCode` | `internal/conventions/areas_test.go` | unit | R-7 | — |
 | `TestEveryKindAFunctionTableNamesIsInItsGrammar` | `internal/conventions/functions_test.go` | unit | — | — |
-| `TestAStringEndsWhereTheCompilerEndsIt` | `internal/conventions/functions_test.go` | unit | — | — |
+| `TestAStringEndsWhereAModelOfItsCompilerEndsIt` | `internal/conventions/functions_test.go` | unit | — | — |
 | `TestEveryLanguageNamesItsImportForms` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestEveryEntryQueryCompiles` | `internal/conventions/imports_test.go` | unit | — | — |
 | `TestNoEntryReadsAFactBothWays` | `internal/conventions/imports_test.go` | unit | — | — |
@@ -365,6 +365,10 @@ runs: scan
 | `TestBuildReadsTheAcknowledgedTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestBuildReadsTheImportRulesOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestBuildReadsTheTestsTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
+| `TestBuildReadsTheBannedTableOfTheOwnFile` | `internal/snapshot/banned_test.go` | unit | — | G-2 |
+| `TestTheBannedTableIsComparedByNameAndCanonicalText` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
 | `TestTheTestsTableReadsBackWhatWasWritten` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `FuzzTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `FuzzBuildReadsAnyOwnFile` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |

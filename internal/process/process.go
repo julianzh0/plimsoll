@@ -191,15 +191,20 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 	var marks []answer.Mark
 	for _, d := range s.Declarations {
 		added, removed := answer.Added(d.Before, d.Now), answer.Added(d.Now, d.Before)
-		if !d.Compared || len(added)+len(removed) == 0 && !d.OrderChanged {
+		if !d.Compared || len(added)+len(removed) == 0 && !d.OrderChanged && d.Changed == 0 {
 			continue
 		}
 		named := slices.DeleteFunc(slices.Clone(added), func(v string) bool { return slices.Contains(d.Hidden, v) })
 		slices.Sort(named)
 		before := float64(len(d.Before))
 		unit := d.Name
-		if d.OrderChanged {
+		switch {
+		case d.OrderChanged:
 			unit += " and the order of the kinds"
+		case d.Changed == 1:
+			unit += " and the rule of 1 entry"
+		case d.Changed > 1:
+			unit += fmt.Sprintf(" and the rules of %d entries", d.Changed)
 		}
 		marks = append(marks, answer.Mark{
 			ID:         answer.ID(name, ruleDeclarationChange, d.Key),
@@ -214,6 +219,9 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 }
 
 func declarationHint(d snapshot.DeclaredValues, ownFile string) string {
+	if d.Entries {
+		return fmt.Sprintf("compare the `[[%s]]` entries of `%s` at the base and now.", d.Table, ownFile)
+	}
 	if d.Whole {
 		return fmt.Sprintf("compare the `[%s]` table of `%s` at the base and now.", d.Table, ownFile)
 	}

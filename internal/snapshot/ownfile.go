@@ -22,8 +22,12 @@ type DeclaredValues struct {
 	// Ordered says the order of the table's entries decides what they do; OrderChanged that it changed: the entries
 	// both sides name stand in another order.
 	Ordered, OrderChanged bool
-	Compared              bool
-	UnreadAtBase          bool
+	// Entries says the values are the names of a list of tables, written [[Table]]; Changed counts the names
+	// declared on both sides whose entries differ.
+	Entries      bool
+	Changed      int
+	Compared     bool
+	UnreadAtBase bool
 }
 
 // ownFile is what one side's own file says.
@@ -38,6 +42,7 @@ type ownFile struct {
 	ack        acknowledged        // its acknowledged table
 	tracked    []string            // the tracked paths of either side, against which a widened value is checked
 	tests      testsTable          // its tests table
+	bans       bannedTable         // its banned table
 }
 
 // acknowledged is what one side's acknowledged table says: the identifiers in their form, sorted, those whose entry
@@ -130,6 +135,9 @@ func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []s
 	for _, name := range slices.Sorted(maps.Keys(document)) {
 		table, isTable := document[name].(map[string]any)
 		switch {
+		case name == rules.Banned.Table:
+			found = true
+			continue // read below, once the tests table names its kinds
 		case !isTable:
 			problem("%s lies outside a table", keyName(name))
 			continue
@@ -169,6 +177,10 @@ func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []s
 		problem("it holds no table plimsoll reads")
 	}
 	o.problems = append(o.problems, o.tests.problems(rules.TestsTable)...)
+	if value, set := document[rules.Banned.Table]; set {
+		o.bans = readBanned(rules.Banned, value, o.tests.names())
+		o.problems = append(o.problems, o.bans.problems...)
+	}
 	slices.Sort(o.problems)
 	o.problems = slices.Compact(o.problems)
 	return o
@@ -306,6 +318,13 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 			Table: rules.AcknowledgedTable, Key: rules.AcknowledgedTable, Name: rules.AcknowledgedName,
 			Now: nowIDs, Before: beforeIDs, Hidden: slices.Concat(now.ack.wideAll, before.ack.wideAll),
 			Whole: true, Compared: !now.unreadable && !before.unreadable,
+		})
+	}
+	if len(now.bans.names) > 0 || len(before.bans.names) > 0 {
+		declared = append(declared, DeclaredValues{
+			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: now.bans.names, Before: before.bans.names,
+			Whole: true, Entries: true, Changed: changedEntries(now.bans.declared, before.bans.declared), UnreadAtBase: before.bans.unread,
+			Compared: !now.unreadable && !before.unreadable && !now.bans.unread && !before.bans.unread,
 		})
 	}
 	if nowPairs, beforePairs := now.tests.pairs(), before.tests.pairs(); len(nowPairs) > 0 || len(beforePairs) > 0 {

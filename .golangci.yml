@@ -158,7 +158,7 @@ linters:
       # GS-3: the test's random cases come from a fixed seed, so a failure repeats; expires=2027-12-07
       - linters:
           - gosec
-        path: ^internal/(snapshot/(compare_internal|ownfile|ownfile_toml)|conventions/rules)_test\.go$
+        path: ^internal/(snapshot/(bancost_internal|compare_internal|ownfile|ownfile_toml)|conventions/rules)_test\.go$
         text: G404
       - linters:
           - gochecknoglobals

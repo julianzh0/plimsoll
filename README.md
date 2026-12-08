@@ -100,6 +100,12 @@ only = ["src/domain -> src/shared"]         # code under the first folder import
 integration = ["**/*_integration_test.go", "tests/integration/**"]
 e2e = ["e2e/**"]
 unit = ["**/*_test.go", "tests/**"]
+
+[[banned]]                                  # text your own rules ban, each entry with its reason
+name = "no-print"
+pattern = '\bprint\('
+allowed = ["src/log/**"]
+reason = "logging goes through src/log"
 ```
 
 | Key | What it declares |
@@ -116,6 +122,7 @@ unit = ["**/*_test.go", "tests/**"]
 | `never`, `only` under `[imports]` | Import rules, each `"<folder> -> <folder>"` (below) |
 | an entry of `[tests]` | A kind of test code by the repository's own name (letters, digits, `_`, `-`) and its path patterns from the root: `*` and `?` within one folder level, `**` for any depth (`e2e/**`, `**/*IT.java`). A test-code file belongs to the first kind listed that matches it; `report` counts each kind's test lines and the rest. A kind never makes a file test code: declare that in `[layout]` |
 | `base` | The branch, remote branch or tag a question without a base compares with. A remote branch is named with its remote (`origin/main`): `main` alone finds no remote branch. A branch of the name comes before a remote branch, and a remote branch before a tag |
+| `[[banned]]` | Text the repository's rules already ban, each entry with its reason (`docs/rules.md`, "Banned text") |
 
 A declaration adds to the defaults and takes none away. The file switches no rule off: an acknowledged item is still
 measured and counted, only listed apart, and `[ignore]` is the one way to leave files out. Every mark names its
@@ -186,15 +193,18 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
 - **ownership**: G-12. the memory plimsoll answers with stays bounded however many questions a client sends at once: at
   most eight questions are answered at the same time and the others wait, holding only their request; the grammars
   parse one file at a time, each file within its own memory cap; a question that ends with more file readings kept than
-  a bound drops those last used by a question that began before it; and comparing two versions of a file takes memory
-  that grows with their length, never with its square. It promises nothing about the size of a repository, whose tree
+  a bound drops those last used by a question that began before it; comparing two versions of a file takes memory
+  that grows with their length, never with its square; and a `[[banned]]` table whose patterns, compiled and searched for,
+  take more memory than Go accepts for one pattern's instructions applies none of its entries and compiles no pattern
+  past that point. It promises nothing about the size of a repository, whose tree
   and history are held whole, or the number of repositories one server is asked about, each of which keeps its two
   latest histories.
 - **trust**: G-13. what an analysed repository declares or holds cannot multiply the work of one question: its tests
   table puts at most a fixed number of patterns to use and counts the rest as declared, not matched; a function is
   compared with at most a fixed number of the nearest base files that hold its name, and at most a fixed number of the
-  functions of one measure are compared with the code at the base, the others counted as not compared; a file of
-  functions declared inside each other, or a long run of macro names, costs what its size costs.
+  functions of one measure are compared with the code at the base, the others counted as not compared; a `[[banned]]`
+  table that names more than a fixed number of path patterns applies none of its entries; a file of functions
+  declared inside each other, or a long run of macro names, costs what its size costs.
 - **trust**: G-14. an answer's JSON stays within 23,300 bytes (the densest answer measured took 2.33 bytes per token,
   so it stays within the 10,000 tokens past which Claude Code warns about one tool's output), unless what its lists
   always keep is longer (below): a list too long ends

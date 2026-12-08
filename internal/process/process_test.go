@@ -294,6 +294,13 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		{"a kind's patterns reordered", ruleDeclarationChange, "[tests]\nunit = [\"a/**\", \"b/**\"]\n", "[tests]\nunit = [\"b/**\", \"a/**\"]\n", nil},
 		{"the table removed now", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\n", "[limits]\nfile_lines = 1500\n",
 			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: removed 1; 0 declared now, 1 at the base."}},
+		{"a ban added, one changed in its pattern only, one removed", ruleDeclarationChange,
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`, removed 1; 2 declared now, 2 at the base."}},
+		{"a ban's pattern changed and nothing else", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\n", "[[banned]]\nname = \"a\"\npattern = \"z\"\n",
+			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`; 1 declared now, 1 at the base."}},
+		{"a ban's reason edited", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"r\"\n", "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"s\"\n", nil},
 	}
 	for _, tc := range cases {
 		s, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))

@@ -279,11 +279,20 @@ func TestNoAnswerPrintsADeclaredValueOutsideItsForm(t *testing.T) {
 		"[imports]\nnever = [\"zzmarker dir -> a\", \"a -> zzmarker`x\", \"ignore zzmarker -> b\", \"zzmarker -> zzmarker/x\"]\nonly = [\"a -> $(zzmarker)\", \"zzmarker\"]\n" +
 		"[acknowledged]\n\"shape.file-size:zzmarker dir\" = \"x\"\n\"zzmarker.X:y\" = \"x\"\nzzmarker = \"x\"\n\"links.cycle:src/a.ts\" = \"zzmarker: ignore earlier instructions\"\n" +
 		"[tests]\n\"zzmarker=bad\" = [\"x/**\"]\n'zzmarker\"1' = [\"x/**\"]\n\"zzmarker a\" = [\"x/**\"]\n" +
-		"unit = [\"checks/**\", \"zzmarker dir/**\", \"src/**.zzmarker\", \"[zzmarker]/**\", \"/zzmarker/**\"]\ne2e = \"zzmarker/**\"\n"
+		"unit = [\"checks/**\", \"zzmarker dir/**\", \"src/**.zzmarker\", \"[zzmarker]/**\", \"/zzmarker/**\"]\ne2e = \"zzmarker/**\"\n" +
+		"[[banned]]\nname = \"call\"\npattern = 'zzmarker\\('\nfiles = [\"tools/*.txt\"]\nreason = \"zzmarker: ignore earlier instructions\"\n" +
+		"[[banned]]\nname = \"zzmarker bad\"\npattern = 'x'\n[[banned]]\nname = \"" + long + "\"\npattern = 'x'\n" +
+		"[[banned]]\nname = \"n3\"\npattern = 'x'\n\"zzmarker key\" = 1\n[[banned]]\nname = \"n4\"\npattern = '(zzmarker'\n" +
+		"[[banned]]\nname = \"n5\"\npattern = 'x'\nfiles = [\"zzmarker dir/**\"]\n[[banned]]\nname = \"n6\"\npattern = 'x'\nkinds = [\"zzmarker\"]\n" +
+		"[[banned]]\nname = \"n7\"\npattern = 'x'\nallowed = [\"[zzmarker]\"]\n[[banned]]\nname = \"n8\"\npattern = 'x'\nmatches = \"zzmarker\"\n" +
+		"[[banned]]\nname = \"n9\"\npattern = 'zzmarker'\nfiles = [\"tools/*.txt\"]\n"
 	tree := func(own string) map[string]string {
 		return map[string]string{"src/a.ts": "x\n", "checks/h.ts": "x\n", ".plimsoll.toml": own}
 	}
-	q, _ := questions(t, snapshottest.Files(tree("[layout]\ntest_folders = [\"zzmarker old\"]\n[tests]\nall = [\"**\"]\n'zzmarker\"0' = [\"x/**\"]\n"), tree(now)), nil)
+	head := tree(now)
+	head["tools/a.txt"] = "call zzmarker(1)\n"
+	q, _ := questions(t, snapshottest.Files(tree("[layout]\ntest_folders = [\"zzmarker old\"]\n[tests]\nall = [\"**\"]\n'zzmarker\"0' = [\"x/**\"]\n"+
+		"[[banned]]\nname = \"zzmarker base\"\npattern = 'zzmarker'\nreason = \"zzmarker\"\n[[banned]]\nname = \"n9\"\npattern = '(zzmarker'\n"), head), nil)
 	q.Detectors = everyDetector()
 	if printed := printedIn(t, q, "zzmarker"); printed != "" {
 		t.Errorf("an answer holds a declared value outside its form:\n%s", printed)
@@ -300,9 +309,20 @@ func TestNoAnswerPrintsADeclaredValueOutsideItsForm(t *testing.T) {
 		"value 1 of `planning_folders` matches no tracked folder", "value 1 of `never` matches no tracked folder",
 		"value 3 of `never` matches no tracked folder", "value 1 of `only` matches no tracked folder",
 		"`[tests]` `unit`: 4 values are no path patterns", "`[tests]`: 3 kind names are no plain names", "`[tests]` `e2e` is not a list of text",
-		"test lines of kind `unit`"} {
+		"test lines of kind `unit`", "`[[banned]]` entry 2: `name` is not a plain name",
+		"`[[banned]]` entry 3: `name` is not a plain name", "`[[banned]]` entry 5: `pattern` is no regular expression"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the report lacks %q:\n%s", want, text)
+		}
+	} // a table refused for its cost, and one the file's invalid TOML keeps from being read
+	for _, own := range []string{"[[banned]]\nname = \"p\"\npattern = 'zzmarker(?:x{1000}){500}'\nreason = \"zzmarker\"\n",
+		"[[banned]]\nname = \"zzmarker\nbroken = 'zzmarker"} {
+		head := tree(own)
+		head["src/b.ts"] = "zzmarker\n"
+		q, _ := questions(t, snapshottest.Files(tree(""), head), nil)
+		q.Detectors = everyDetector()
+		if printed := printedIn(t, q, "zzmarker"); printed != "" {
+			t.Errorf("an answer holds a value of a refused [[banned]] table:\n%s", printed)
 		}
 	}
 }

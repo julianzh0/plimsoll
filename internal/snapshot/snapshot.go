@@ -38,6 +38,7 @@ type Snapshot struct {
 	// TestKinds are the kinds of test code now's own file declares, with what each holds on both sides.
 	TestKinds           TestKinds
 	OwnFileProblems     []string
+	Bans                []Ban // the entries of the own file's banned table that apply, in file order, built
 	OwnFileUnreadAtBase bool
 	OwnFileUnread       bool // the own file is tracked now and could not be read or is no valid TOML
 	Before              Tree
