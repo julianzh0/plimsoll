@@ -27,6 +27,7 @@ linters:
     - gocritic
     - gosec
     - govet
+    - ineffassign
     - nakedret
     - noctx
     - nolintlint
