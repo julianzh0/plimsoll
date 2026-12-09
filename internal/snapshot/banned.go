@@ -171,9 +171,8 @@ func compiledBans(b conventions.Bans, bans []Ban) (built []Ban, problems []strin
 		// workaround: Go's regexp builds a program that starts at the beginning of the text a second time, one-pass, with
 		// each class's runes copied for every instruction ('^\pL{900}' holds 170 times its program, go1.27.4), and no
 		// caller can skip it, while a program that starts with a capture, as the empty one in front makes each one, matches
-		// the same text and is never built twice; no Go issue tracks it (golang/go searched for one-pass and regexp memory:
-		// 19573 and 19735 are allocations of the one-pass match and its build, not this copy); remove when a Go release
-		// compiles '^\pL{900}' within twice its program.
+		// the same text and is never built twice; golang/go#83884 tracks it; remove when a Go release compiles
+		// '^\pL{900}' within twice its program.
 		pattern, err := regexp.Compile(withCapture(ban.text)) // parsed already, within the bound: it builds
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("`[[%s]]` entry %d: %s, so the entry is not applied", b.Table, ban.at, noExpression))

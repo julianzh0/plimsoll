@@ -2,7 +2,7 @@
 
 What changed for those who call plimsoll's tools. Versions follow the tags.
 
-## Unreleased
+## 0.12.0 (2026-12-09)
 
 ### Breaking
 
@@ -29,7 +29,16 @@ What changed for those who call plimsoll's tools. Versions follow the tags.
 - `counted`, `subject.pathsLeft`, `subject.namesLeft`, `sections[].omitted`, `radius.omitted` and
   `evidence.omitted` count what an answer left out of a list.
 
+- `[[banned]]` in `.plimsoll.toml`: text the repository's own rules ban, each entry with a Go pattern, whether it is
+  matched in code or in comments, the files and kinds it reaches, and its reason. A file that holds more matching
+  lines than at the base gets `banned.occurrence:<entry>:<path>`, a candidate in the process area that never decides
+  `status`; an entry too costly to check, or one that reaches no file, is named, never dropped silently
+  (`docs/rules.md`, "Banned text").
+
 ### Changed
+
+- The scanner that tells code from comments and strings reads nested block comments, Go raw strings, triple-quoted
+  strings with escapes, Rust strings across lines, and a backslash at a line's end as each language's compiler does.
 
 - Detector rows (largest files, pairs changed together, importers, functions over a limit) are no longer cut to five;
   the answer's size decides how many are shown.
