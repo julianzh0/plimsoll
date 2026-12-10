@@ -25,6 +25,5 @@ func bans() Bans {
 // the entries admitted, in one question, so at most eight times that while eight questions run.
 const BanMemory = 128 << 20
 
-// BanBudget is the work, in compiled instructions per byte the question reads, that matching the entries may spend
-// (G-13).
+// BanBudget is the work, in compiled instructions per byte the question reads, that matching the entries may spend.
 const BanBudget = 37

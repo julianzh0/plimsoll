@@ -56,12 +56,12 @@ runs: scan
 | `TestAcknowledgedStandingItemsAreListedApartAndStaleEntriesNamed` | `internal/answer/assemble_test.go` | unit | — | G-2 |
 | `TestAcknowledgedItemsAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius` | `internal/answer/assemble_test.go` | unit | — | — |
-| `TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut` | `internal/answer/assemble_test.go` | unit | — | G-14 |
-| `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | G-14 |
-| `TestItemsWithoutAPlaceAreCountedInTheirNumber` | `internal/answer/fit_test.go` | unit | — | G-14 |
-| `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | G-3 |
+| `TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut` | `internal/answer/assemble_test.go` | unit | — | — |
+| `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | — |
+| `TestItemsWithoutAPlaceAreCountedInTheirNumber` | `internal/answer/fit_test.go` | unit | — | — |
+| `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
-| `TestTheHeadlineCountsEveryFailingMark` | `internal/answer/headline_test.go` | unit | — | G-3, G-5 |
+| `TestTheHeadlineCountsEveryFailingMark` | `internal/answer/headline_test.go` | unit | — | G-5 |
 | `TestLayoutSaysWhatIsDeclaredAndWhatIsNotUsed` | `internal/answer/layout_test.go` | unit | — | — |
 | `TestLayoutLinesHoldNoValueFromOutsideTheRepository` | `internal/answer/layout_test.go` | unit | — | G-2 |
 | `TestCompareDerivesTheChange` | `internal/answer/mark_test.go` | unit | — | — |
@@ -74,7 +74,7 @@ runs: scan
 | `TestSampleAnswersAreTheSameFromTheirOwnJSON` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainAnswersForOneItem` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry` | `internal/cmd/gosec-entries/main_test.go` | unit | R-10 | — |
-| `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/mcpserver/tools_test.go` | unit | — | G-14 |
+| `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainSaysAnItemIsAcknowledged` | `internal/answer/questions_test.go` | unit | — | — |
@@ -113,7 +113,7 @@ runs: scan
 | `TestNoteWordFindsWorkingNoteNames` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestPathPatternsMatchWholePathsFromTheRoot` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestPathPatternsMatchTheirOwnPaths` | `internal/conventions/rules_test.go` | unit | — | — |
-| `TestPathPatternMatchingStaysBoundedOnDeepMisses` | `internal/conventions/rules_test.go` | unit | — | G-13 |
+| `TestPathPatternMatchingStaysBoundedOnDeepMisses` | `internal/conventions/rules_test.go` | unit | — | — |
 | `FuzzPathPattern` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestOnlyALanguageWhoseQueryCapturesTestHoldsTestCode` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestExcludingNamesAFolderWithoutContentOnce` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
@@ -187,7 +187,7 @@ runs: scan
 | `TestTheStateOfAChangedFileFollowsWhatItsDeclarationsDid` | `internal/links/radius_test.go` | unit | — | — |
 | `TestTheBlastRadiusAddsNoNameItReadFromCode` | `internal/links/radius_test.go` | unit | — | G-2 |
 | `TestAModuleDeclarationAloneMakesNoImporterOrUser` | `internal/links/radius_test.go` | unit | — | — |
-| `TestALargeSwiftTargetCountsTheImportersThatCallAChangedFunction` | `internal/links/radius_test.go` | unit | — | G-13 |
+| `TestALargeSwiftTargetCountsTheImportersThatCallAChangedFunction` | `internal/links/radius_test.go` | unit | — | — |
 | `TestAChangeWithoutCodeHasARadiusOfZero` | `internal/links/radius_test.go` | unit | — | — |
 | `TestAnIncompleteZeroSaysSoAndTheRustRuleOnlyWithRust` | `internal/links/radius_test.go` | unit | — | — |
 | `TestNamesOfAnyLetterReachTheirUsers` | `internal/links/radius_test.go` | unit | — | — |
@@ -215,7 +215,7 @@ runs: scan
 | `TestImportRuleMarksInEachLanguage` | `internal/links/rules_test.go` | unit | — | — |
 | `TestImportRulesCompareWithTheBase` | `internal/links/rules_test.go` | unit | — | — |
 | `TestImportRulesSayWhatTheyCannotCheck` | `internal/links/rules_test.go` | unit | — | G-2 |
-| `TestImportRuleWordingStandingEvidenceAndReport` | `internal/links/rules_test.go` | unit | — | G-14 |
+| `TestImportRuleWordingStandingEvidenceAndReport` | `internal/links/rules_test.go` | unit | — | — |
 | `TestImportRulesAreCheckedEachOnItsOwn` | `internal/links/rules_test.go` | unit | — | — |
 | `TestLinksWordingStandingAndEvidence` | `internal/links/wording_test.go` | unit | — | — |
 | `TestServeEndsWhenItsContextEnds` | `internal/mcpserver/server_test.go` | unit | — | — |
@@ -227,7 +227,7 @@ runs: scan
 | `TestBaseIsOptionalInEveryTool` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryToolIsReadOnlyClosedAndIdempotent` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDecodeRefusesARecordOutsideItsBounds` | `internal/parse/decode_test.go` | unit | — | — |
-| `TestModulesImportOnlyTheFailingHost` | `internal/parse/modules_test.go` | unit | — | G-8 |
+| `TestIntegrationGrammarsReachOnlyTheFailingHost` | `internal/parse/modules_integration_test.go` | integration | — | G-8 |
 | `TestEmbeddedModulesMatchThePins` | `internal/parse/modules_test.go` | unit | R-8 | — |
 | `TestTheCapIsTheLargestNeedOfTheMemoryTable` | `internal/parse/memory_table_test.go` | unit | R-9 | — |
 | `TestEachGrammarNeedsWhatTheMemoryTableRecords` | `internal/parse/memory_grammars_test.go` | grammars | R-9 | — |
@@ -245,7 +245,7 @@ runs: scan
 | `TestAFileOverTheRecycleSizeIsReadAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestReadsFromManyGoroutinesAllSucceed` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestOneFileIsReadAtATimeAcrossGrammars` | `internal/parse/parse_test.go` | unit | — | — |
-| `TestClosingOneParserLeavesAnotherWorking` | `internal/parse/parse_test.go` | unit | — | G-9 |
+| `TestClosingOneParserLeavesAnotherWorking` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestPlanningFileMarks` | `internal/process/process_test.go` | unit | — | — |
 | `TestADeclaredPlanningFolderMarksItsFiles` | `internal/process/process_test.go` | unit | — | G-2 |
 | `TestAnAddedWorkingNoteNameIsACandidate` | `internal/process/process_test.go` | unit | — | — |
@@ -277,14 +277,14 @@ runs: scan
 | `TestShapeNamesTheDecidingRulesThatRan` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestALockfileMatchedByTextIsNamed` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestDeclaredTestKindsGetRowsThatAddUpToTheTestLines` | `internal/shape/shape_test.go` | unit | — | — |
-| `TestWordingOfEachRuleAndChange` | `internal/shape/wording_test.go` | unit | — | G-14 |
+| `TestWordingOfEachRuleAndChange` | `internal/shape/wording_test.go` | unit | — | — |
 | `TestStandingNamesTheRatioAndCountsFilesPerLimit` | `internal/shape/wording_test.go` | unit | — | — |
 | `TestBuildListsWhatAChangeDeclaredInEachLanguage` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildSaysWhereAnAddedNameIsUsed` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildLeavesOutWhatAFrameworkLoadsAndWhatALibraryExports` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildListsNamesakesAndNamesOfAnyScript` | `internal/snapshot/additions_test.go` | unit | — | — |
-| `TestBuildAnswersAChangeOfManyCopiedFunctions` | `internal/snapshot/bounded_test.go` | unit | — | G-13 |
-| `TestBuildAnswersATestsTableOfManyPatternsThatMatchNothing` | `internal/snapshot/bounded_test.go` | unit | — | G-13 |
+| `TestBuildAnswersAChangeOfManyCopiedFunctions` | `internal/snapshot/bounded_test.go` | unit | — | — |
+| `TestBuildAnswersATestsTableOfManyPatternsThatMatchNothing` | `internal/snapshot/bounded_test.go` | unit | — | — |
 | `TestBuildClassifiesEachSampleLanguage` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildLeavesOutWhatIsNotCode` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildNamesExtensionsWithoutAnEntry` | `internal/snapshot/build_test.go` | unit | — | — |
@@ -319,9 +319,9 @@ runs: scan
 | `TestBuildCountsFunctionsItCannotMeasure` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutCodeTheChangeDidNotWrite` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutFilesFromAnotherProject` | `internal/snapshot/functions_test.go` | unit | — | — |
-| `TestBuildLeavesOutCopiesOfCodeAtTheBase` | `internal/snapshot/functions_test.go` | unit | — | G-13 |
+| `TestBuildLeavesOutCopiesOfCodeAtTheBase` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildKeepsNoFunctionText` | `internal/snapshot/functions_test.go` | unit | — | G-2 |
-| `TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile` | `internal/snapshot/functions_test.go` | unit | — | G-13 |
+| `TestBuildMeasuresNestedFunctionsInTimeThatGrowsWithTheFile` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildReadsWhatAProjectDeclares` | `internal/snapshot/layout_test.go` | unit | — | G-2 |
 | `TestBuildCountsADeclaredTestFolderAsTestCode` | `internal/snapshot/layout_test.go` | unit | — | — |
 | `TestBuildReadsTheLimitsARepositorySets` | `internal/snapshot/limits_test.go` | unit | — | G-2 |
@@ -361,7 +361,7 @@ runs: scan
 | `FuzzBuildReadsAnyManifest` | `internal/snapshot/lockfiles_test.go` | unit | — | G-2 |
 | `TestWithBlankedKeepsCleanFunctionsAndLosesNone` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestRewriteMacrosKeepsOffsetsAndRewritesWholeNames` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
-| `TestRewriteMacrosTakesTimeThatGrowsWithTheFile` | `internal/snapshot/macros_internal_test.go` | unit | — | G-13 |
+| `TestRewriteMacrosTakesTimeThatGrowsWithTheFile` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestBuildReadsTheTextKeysOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestTheOwnFileIgnoresFoldersAndFiles` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestBuildReadsTheAcknowledgedTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
@@ -372,18 +372,18 @@ runs: scan
 | `TestBuildCountsBannedOccurrencesOnBothSides` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestWantsSelectOnlyTheFilesAnEntrySelects` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestBannedReachesSelectedPlainFilesAndSkipsUnknownContent` | `internal/snapshot/banned_test.go` | unit | — | — |
-| `TestATableNamingTooManyPathPatternsIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
+| `TestATableNamingTooManyPathPatternsIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestEntriesSharingATextShareItsLines` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestWhatMarksHoldStaysWithinTheTablesMemory` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestAKeptFileServesOnlyItsPathAndTheTableThatReachesIt` | `internal/snapshot/banned_test.go` | unit | — | G-4 |
-| `TestTheBudgetDecidesTheSameInAnyOrderOfFiles` | `internal/snapshot/banned_test.go` | unit | — | G-4, G-13 |
-| `TestFilesNoEntryReachesAreNotCharged` | `internal/snapshot/banned_test.go` | unit | — | G-4, G-13 |
-| `TestAnEntryNamingMorePathPatternsIsChargedMoreVisits` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
-| `TestAnEntryTooCostlyForTheQuestionIsNamedNotMatched` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
+| `TestTheBudgetDecidesTheSameInAnyOrderOfFiles` | `internal/snapshot/banned_test.go` | unit | — | G-4 |
+| `TestFilesNoEntryReachesAreNotCharged` | `internal/snapshot/banned_test.go` | unit | — | G-4 |
+| `TestAnEntryNamingMorePathPatternsIsChargedMoreVisits` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `TestAnEntryTooCostlyForTheQuestionIsNamedNotMatched` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | — |
 | `TestTheSearchGivesEveryLineAMatchIsOn` | `internal/snapshot/bansearch_internal_test.go` | unit | — | — |
-| `TestTheSearchesStopSoonAfterTheirWork` | `internal/snapshot/bansearch_internal_test.go` | unit | — | G-13 |
+| `TestTheSearchesStopSoonAfterTheirWork` | `internal/snapshot/bansearch_internal_test.go` | unit | — | — |
 | `TestAnAddedOccurrenceIsMarkedInEveryLanguage` | `internal/banned/banned_test.go` | unit | — | — |
 | `TestStandingGrownAndResolvedBans` | `internal/banned/banned_test.go` | unit | — | — |
 | `TestBuiltPatternsHoldNoMoreThanTheirCharge` | `internal/snapshot/bancost_internal_test.go` | unit | — | — |
