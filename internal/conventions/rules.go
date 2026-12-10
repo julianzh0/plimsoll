@@ -217,8 +217,7 @@ const TestPatterns = 100
 const importArrow = "->"
 
 // MarkIDLength is the longest mark identifier the acknowledged table may hold: an identifier has at most three parts
-// of free length (the detector and rule, and two paths or a path and a function name), each allowed one value's
-// length.
+// of free length (the detector and rule, and two paths or a path and a function name), each allowed one value's length.
 const MarkIDLength = 3 * OwnValueLength
 
 // markID is a mark identifier as answers print it: a detector and a rule, each lower-case words joined by single

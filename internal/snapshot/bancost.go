@@ -10,8 +10,8 @@ const searchUnits = 3
 // passes them twice, to charge and to match, which withinBudget counts.
 const visitUnits = 4
 
-// visitSlots is the path patterns one visit covers: an entry whose files and allowed name
-// more, each of a table's patterns up to twice, counts a visit for each visitSlots of them (see banSearch.visitsOf).
+// visitSlots is the path patterns one visit covers: an entry whose files and allowed name more, each of a table's
+// patterns up to twice, counts a visit for each visitSlots of them (see banSearch.visitsOf).
 const visitSlots = 100
 
 // What an entry takes in memory, per part: a compiled instruction and a rune, each twice for its slice's growth; a
