@@ -169,49 +169,19 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
   adds no such name, declaration or import text to any answer. The files a `[[banned]]` entry selects are read and
   matched line by line. Content plimsoll does not need is never read.
-- **trust**: G-3. every area the structured headline shows as worse counts the marks it rests on, and the `report` of
-  the same question lists or counts each of them; `status` and `report` carry the same headline, built before an answer
-  leaves any mark out to stay within its size (G-14).
 - **idempotency**: G-4. the same question about the same repository state gives the same answer, in the same process or
   a new one, whatever the user's git configuration. The history and the file readings kept between questions answer as a
   fresh read does, also for questions answered at the same time.
 - **ordering**: G-5. new and grown marks come in one order (new before grown, exact before candidate, the farthest past
   its limit first, then by identifier, at most two of one detector before the others). `status` shows them in that
-  order as far as its size allows (G-14), and the report's sections follow the detector list.
+  order as far as its size allows ([answer size](docs/guarantees.md#answer-size)), and the report's sections follow
+  the detector list.
 - **cleanup**: G-6. a SIGTERM or the end of its input ends the server with exit status 0.
 - **trust**: G-7. plimsoll sends no telemetry and opens no network connection. It talks MCP over standard input and
   output, runs only `git` and imports no network package. The MCP SDK it uses carries HTTP code for its other
   transports, which plimsoll never calls.
 - **trust**: G-8. the grammars plimsoll runs are given no file, network, clock or environment, and the only functions
   they can call answer with a failure.
-- **cleanup**: G-9. a parser belongs to whoever created it. Closing it frees its grammars and their memory, and any
-  other parser keeps working.
-- **trust**: G-13. what an analysed repository declares or holds cannot multiply the work of one question: its tests
-  table puts at most a fixed number of patterns to use and counts the rest as declared, not matched; a function is
-  compared with at most a fixed number of the nearest base files that hold its name, and at most a fixed number of the
-  functions of one measure are compared with the code at the base, the others counted as not compared; a `[[banned]]`
-  table that names more than a fixed number of path patterns applies none of its entries, and its entries' matching
-  spends at most a fixed work per byte the question reads, an entry past it named as not checked; a file of functions
-  declared inside each other, or a long run of macro names, costs what its size costs.
-- **trust**: G-14. an answer's JSON stays within 23,300 bytes (so it stays within the 10,000 tokens past which Claude
-  Code warns about one tool's output), unless what its lists
-  always keep is longer (below): a list too long ends
-  early and counts what it leaves out, the least important lists first (radius paths, acknowledged, standing, touched,
-  report-only items, resolved, evidence, the detectors' rows, the longest run of rows of one name first, and notes,
-  then what was not analysed, the paths and names of each mark past the five a sentence names, the numbered marks
-  last, the least weighty first); a list of standing, touched, report-only, resolved or acknowledged marks keeps the
-  first item of each rule and counts the items of a rule it leaves out by folder; a list of names in one line names
-  five and counts the rest; status counts every report-only, touched and standing item before any is left out; the
-  headline counts each area's marks rather than listing them. What each list keeps (its first item, each rule's
-  first mark and the count of the others, the first row of each name and the first note of each detector) is sent
-  whole, even past 23,300 bytes. `report` with `paths` keeps, of the marks, blast-radius files and file rows, only
-  those that lie there, and counts there what a list leaves out (the headline, footprint, history and rows that name
-  no file stay the whole change's, but for a count that says "in the places asked"), and each list that leaves items out names the places they lie in
-  (`left.*.folders`, `left.marksIn`, `radius.omittedIn`, `sections[].omittedIn`): narrowed to a place, the answer names the places one level deeper,
-  down to single files and a pair's other file, a folder of more files than it can name by the starts of their names
-  (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and
-  row that has a path. Marks without one (settings), notes and what was not analysed lie in no place and are only
-  counted, and a narrowed answer leaves those marks out.
 
 ## What plimsoll does not read
 
@@ -319,7 +289,7 @@ Or let your agent do all of this: see [Let your agent set it up](#let-your-agent
 | Tool | Returns |
 |---|---|
 | `status(repository, base?)` | the areas the change made worse, better or could not analyse and its blast radius, the new or grown marks, one line that counts the marks shown in `report` only, one that counts what the change touched but did not create, one that counts added code without a use, the standing line, one that counts the standing items the repository acknowledges, the footprint and what was not analysed |
-| `report(repository, base?, files?, paths?)` | the same areas and blast radius, then what was measured, in a fixed layout, the touched items included, as far as its size allows (G-14). With `files`, also the files that import each named file; with `paths`, only what lies in those folders or files |
+| `report(repository, base?, files?, paths?)` | the same areas and blast radius, then what was measured, in a fixed layout, the touched items included, as far as its size allows ([answer size](docs/guarantees.md#answer-size)). With `files`, also the files that import each named file; with `paths`, only what lies in those folders or files |
 | `explain(repository, base?, mark)` | the evidence of one mark, computed again; a long one is cut to the answer's size and counts what it leaves out |
 
 Without `base`, a question compares with the default base the repository declares in `.plimsoll.toml`, and the

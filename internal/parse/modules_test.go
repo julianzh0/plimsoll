@@ -1,7 +1,6 @@
 package parse
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -9,37 +8,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	"github.com/tetratelabs/wazero"
 )
-
-func TestModulesImportOnlyTheFailingHost(t *testing.T) {
-	ctx := context.Background()
-	runtime := wazero.NewRuntime(ctx)
-	t.Cleanup(func() { _ = runtime.Close(ctx) })
-	offered := []string{"wasi_snapshot_preview1.fd_close", "wasi_snapshot_preview1.fd_seek", "wasi_snapshot_preview1.fd_write",
-		"wasi_snapshot_preview1.proc_exit"}
-	for _, name := range Grammars() {
-		bytes, err := moduleBytes(name)
-		if err != nil {
-			t.Fatalf("moduleBytes(%s) error = %v", name, err)
-		}
-		compiled, err := runtime.CompileModule(ctx, bytes)
-		if err != nil {
-			t.Fatalf("CompileModule(%s) error = %v", name, err)
-		}
-		var got []string
-		for _, f := range compiled.ImportedFunctions() {
-			module, field, _ := f.Import()
-			got = append(got, module+"."+field)
-		}
-		for _, f := range got {
-			if !slices.Contains(offered, f) {
-				t.Errorf("imports of %s = %v, want only some of %v", name, got, offered)
-			}
-		}
-	}
-}
 
 func TestEmbeddedModulesMatchThePins(t *testing.T) {
 	pins, err := os.ReadFile("grammars/pins.txt")

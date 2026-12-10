@@ -74,6 +74,10 @@ worse when a change made a new or grown mark of a kind that decides it; not anal
 ran (nothing to check, or what they read could not be read); better when it passes and a mark of a deciding kind was
 resolved. Report-only kinds never move an area.
 
+Every area the structured headline shows as worse counts the marks it rests on, and the `report` of the same question
+lists or counts each of them; `status` and `report` carry the same headline, built before an answer leaves any mark out
+to stay within its size ([answer size](guarantees.md#answer-size)).
+
 | Area | Deciding kinds | Other kinds of the area |
 |---|---|---|
 | size | `shape.test-ratio` | `shape.file-size` |
