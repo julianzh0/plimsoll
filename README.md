@@ -184,28 +184,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   transports, which plimsoll never calls.
 - **trust**: G-8. the grammars plimsoll runs are given no file, network, clock or environment, and the only functions
   they can call answer with a failure.
-- **ownership**: G-9. a parser belongs to whoever created it. Closing it frees its grammars and their memory, and any
+- **cleanup**: G-9. a parser belongs to whoever created it. Closing it frees its grammars and their memory, and any
   other parser keeps working.
-- **error mapping**: G-10. a file the parser cannot read, or a changed file in which it meets a syntax error, is named
-  under "not analysed" and never fails the question; so is a function the parser cannot measure.
-- **error mapping**: G-11. git's own refusal (exit status 1 or 128) keeps its kind, such as an unknown base or no
-  repository. Any other git failure is "git failed". A question without a base whose repository declares no usable
-  default base is refused, and its sentence names `.plimsoll.toml`. Every refusal is one plain sentence without
-  structured content. A malformed request, an unknown method or an unknown tool is a JSON-RPC error with its standard
-  code.
-- **ownership**: G-12. the memory plimsoll answers with stays bounded however many questions a client sends at once: at
-  most eight questions are answered at the same time and the others wait, holding only their request; the grammars
-  parse one file at a time, each file within its own memory cap; a question that ends with more file readings kept than
-  a bound drops those last used by a question that began before it; comparing two versions of a file takes memory
-  that grows with their length, never with its square; and a `[[banned]]` table whose patterns, compiled and searched for,
-  take more memory than Go accepts for one pattern's instructions applies none of its entries and compiles no pattern
-  past that point, while the lines of a file that hold its entries' texts are kept once for each text and its entries
-  are matched one at a time, each mark keeping its counts and at most the lines an answer can list; an entry is
-  admitted only while its marks and their lines, charged before any match, fit in what that memory leaves, so the
-  marks of all entries never take more; a file being matched holds, for that time, its text with comments and strings
-  blanked and the place of each line's end, which grow with the file's length, not with the table. It promises nothing about the size of a repository, whose tree
-  and history are held whole, or the number of repositories one server is asked about, each of which keeps its two
-  latest histories.
 - **trust**: G-13. what an analysed repository declares or holds cannot multiply the work of one question: its tests
   table puts at most a fixed number of patterns to use and counts the rest as declared, not matched; a function is
   compared with at most a fixed number of the nearest base files that hold its name, and at most a fixed number of the
@@ -213,8 +193,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   table that names more than a fixed number of path patterns applies none of its entries, and its entries' matching
   spends at most a fixed work per byte the question reads, an entry past it named as not checked; a file of functions
   declared inside each other, or a long run of macro names, costs what its size costs.
-- **trust**: G-14. an answer's JSON stays within 23,300 bytes (the densest answer measured took 2.33 bytes per token,
-  so it stays within the 10,000 tokens past which Claude Code warns about one tool's output), unless what its lists
+- **trust**: G-14. an answer's JSON stays within 23,300 bytes (so it stays within the 10,000 tokens past which Claude
+  Code warns about one tool's output), unless what its lists
   always keep is longer (below): a list too long ends
   early and counts what it leaves out, the least important lists first (radius paths, acknowledged, standing, touched,
   report-only items, resolved, evidence, the detectors' rows, the longest run of rows of one name first, and notes,

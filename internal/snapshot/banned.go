@@ -168,7 +168,7 @@ func quoting(text string) bool {
 // as much as one pattern Go accepts).
 func compiledBans(b conventions.Bans, bans []Ban) (built []Ban, problems []string) {
 	for _, ban := range bans {
-		// workaround: Go's regexp builds a program that starts at the beginning of the text a second time, one-pass, with
+		// Go's regexp builds a program that starts at the beginning of the text a second time, one-pass, with
 		// each class's runes copied for every instruction ('^\pL{900}' holds 170 times its program, go1.27.4), and no
 		// caller can skip it, while a program that starts with a capture, as the empty one in front makes each one, matches
 		// the same text and is never built twice; golang/go#83884 tracks it; remove when a Go release compiles

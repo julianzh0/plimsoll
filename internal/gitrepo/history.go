@@ -53,8 +53,7 @@ type readInFlight struct {
 }
 
 // keptHeads is how many heads' records a reader keeps per repository, so that what it holds does not grow with the
-// heads it was asked about (G-12). derived: one question reads two heads, the change's and its base's, so a question
-// asked again reads neither again.
+// heads it was asked about.
 const keptHeads = 2
 
 // history returns the non-merge history of a head, newest first, and the names its renamed paths have at the head. Commits

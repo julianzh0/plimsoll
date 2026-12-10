@@ -22,16 +22,9 @@ func bans() Bans {
 }
 
 // BanMemory is the most bytes the patterns of one table take compiled, with the search for their texts and the marks of
-// the entries admitted, in one question (G-12), so at most eight times that while eight questions run. Not measured: it
-// is Go's own ceiling for one pattern's compiled instructions, which one pattern alone may already ask of Go (go1.27.4,
-// src/regexp/syntax/parse.go:96-104, maxSize = 128 << 20 / instSize: "128 MB is enough for a 3.3 million Inst
-// structures").
+// the entries admitted, in one question, so at most eight times that while eight questions run.
 const BanMemory = 128 << 20
 
 // BanBudget is the work, in compiled instructions per byte the question reads, that matching the entries may spend
-// (G-13), held under the bar that it adds at most about the question's own cost. derived: on swc, cold (HEAD~20..HEAD,
-// 422.7 MB read), go1.27.4, arm64, 12 processors, the fastest of five questions took 32.71 s, 77.4 ns per byte read;
-// matching on every processor, the worst of five runs of seven shapes (swc's changed lines), took 1.737 ns per byte
-// and instruction; 77.4 / (1.737 x 1.2) = 37.1, rounded down to 37. Derive it again when the question's read cost
-// changes.
+// (G-13).
 const BanBudget = 37

@@ -11,8 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # No timeout-minutes: a public repository on GitHub's standard runners; if it turns private or moves to a
-  # self-hosted runner, each job gets a bound measured from its slowest run again.
+  # No timeout-minutes while this is a public repository on GitHub's standard runners.
   install:
     runs-on: ${{ matrix.runner }}
     strategy:

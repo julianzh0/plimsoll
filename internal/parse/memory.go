@@ -6,10 +6,9 @@ import (
 
 // mapped is the memory of one grammar instance: the whole cap mapped once outside the Go heap. A page is resident only
 // once it is touched, and Free returns everything to the system when the instance closes. Memory reserved in the Go
-// heap instead stayed resident and doubled the collector's target for every kept instance (measured: four kept Kotlin
-// instances, 518 MB of live heap against 6 MB here).
+// heap instead stayed resident and doubled the collector's target for every kept instance.
 //
-// workaround: experimental.MemoryAllocator, an API wazero may change in a minor release (a wazero bump's pull request
+// experimental.MemoryAllocator is an API wazero may change in a minor release (a wazero bump's pull request
 // runs TestAFileOverTheCapIsAnErrorAndTheNextCallWorks through make qa); remove when a wazero release keeps a
 // module's memory outside the Go heap by itself, then let wazero grow memory by copying.
 type mapped struct{ bytes []byte }

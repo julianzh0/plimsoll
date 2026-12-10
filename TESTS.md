@@ -34,10 +34,10 @@ runs: scan
 | `TestE2EArgumentsOnlyPrint` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
 | `TestE2EATerminalAsInputGetsAHintAndStillServes` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
 | `TestModernNegotiation` | `cmd/plimsoll/protocol_test.go` | unit | — | — |
-| `TestLegacyHandshake` | `cmd/plimsoll/protocol_test.go` | unit | — | G-11 |
-| `TestProtocolErrors` | `cmd/plimsoll/protocol_test.go` | unit | — | G-11 |
+| `TestLegacyHandshake` | `cmd/plimsoll/protocol_test.go` | unit | — | — |
+| `TestProtocolErrors` | `cmd/plimsoll/protocol_test.go` | unit | — | — |
 | `TestIntegrationToolsAnswerForAChangedRepository` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1 |
-| `TestIntegrationRefusals` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-11 |
+| `TestIntegrationRefusals` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestIntegrationRepositoryInALanguageWithoutAnEntry` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestIntegrationAnswersAreRepeatableAndLeaveNoTrace` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-4 |
 | `TestIntegrationEveryDetectorAnswersForOneRepository` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-5 |
@@ -69,14 +69,14 @@ runs: scan
 | `TestOrderPutsNewExactAndFarthestFirstWithTwoPerDetector` | `internal/answer/mark_test.go` | unit | — | G-5 |
 | `TestCountAndDecimalFormatNumbers` | `internal/answer/mark_test.go` | unit | — | — |
 | `TestQuestionsAnswerWithARealDetector` | `internal/answer/questions_test.go` | unit | — | — |
-| `TestQuestionsRefuseInOnePlainSentence` | `internal/answer/questions_test.go` | unit | — | G-11 |
+| `TestQuestionsRefuseInOnePlainSentence` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestNoAnswerUsesForbiddenWords` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestSampleAnswersAreTheSameFromTheirOwnJSON` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainAnswersForOneItem` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestEveryGosecExceptionCarriesAnIDAReasonAndAnExpiry` | `internal/cmd/gosec-entries/main_test.go` | unit | R-10 | — |
 | `TestExplainOfALongMarkEndsWithATruncationLine` | `internal/mcpserver/tools_test.go` | unit | — | G-14 |
-| `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | G-11 |
-| `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | G-11 |
+| `TestExplainRefusesAnUnknownMark` | `internal/answer/questions_test.go` | unit | — | — |
+| `TestReportTakesNamedFiles` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestExplainSaysAnItemIsAcknowledged` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestABanMarkIsAcknowledgedByItsIdentifierAndOnlyCountedInStatus` | `internal/answer/questions_test.go` | unit | — | — |
 | `TestStatusAndReportCarryTheBlastRadiusAndHeadlineAndExplainLeavesThemOut` | `internal/answer/questions_test.go` | unit | — | — |
@@ -136,7 +136,7 @@ runs: scan
 | `TestAQuestionThatReadsTheHistoryForOthersMayBeCancelled` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestAWaitingQuestionReadsAgainAfterAFailedRead` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestAWaitingQuestionMayBeCancelled` | `internal/gitrepo/history_test.go` | unit | — | — |
-| `TestANewHeadReadsOnlyTheCommitsItAdds` | `internal/gitrepo/history_test.go` | unit | — | G-12 |
+| `TestANewHeadReadsOnlyTheCommitsItAdds` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestTwoHeadsReadAtTheSameTimeBothStay` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `FuzzParseLog` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestIntegrationReadSeesTheTrackedFilesOfBothSides` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
@@ -149,10 +149,10 @@ runs: scan
 | `TestIntegrationReadReadsTheFilesAnEntrySelects` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadCountsAnUnmergedFileOnce` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadAcceptsAFolderInsideTheRepository` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
-| `TestIntegrationReadRefuses` | `internal/gitrepo/reader_integration_test.go` | integration | — | G-1, G-11 |
+| `TestIntegrationReadRefuses` | `internal/gitrepo/reader_integration_test.go` | integration | — | G-1 |
 | `TestIntegrationReadWithoutABaseUsesTheDeclaredOne` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadUsesTheMergeBaseOfABranchThatMovedOn` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
-| `TestRefusalKeepsItsKindOnlyForGitsOwnAnswer` | `internal/gitrepo/refusal_test.go` | unit | — | G-11 |
+| `TestRefusalKeepsItsKindOnlyForGitsOwnAnswer` | `internal/gitrepo/refusal_test.go` | unit | — | — |
 | `TestHotspotsRankChangesTimesLines` | `internal/hotspots/hotspots_test.go` | unit | — | — |
 | `TestHistoryWithoutAUsableCommitIsNotAnalysed` | `internal/hotspots/hotspots_test.go` | unit | — | — |
 | `TestHotspotsRunWithoutALanguageEntry` | `internal/hotspots/hotspots_test.go` | unit | — | — |
@@ -219,12 +219,12 @@ runs: scan
 | `TestImportRulesAreCheckedEachOnItsOwn` | `internal/links/rules_test.go` | unit | — | — |
 | `TestLinksWordingStandingAndEvidence` | `internal/links/wording_test.go` | unit | — | — |
 | `TestServeEndsWhenItsContextEnds` | `internal/mcpserver/server_test.go` | unit | — | — |
-| `TestAQuestionWaitsForAFreeAnswerSlot` | `internal/mcpserver/server_test.go` | unit | — | G-12 |
+| `TestAQuestionWaitsForAFreeAnswerSlot` | `internal/mcpserver/server_test.go` | unit | — | — |
 | `TestSchemaCheckerFindsAMissingMember` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryAnswerMatchesTheOutputSchema` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDescriptionsAndSchemasNameNoWorkflowMoment` | `internal/mcpserver/tools_test.go` | unit | — | — |
-| `TestReportTakesOptionalListsOfFilesAndPaths` | `internal/mcpserver/tools_test.go` | unit | — | G-11 |
-| `TestBaseIsOptionalInEveryTool` | `internal/mcpserver/tools_test.go` | unit | — | G-11 |
+| `TestReportTakesOptionalListsOfFilesAndPaths` | `internal/mcpserver/tools_test.go` | unit | — | — |
+| `TestBaseIsOptionalInEveryTool` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryToolIsReadOnlyClosedAndIdempotent` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDecodeRefusesARecordOutsideItsBounds` | `internal/parse/decode_test.go` | unit | — | — |
 | `TestModulesImportOnlyTheFailingHost` | `internal/parse/modules_test.go` | unit | — | G-8 |
@@ -241,10 +241,10 @@ runs: scan
 | `TestReadRefusesWhatItDoesNotKnow` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestReadTakesAnyBytes` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestADeeplyNestedFileIsReadOrRefused` | `internal/parse/parse_test.go` | unit | — | — |
-| `TestAFileOverTheCapIsAnErrorAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | G-10, G-12 |
+| `TestAFileOverTheCapIsAnErrorAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestAFileOverTheRecycleSizeIsReadAndTheNextCallWorks` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestReadsFromManyGoroutinesAllSucceed` | `internal/parse/parse_test.go` | unit | — | — |
-| `TestOneFileIsReadAtATimeAcrossGrammars` | `internal/parse/parse_test.go` | unit | — | G-12 |
+| `TestOneFileIsReadAtATimeAcrossGrammars` | `internal/parse/parse_test.go` | unit | — | — |
 | `TestClosingOneParserLeavesAnotherWorking` | `internal/parse/parse_test.go` | unit | — | G-9 |
 | `TestPlanningFileMarks` | `internal/process/process_test.go` | unit | — | — |
 | `TestADeclaredPlanningFolderMarksItsFiles` | `internal/process/process_test.go` | unit | — | G-2 |
@@ -264,7 +264,7 @@ runs: scan
 | `TestExplainHoldsNoFileContentOrSettingValue` | `internal/shape/explain_test.go` | unit | — | G-2 |
 | `TestExplainGivesTheEvidenceOfAFunctionNestedDeeper` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestAnExplainAnswerStatesTheCountingRuleOnce` | `internal/shape/explain_test.go` | unit | — | — |
-| `TestDetectMarksFunctionsAChangeMadeComplexOrDeeper` | `internal/shape/functions_test.go` | unit | — | G-10 |
+| `TestDetectMarksFunctionsAChangeMadeComplexOrDeeper` | `internal/shape/functions_test.go` | unit | — | — |
 | `TestDetectOnEachLanguageSample` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestRatioMarks` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestFileSizeMarks` | `internal/shape/shape_test.go` | unit | — | — |
@@ -297,10 +297,10 @@ runs: scan
 | `TestBuildFlagsCodeFilesUnderRecordPaths` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildCountsTestCodeInsideProductFiles` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildGivesASharedSuffixToTheEntryWithMoreFilesOfItsOwn` | `internal/snapshot/build_test.go` | unit | — | — |
-| `TestBuildListsAFileTheParserCannotRead` | `internal/snapshot/build_test.go` | unit | — | G-10 |
+| `TestBuildListsAFileTheParserCannotRead` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestBuildMeasuresEachDeclaredTestKind` | `internal/snapshot/build_test.go` | unit | — | — |
 | `TestQuestionsWithOppositeKindOrdersKeepTheirOwnKinds` | `internal/snapshot/build_test.go` | unit | — | — |
-| `TestCompareLinesFindsWhatWasAddedAndRemoved` | `internal/snapshot/compare_internal_test.go` | unit | — | G-12 |
+| `TestCompareLinesFindsWhatWasAddedAndRemoved` | `internal/snapshot/compare_internal_test.go` | unit | — | — |
 | `TestAlikeIsTwiceTheSharedLinesOverAll` | `internal/snapshot/compare_internal_test.go` | unit | — | — |
 | `TestBuildReadsSettingNamesNeverValues` | `internal/snapshot/facts_test.go` | unit | — | G-2 |
 | `TestBuildReadsRuntimeDependencies` | `internal/snapshot/facts_test.go` | unit | — | — |
@@ -316,7 +316,7 @@ runs: scan
 | `TestBuildMeasuresFunctionsInEveryLanguage` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildListsAFunctionThatRepeatsABlock` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildMeasuresOnlyProductCodeItCanRead` | `internal/snapshot/functions_test.go` | unit | — | — |
-| `TestBuildCountsFunctionsItCannotMeasure` | `internal/snapshot/functions_test.go` | unit | — | G-10 |
+| `TestBuildCountsFunctionsItCannotMeasure` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutCodeTheChangeDidNotWrite` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutFilesFromAnotherProject` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutCopiesOfCodeAtTheBase` | `internal/snapshot/functions_test.go` | unit | — | G-13 |
@@ -354,7 +354,7 @@ runs: scan
 | `TestBuildFollowsCSharpUsingsToNamespaces` | `internal/snapshot/links_test.go` | unit | — | — |
 | `TestBuildFollowsSwiftImportsToModules` | `internal/snapshot/links_test.go` | unit | — | — |
 | `TestBuildFollowsIncludesToFiles` | `internal/snapshot/links_test.go` | unit | — | — |
-| `TestBuildReadsImportsAroundASyntaxError` | `internal/snapshot/links_test.go` | unit | — | G-10 |
+| `TestBuildReadsImportsAroundASyntaxError` | `internal/snapshot/links_test.go` | unit | — | — |
 | `TestBuildNarrowsJavaImportsByModuleAndName` | `internal/snapshot/links_test.go` | unit | — | — |
 | `TestBuildFollowsTypeScriptConfigsAndWorkspacePackages` | `internal/snapshot/links_typescript_test.go` | unit | — | — |
 | `FuzzBuildReadsAnyLockfile` | `internal/snapshot/lockfiles_test.go` | unit | — | — |
@@ -373,20 +373,20 @@ runs: scan
 | `TestWantsSelectOnlyTheFilesAnEntrySelects` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestBannedReachesSelectedPlainFilesAndSkipsUnknownContent` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestATableNamingTooManyPathPatternsIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
-| `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
-| `TestEntriesSharingATextShareItsLines` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
-| `TestWhatMarksHoldStaysWithinTheTablesMemory` | `internal/snapshot/banned_test.go` | unit | — | G-12 |
+| `TestATableTooLargeToCompileIsNotApplied` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `TestEntriesSharingATextShareItsLines` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `TestWhatMarksHoldStaysWithinTheTablesMemory` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestAKeptFileServesOnlyItsPathAndTheTableThatReachesIt` | `internal/snapshot/banned_test.go` | unit | — | G-4 |
 | `TestTheBudgetDecidesTheSameInAnyOrderOfFiles` | `internal/snapshot/banned_test.go` | unit | — | G-4, G-13 |
 | `TestFilesNoEntryReachesAreNotCharged` | `internal/snapshot/banned_test.go` | unit | — | G-4, G-13 |
 | `TestAnEntryNamingMorePathPatternsIsChargedMoreVisits` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
 | `TestAnEntryTooCostlyForTheQuestionIsNamedNotMatched` | `internal/snapshot/banned_test.go` | unit | — | G-13 |
-| `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
+| `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | — |
 | `TestTheSearchGivesEveryLineAMatchIsOn` | `internal/snapshot/bansearch_internal_test.go` | unit | — | — |
 | `TestTheSearchesStopSoonAfterTheirWork` | `internal/snapshot/bansearch_internal_test.go` | unit | — | G-13 |
 | `TestAnAddedOccurrenceIsMarkedInEveryLanguage` | `internal/banned/banned_test.go` | unit | — | — |
 | `TestStandingGrownAndResolvedBans` | `internal/banned/banned_test.go` | unit | — | — |
-| `TestBuiltPatternsHoldNoMoreThanTheirCharge` | `internal/snapshot/bancost_internal_test.go` | unit | — | G-12 |
+| `TestBuiltPatternsHoldNoMoreThanTheirCharge` | `internal/snapshot/bancost_internal_test.go` | unit | — | — |
 | `TestTheTestsTableReadsBackWhatWasWritten` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `FuzzTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `FuzzBuildReadsAnyOwnFile` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |
@@ -396,7 +396,7 @@ runs: scan
 | `TestTheOwnFileTakesWidenedValuesThatNameTrackedPaths` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |
 | `TestAReadingTheParserCouldNotStartIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
-| `TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds` | `internal/snapshot/readings_internal_test.go` | unit | — | G-12 |
+| `TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestPrintsAreKeptPerGrammar` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestWhatAnUnfinishedReadingGaveIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
@@ -423,7 +423,6 @@ runs: scan
 | G-4 | unit, integration | the unit tests compare kept and fresh readings in one process; only real git shows a kept history drifting from a fresh read after a rebase, an amend, a deepened or partial clone or another `GIT_DIR` |
 | G-5 | unit, integration | the unit tests order marks and sections in `internal/answer`; the integration test sees the report's sections in the detector list's order through the real server and its JSON |
 | G-7 | unit, integration | the guard sees imported packages only; the integration test sees git itself reaching a remote, which no import shows |
-| G-11 | unit, integration | the unit tests map exit statuses and sentences given to them; the integration tests see the kinds that real git's own exit statuses and messages produce, and the JSON-RPC codes of the real server |
 | R-9 | unit, grammars | the unit test reads only the committed table, offline on every run; only the grammars test parses each row's file again under the rebuilt modules, which catches a grammar or pin change that needs more than the table records |
 
 ## Rules

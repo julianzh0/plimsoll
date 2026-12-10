@@ -17,13 +17,9 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 )
 
-// MemoryCapPages is the memory, in 64 KiB WebAssembly pages, one grammar may use to read one file. Without it one
-// generated bundle takes hundreds of MiB (truss's 3 MB vendored yarn-4.9.2.cjs peaks at 4,241 pages, 265 MiB), and the
-// memory bound of G-12 goes. measured: the most a file of source a person writes needs in the field repositories at
-// the pins of grammars/pins.txt (Python, 678 KB, 46.8 MiB), each grammar's worst file in grammars/memory.txt, which
-// make grammars-check measures again. A file's need is the smallest cap at which it reads: with more room the grammar's
-// allocator takes more than it needs. A file that needs more, in practice a generated or minified bundle, is not read:
-// the call returns an error and the grammar starts afresh on its next file.
+// MemoryCapPages is the memory, in 64 KiB WebAssembly pages, one grammar may use to read one file. A file that needs
+// more, in practice a generated or minified bundle, is not read: the call returns an error and the grammar starts
+// afresh on its next file.
 const MemoryCapPages = 749
 
 // MemoryCapMiB is MemoryCapPages in MiB.
@@ -37,13 +33,7 @@ const SyntaxErrorPattern = "\n(ERROR) @error\n(MISSING) @error\n"
 const (
 	pageBytes = 65536 // a WebAssembly page
 	// recyclePages is the memory a grammar may keep between files. Memory of a WebAssembly module never shrinks, so a
-	// grammar that grew past it for one large file is closed and made again on its next file. The size is the lowest
-	// that keeps reading fast, fast meaning every run's wall time within the range of the runs at 600 pages. derived
-	// (2026-12-07, Mac, every code file of the 19 field repositories, 4 at a time, cap 749, five rounds with the sizes
-	// interleaved): wall seconds at 600 pages 9-12; 550: 10-12, all inside; 520: 11-14; 500: 13-16; 480: 29-31.
-	// Every size from 480 to 600 reads the same files; at 650 and above a kept, grown instance leaves a file unread that
-	// a fresh one reads (json's use_current.cpp). Peak memory shows no trend between sizes (352 to 481 MB). A change of
-	// the cap or of this size measures it again, and grammars/memory.txt with it.
+	// grammar that grew past it for one large file is closed and made again on its next file.
 	recyclePages = 550
 )
 
