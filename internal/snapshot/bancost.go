@@ -3,31 +3,20 @@ package snapshot
 import "regexp/syntax"
 
 // searchUnits is what one unit of the search for texts costs in units of matching, the margin being in
-// conventions.BanBudget: measured on go1.27.4, arm64, the worst of five runs, 3.56 ns a unit where texts end inside
-// one another (300 nested, a MiB of `a`: each byte follows every link), against 0.28 ns where a state has hundreds of
-// edges and 1.21 ns on Go source; 3.56 / 1.737 = 2.05, rounded up to a whole unit.
+// conventions.BanBudget.
 const searchUnits = 3
 
-// visitUnits is what looking at one entry for one file costs, in search units: measured on go1.27.4, arm64, the worst
-// of five runs, 17.2 ns a visit in the one pass of a question whose entries reach no file (20,000 entries naming the
-// 100 path patterns a table may hold, none matching, against 2,000 files less 200, less the same with one entry);
-// 17.2 / (3 x 1.737) = 3.3, rounded up to a whole unit. A question whose entries reach files passes them twice, to
-// charge and to match, which withinBudget counts.
+// visitUnits is what looking at one entry for one file costs, in search units. A question whose entries reach files
+// passes them twice, to charge and to match, which withinBudget counts.
 const visitUnits = 4
 
-// visitSlots is the path patterns an entry named where visitUnits was measured: an entry whose files and allowed name
+// visitSlots is the path patterns one visit covers: an entry whose files and allowed name
 // more, each of a table's patterns up to twice, counts a visit for each visitSlots of them (see banSearch.visitsOf).
 const visitSlots = 100
 
-// What an entry takes in memory, per part: Go's instruction (regexp/syntax, parse.go, go1.27.4: instSize = 5 * 8), twice,
-// as a program's instructions are appended to a slice whose capacity doubles below 256 and grows by less past it
-// (runtime, slice.go, nextslicecap), so it is at most twice their number; a rune (runeSize = 4), twice, as a class's
-// runes grow the same way (`[\pL\pN]`: 1,556 in 2,048); and, measured on
-// go1.27.4, arm64, the worst of five runs plus 20 %, rounded up to two significant digits: a compiled pattern's fixed
-// part (705 B for `()(?:q)`, 2,000 built: 850) and the search's states per byte of text (86 B, a million bytes of
-// texts sharing no prefix: 110). What a mark holds, measured on 4,000 files, one entry against eight: at one line 562 B,
-// its record in the snapshot (120 B) and in the detector's findings (442 B), plus 20 %, rounded up: 680; at five lines
-// 610 B, within 680 and the four more lines' charge; and a line it keeps an int, twice for its slice's growth.
+// What an entry takes in memory, per part: a compiled instruction and a rune, each twice for its slice's growth; a
+// compiled pattern's fixed part; the search's states per byte of text; what a mark holds; and an int for each line it
+// keeps, twice for its slice's growth.
 const (
 	instructionBytes = 2 * 5 * 8
 	runeBytes        = 2 * 4

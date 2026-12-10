@@ -80,7 +80,7 @@ func TestCompareLinesFindsWhatWasAddedAndRemoved(t *testing.T) {
 	if !slices.Equal(past.removed, []LineRange{{2, 7999}}) || !slices.Equal(past.added, []LineRange{{2, 7999}}) {
 		t.Errorf("compareLines(a pair past %d steps) = added %v, removed %v; want [{2 7999}] both", compareSteps, past.added, past.removed)
 	}
-	// Memory per compared pair grows with its length, not its square. test-policy: the process-wide allocation
+	// Memory per compared pair grows with its length, not its square. The process-wide allocation
 	// counter is read because allocation is the harm and Go has no per-test counter; this test runs alone and
 	// compares two of its own readings.
 	allocated := func(n int) uint64 {

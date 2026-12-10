@@ -206,13 +206,11 @@ const (
 	PlanningFileNames
 )
 
-// OwnValueLength is the longest value an own key may hold: the longest tracked folder path of sixteen repositories is
-// 109 characters, the longest file name 72 (2026-11-16).
+// OwnValueLength is the longest value an own key may hold.
 const OwnValueLength = 200
 
 // TestPatterns is the most path patterns the tests table puts to use, in file order. Each pattern that matches no path
-// costs one try per tracked path: on 83,000 deep paths (swc's size) about 9 ms a pattern, so 100 stay under a second
-// against the 8 s of a warm report there. The setups of the field repositories used up to 10.
+// costs one try per tracked path.
 const TestPatterns = 100
 
 // importArrow joins the two folders of an import rule, as it is written and as an answer prints it.
@@ -220,7 +218,7 @@ const importArrow = "->"
 
 // MarkIDLength is the longest mark identifier the acknowledged table may hold: an identifier has at most three parts
 // of free length (the detector and rule, and two paths or a path and a function name), each allowed one value's
-// length. derived: 3 x OwnValueLength; the longest pair identifier of the 193 local validation clones is under 530.
+// length.
 const MarkIDLength = 3 * OwnValueLength
 
 // markID is a mark identifier as answers print it: a detector and a rule, each lower-case words joined by single

@@ -14,8 +14,8 @@ type Additions struct {
 	ConfigNames    []string // file names of configuration without a suffix of Config
 }
 
-// defaultAdditions are the rules measured on agent pull requests and human history: entry points a runtime calls,
-// fixtures, translations, generated and vendored code, test helpers outside test folders and example projects.
+// defaultAdditions are the default rules: entry points a runtime calls, fixtures, translations, generated and vendored
+// code, test helpers outside test folders and example projects.
 func defaultAdditions() Additions {
 	return Additions{
 		SkippedNames: []string{"main", "init", "new", "default", "setup", "teardown", "Main"},
