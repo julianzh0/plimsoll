@@ -18,6 +18,9 @@ func TestKeptReadingsEqualFreshOnes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, sample := range samples {
+		if sample.Name() == "fuzz" { // the fuzz targets' inputs, no sample repository
+			continue
+		}
 		source := snapshottest.Load(t, "testdata/"+sample.Name())
 		fresh := snapshot.Build(source, rules, snapshottest.Readings(t))
 		shared := snapshottest.Readings(t)

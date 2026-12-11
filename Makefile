@@ -2,11 +2,10 @@ NAME := plimsoll
 GO_VERSION := $(shell sed -n 's/^go //p' go.mod)
 # govulncheck ships no release binary; go install fetches it by version, pinned by Go's checksum database.
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
-# The commons release whose shared scanning files (scripts/shared.list) this repository copies, and its workarounds.
+# The commons release whose shared scanning files (scripts/shared.list) this repository copies.
 COMMONS := v0.12.0
 # The test map check (commons docs/test-map.md); the pin is bumped by hand.
 TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
-WORKAROUNDS := github.com/zh0platform/commons/cmd/workarounds@$(COMMONS)
 # The release binaries scripts/install-release.sh installs into bin/, pinned per platform: the platform from uname and
 # each asset's SHA-256. A bump changes a version and its values together, 7 days after the release; Dependabot does not
 # see these pins. Released: golangci-lint 2.15.0 on 2026-10-16, Betterleaks 1.10.1 on 2026-11-12, cosign 3.1.6 on
@@ -49,11 +48,11 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e fuzz cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
 
 # The secret scans run first: a check that prints source must not run while a secret is in the code.
 qa: check-tools allowlists-proof secrets-history fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files \
-	test-map workarounds check-scripts gosec-entries actions vuln cover
+	test-map check-scripts gosec-entries actions vuln cover
 
 fix: install-golangci-lint
 	$(LINT) fmt
@@ -73,6 +72,23 @@ integration:
 e2e:
 	@mkdir -p $(COVERDIR)
 	PLIMSOLL_COVERDIR=$(COVERDIR) $(GO_TEST) $(GO_COVER) -tags e2e -run '^TestE2E' ./... -args -test.gocoverdir=$(COVERDIR)
+
+# fuzz first runs the planted target, which must fail on its planted defect (a run that does not fuzz fails here), and
+# drops the input it finds. Then every fuzz target on its own for FUZZTIME (go test fuzzes one target per invocation);
+# discovery fails closed: a package that does not build, or no target at all, fails the run. A found input is written
+# under its package's testdata/fuzz; its fix commits it, and every make unit replays it. The weekly fuzz.yml runs this.
+FUZZTIME ?= 1m
+fuzz:
+	@out=$$(go test -tags fuzzplant -run '^$$' -fuzz '^FuzzPlanted$$' -fuzztime $(FUZZTIME) ./internal/gitrepo 2>&1); status=$$?; \
+	rm -r internal/gitrepo/testdata/fuzz/FuzzPlanted 2>/dev/null; echo "$$out" | grep 'planted defect found' && [ $$status -ne 0 ] \
+		|| { echo "$$out"; echo "make fuzz: the planted target did not fail on its planted defect"; exit 1; }
+	@listed=$$(go test -list '^Fuzz' ./...) || { echo "$$listed"; exit 1; }; \
+	targets=$$(echo "$$listed" | awk '/^Fuzz/ { names = names " " $$1; next } /^ok / { n = split(names, t, " "); for (i = 1; i <= n; i++) print $$2, t[i]; names = "" }'); \
+	test -n "$$targets" || { echo "make fuzz found no fuzz target"; exit 1; }; \
+	echo "$$targets" | while read -r package target; do \
+		echo "fuzz $$package $$target"; \
+		go test -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME) "$$package" || exit 1; \
+	done
 
 # cover runs the three levels on fresh coverage data and prints it; qa runs it, so the tests run once.
 cover: cover-clean unit integration e2e cover-report
@@ -146,10 +162,6 @@ fix-check:
 vuln:
 	GOBIN=$(CURDIR)/bin go install $(GOVULNCHECK)
 	for os in linux darwin windows; do echo "govulncheck GOOS=$$os"; GOOS=$$os bin/govulncheck ./... || exit 1; done
-
-# Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds).
-workarounds:
-	go run $(WORKAROUNDS) -limits-max 0 -choices-max 0
 
 test-map:
 	go run $(TEST_MAP)

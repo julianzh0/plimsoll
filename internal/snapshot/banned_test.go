@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"regexp"
 	"runtime"
 	"slices"
@@ -688,6 +689,39 @@ func TestWhatMarksHoldStaysWithinTheTablesMemory(t *testing.T) {
 		}
 		if many-min(one, many) > memory {
 			t.Errorf("readings held %d bytes after 1 question and %d after 6; want them to grow by at most the table's memory (%d)", one, many, memory)
+		}
+	})
+}
+
+// A banned table of any content ends, every entry it applies has a plain name written in the file and a built pattern,
+// and every occurrence it finds belongs to an applied entry and lies on a line of a tracked file: nothing is matched
+// outside what the table and the files say.
+func FuzzBuildReadsAnyBannedTable(f *testing.F) {
+	for _, seed := range []string{
+		"[tests]\nslow = [\"slow/**\"]\n[[banned]]\nname = \"no-print\"\npattern = 'fmt\\.Print'\nmatches = \"comments\"\nfiles = [\"src/**\"]\nkinds = [\"product\", \"slow\"]\nallowed = [\"src/log/**\"]\nreason = \"x\"\n",
+		"banned = [{name = \"b\", pattern = \"Print\"}, {name = \"a\", pattern = \"(\", matches = \"code\"}]\n",
+		"[[banned]]\nname = \"a.b\"\npattern = \"x\"\n[[banned]]\nname = \"p\"\npattern = '\\bf\\('\nkinds = [\"other\"]\n",
+	} {
+		f.Add(seed)
+	}
+	source := map[string]string{"src/a.go": "package a\n\nfunc f() { fmt.Print(1) } // fmt.Print\n", "slow/a_test.go": "package a\n// fmt.Print\n"}
+	rules, readings := conventions.Default(), snapshottest.Readings(f)
+	f.Fuzz(func(t *testing.T, own string) {
+		files := map[string]string{".plimsoll.toml": own}
+		maps.Copy(files, source)
+		s := snapshot.Build(snapshottest.Files(nil, files), rules, readings)
+		var applied []string
+		for _, b := range s.Bans {
+			if !conventions.KindName(b.Name) || !strings.Contains(own, b.Name) || b.Pattern == nil {
+				t.Fatalf("Build(own %q) applies the entry %q, unnamed in the file or without its pattern", own, b.Name)
+			}
+			applied = append(applied, b.Name)
+		}
+		for _, found := range s.Banned {
+			lines := snapshottest.LineCount(source[found.Path])
+			if !slices.Contains(applied, found.Name) || lines == 0 || slices.ContainsFunc(found.Lines, func(l int) bool { return l < 1 || l > lines }) {
+				t.Fatalf("Build(own %q) finds %+v, outside the applied entries %q or the lines of a tracked file", own, found, applied)
+			}
 		}
 	})
 }

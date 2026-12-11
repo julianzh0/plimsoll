@@ -272,3 +272,48 @@ func TestBuildListsNamesakesAndNamesOfAnyScript(t *testing.T) {
 		}
 	}
 }
+
+// A source file of any content, under the suffixes of every language, ends; each file's test lines are part of its
+// lines, every name it is said to declare is written in it, and every link it yields runs from one of its lines to
+// tracked code: no text the grammars or the text readers read becomes a name, a line or a file.
+func FuzzBuildReadsAnySourceFile(f *testing.F) {
+	for _, seed := range []string{
+		"import { b } from \"./b\";\nexport function handle(x: number) { if (x) { return b; } }\nexport class Widget {}\n",
+		"package a\n\nimport \"m/a\"\n\nfunc F() {\n\tif true {\n\t}\n}\n\nfunc TestF(t *testing.T) {}\n",
+		"import a\nfrom . import b\n\ndef handle():\n    if a:\n        return b\n\nclass Widget:\n    pass\n",
+		"import 'b.dart';\nvoid handle() { if (true) {} }\nclass Widget {}\n", "package a;\nimport a.B;\npublic class Widget { void handle() { if (x) {} } }\n",
+		"package a\nimport a.B\nfun handle() { if (x) {} }\nclass Widget\n", "mod b;\nuse crate::b::x;\npub fn handle() { if x {} }\n#[cfg(test)]\nmod tests {}\n",
+		"using A.B;\nnamespace A;\npublic class Widget { void Handle() { if (x) {} } }\n", "import A\npublic func handle() { if x {} }\nstruct Shape {}\n",
+		"#include \"b.h\"\n#define M(x) x\nint handle(void) { if (1) { return 0; } }\n", "#include <vector>\nnamespace a { class Widget { void handle() {} }; }\n",
+	} {
+		f.Add(seed)
+	}
+	rules := conventions.Default()
+	readings := snapshottest.Readings(f)
+	f.Fuzz(func(t *testing.T, content string) {
+		files := map[string]string{}
+		for _, language := range rules.Languages {
+			for _, suffix := range language.Extensions {
+				files["src/a"+suffix], files["src/b"+suffix] = content, "b\n"
+			}
+		}
+		s := snapshot.Build(snapshottest.Files(nil, files), rules, readings)
+		lines := snapshottest.LineCount(content)
+		for _, file := range s.Now.Files {
+			if strings.HasPrefix(file.Path, "src/b") {
+				continue
+			}
+			if file.Lines != lines || file.TestLines > file.Lines {
+				t.Fatalf("Build(%s %q) = %d lines, %d of tests; want %d lines", file.Path, content, file.Lines, file.TestLines, lines)
+			}
+		}
+		for _, a := range s.Additions {
+			for _, part := range strings.FieldsFunc(a.Name, func(r rune) bool { return r == '.' || r == ':' }) {
+				if !strings.Contains(content, part) {
+					t.Fatalf("Build(%s %q) declares %q, which it does not write", a.Path, content, a.Name)
+				}
+			}
+		}
+		checkLinksStayInCode(t, files, s.Now.Links.List, content)
+	})
+}

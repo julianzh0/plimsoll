@@ -3,6 +3,7 @@ package snapshot
 import (
 	"crypto/sha256"
 	"fmt"
+	"math/bits"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -128,4 +129,48 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 	if got := readings.printsOfReading(language, "go", content, r, question); len(got.units) != len(r.units) || len(r.units) == 0 {
 		t.Errorf("after recovery: %d unit prints for %d units", len(got.units), len(r.units))
 	}
+}
+
+// Readings kept under a small bound equal fresh ones: over any sequence of questions, each reading a choice of contents
+// with or without their declarations and functions, every reading is the one new readings make, and once a question
+// ends no more are kept than the bound or the readings that question used itself.
+func FuzzKeptReadingsEqualFreshOnes(f *testing.F) {
+	f.Add([]byte{0x0f, 0xf0, 0x33, 0xcc, 0xff, 0x01})
+	f.Add([]byte{0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80})
+	parser := parsetest.Parser(f)
+	rules := conventions.Default()
+	language, _ := rules.LanguageOf("a.go")
+	pool := [][]byte{
+		[]byte("package a\n\nfunc Run() {\n\tif true {\n\t}\n}\n"), []byte("package a\n\nimport \"m/b\"\n\ntype T struct{}\n"),
+		[]byte("package a\n\nfunc TestRun(t *testing.T) {}\n"), []byte("package a\n\nvar (\n"),
+	}
+	type choice struct {
+		content                 int
+		declarations, functions bool
+	}
+	fresh := map[choice]string{} // what new readings give, printed: one per content and choice of what it is read with
+	f.Fuzz(func(t *testing.T, questions []byte) {
+		readings := NewReadings(parser)
+		readings.bound = 2
+		for _, asked := range questions {
+			question := readings.begin()
+			for i, content := range pool {
+				if asked&(1<<i) == 0 {
+					continue
+				}
+				w := wanted{declarations: asked&(1<<(4+i%2)) != 0, functions: asked&(1<<(6+i%2)) != 0, functionRules: &rules.FunctionRules}
+				c := choice{i, w.declarations, w.functions}
+				if _, made := fresh[c]; !made {
+					fresh[c] = fmt.Sprintf("%#v", NewReadings(parser).of(language, "go", content, 1, w))
+				}
+				if got := fmt.Sprintf("%#v", readings.of(language, "go", content, question, w)); got != fresh[c] {
+					t.Fatalf("after questions %x, of(%q, %+v) = %s, fresh readings give %s", questions, content, w, got, fresh[c])
+				}
+			}
+			readings.end(question)
+			if used := bits.OnesCount8(asked & 0x0f); len(readings.kept) > max(readings.bound, used) {
+				t.Fatalf("after questions %x, %d readings are kept, more than the bound %d or the %d the last question used", questions, len(readings.kept), readings.bound, used)
+			}
+		}
+	})
 }

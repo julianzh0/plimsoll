@@ -3,7 +3,9 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -383,4 +385,49 @@ func TestExplainOfALongMarkEndsWithATruncationLine(t *testing.T) {
 	if !ok || !strings.HasSuffix(content.Text, fmt.Sprintf("... %d more evidence lines not shown.\n", a.Evidence.Omitted)) {
 		t.Errorf("explain text does not end with the truncation line of %d lines", a.Evidence.Omitted)
 	}
+}
+
+// Any object of arguments, for each tool, is refused with a sentence that names one argument the call gave or the tool
+// takes, or read into values that, given again, read the same: no argument is lost, made up or blamed on another.
+func FuzzArguments(f *testing.F) {
+	for _, seed := range []string{
+		`{"repository": "/r", "base": "main"}`, `{"repository": "/r", "files": ["a", "b"], "paths": []}`, `{"repository": 1}`,
+		`{"repository": "/r", "mark": "x", "other": null}`, `{"files": [null], "repository": "/r"}`, `{"base": "b"}`, `{"repository": "é\\n"}`,
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(t *testing.T, call []byte) {
+		var given map[string]json.RawMessage
+		if json.Unmarshal(call, &given) != nil {
+			return // the SDK refuses anything but an object before a tool sees it
+		}
+		for _, q := range questions() {
+			values, lists, err := arguments(given, q.arguments, q.lists)
+			if err != nil {
+				refused, _ := errors.AsType[*answer.Refusal](err)
+				blamed := func(name string) bool {
+					return refused != nil && slices.ContainsFunc([]*answer.Refusal{answer.UnknownArgument(name), answer.MissingArgument(name), answer.NotText(name), answer.NotTextList(name)},
+						func(r *answer.Refusal) bool { return *r == *refused })
+				}
+				if !slices.ContainsFunc(slices.Concat(slices.Collect(maps.Keys(given)), q.arguments), blamed) {
+					t.Fatalf("arguments(%s) for %s refuses with %q, which names no argument given or taken", call, q.name, err)
+				}
+				continue
+			}
+			regiven := map[string]json.RawMessage{}
+			for i, name := range q.arguments {
+				if _, found := given[name]; found {
+					regiven[name], _ = json.Marshal(values[i])
+				}
+			}
+			for i, name := range q.lists {
+				if lists[i] != nil {
+					regiven[name], _ = json.Marshal(lists[i])
+				}
+			}
+			if v, l, err := arguments(regiven, q.arguments, q.lists); err != nil || !slices.Equal(v, values) || !slices.EqualFunc(l, lists, slices.Equal) {
+				t.Fatalf("arguments(%s) for %s = %q, %q; given again as %q, = %q, %q, %v", call, q.name, values, lists, regiven, v, l, err)
+			}
+		}
+	})
 }

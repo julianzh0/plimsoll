@@ -3,6 +3,7 @@ package gitrepo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -278,6 +279,58 @@ func FuzzParseLog(f *testing.F) {
 		commits, err := parseLog([]byte(output))
 		if err != nil && commits != nil {
 			t.Fatalf("parseLog(%q) = %d commits and %v, want no commits with an error", output, len(commits), err)
+		}
+	})
+}
+
+// A kept history equals a fresh read: over any commit graph and any order of asked heads, the reader that keeps the
+// records of its recent heads answers each head as a reader that never read before.
+func FuzzKeptHistoryEqualsAFreshRead(f *testing.F) {
+	f.Add([]byte{0, 0, 1, 2, 1}, []byte{4, 2, 3, 4, 0, 1, 2, 4})
+	f.Add([]byte{0, 1, 1, 0, 3, 3, 5}, []byte{7, 6, 7, 0, 7})
+	f.Fuzz(func(t *testing.T, parents, asks []byte) {
+		// commit i has one parent among the earlier ones, or none for the first and when its byte says so, and a second
+		// one, a merge, when its byte is odd; rev-list prints a head's commits newest first.
+		parentsOf := [][]int{nil}
+		for i, b := range parents[:min(len(parents), 12)] {
+			var ps []int
+			if b%7 != 6 {
+				ps = append(ps, int(b)%(i+1))
+			}
+			if b%2 == 1 && i > 0 {
+				ps = append(ps, int(b/2)%(i+1))
+			}
+			parentsOf = append(parentsOf, slices.Compact(ps))
+		}
+		heads := map[string]string{}
+		for i := range parentsOf {
+			reached := map[int]bool{i: true}
+			var lines strings.Builder
+			for j := i; j >= 0; j-- {
+				if !reached[j] {
+					continue
+				}
+				fmt.Fprint(&lines, "c", j)
+				for _, p := range parentsOf[j] {
+					reached[p] = true
+					fmt.Fprint(&lines, " c", p)
+				}
+				lines.WriteString("\n")
+			}
+			heads[fmt.Sprint("c", i)] = lines.String()
+		}
+		kept, run := NewReader(nil), (&fakeGit{heads: heads}).run
+		fresh := map[string]string{} // what a reader that never read before gives for a head, printed
+		for _, b := range asks {
+			head := fmt.Sprint("c", int(b)%len(parentsOf))
+			if _, read := fresh[head]; !read {
+				want, err := NewReader(nil).history(context.Background(), run, "/repo", head, nil)
+				fresh[head] = fmt.Sprintf("%#v, %v", want, err)
+			}
+			got, err := kept.history(context.Background(), run, "/repo", head, nil)
+			if printed := fmt.Sprintf("%#v, %v", got, err); err != nil || printed != fresh[head] {
+				t.Fatalf("history(%s) after %v over %q = %s; a fresh read gives %s", head, asks, heads, printed, fresh[head])
+			}
 		}
 	})
 }

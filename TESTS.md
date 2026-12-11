@@ -9,6 +9,7 @@ go unit:
 go integration: integration
 go e2e: e2e
 go grammars: grammars
+go planted: fuzzplant
 runs: scan
 ```
 
@@ -139,6 +140,12 @@ runs: scan
 | `TestANewHeadReadsOnlyTheCommitsItAdds` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestTwoHeadsReadAtTheSameTimeBothStay` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `FuzzParseLog` | `internal/gitrepo/history_test.go` | unit | — | — |
+| `FuzzKeptHistoryEqualsAFreshRead` | `internal/gitrepo/history_test.go` | unit | — | — |
+| `FuzzParseTracked` | `internal/gitrepo/parse_test.go` | unit | — | — |
+| `FuzzParseStatus` | `internal/gitrepo/parse_test.go` | unit | — | — |
+| `FuzzParseBatch` | `internal/gitrepo/parse_test.go` | unit | — | — |
+| `FuzzPathsOfObjects` | `internal/gitrepo/parse_test.go` | unit | — | — |
+| `FuzzPlanted` | `internal/gitrepo/planted_fuzz_test.go` | planted | — | — |
 | `TestIntegrationReadSeesTheTrackedFilesOfBothSides` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadNamesTheBasesTrackedLinks` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
 | `TestIntegrationReadLeavesOutALinkInTheWorkingTree` | `internal/gitrepo/reader_integration_test.go` | integration | — | — |
@@ -226,6 +233,7 @@ runs: scan
 | `TestReportTakesOptionalListsOfFilesAndPaths` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestBaseIsOptionalInEveryTool` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryToolIsReadOnlyClosedAndIdempotent` | `internal/mcpserver/tools_test.go` | unit | — | — |
+| `FuzzArguments` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDecodeRefusesARecordOutsideItsBounds` | `internal/parse/decode_test.go` | unit | — | — |
 | `TestIntegrationGrammarsReachOnlyTheFailingHost` | `internal/parse/modules_integration_test.go` | integration | — | G-8 |
 | `TestEmbeddedModulesMatchThePins` | `internal/parse/modules_test.go` | unit | R-8 | — |
@@ -283,6 +291,7 @@ runs: scan
 | `TestBuildSaysWhereAnAddedNameIsUsed` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildLeavesOutWhatAFrameworkLoadsAndWhatALibraryExports` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildListsNamesakesAndNamesOfAnyScript` | `internal/snapshot/additions_test.go` | unit | — | — |
+| `FuzzBuildReadsAnySourceFile` | `internal/snapshot/additions_test.go` | unit | — | — |
 | `TestBuildAnswersAChangeOfManyCopiedFunctions` | `internal/snapshot/bounded_test.go` | unit | — | — |
 | `TestBuildAnswersATestsTableOfManyPatternsThatMatchNothing` | `internal/snapshot/bounded_test.go` | unit | — | — |
 | `TestBuildClassifiesEachSampleLanguage` | `internal/snapshot/build_test.go` | unit | — | — |
@@ -356,6 +365,7 @@ runs: scan
 | `TestBuildFollowsIncludesToFiles` | `internal/snapshot/links_test.go` | unit | — | — |
 | `TestBuildReadsImportsAroundASyntaxError` | `internal/snapshot/links_test.go` | unit | — | — |
 | `TestBuildNarrowsJavaImportsByModuleAndName` | `internal/snapshot/links_test.go` | unit | — | — |
+| `FuzzBuildFollowsImportsUnderAnyPrefixFile` | `internal/snapshot/prefix_test.go` | unit | — | — |
 | `TestBuildFollowsTypeScriptConfigsAndWorkspacePackages` | `internal/snapshot/links_typescript_test.go` | unit | — | — |
 | `FuzzBuildReadsAnyLockfile` | `internal/snapshot/lockfiles_test.go` | unit | — | — |
 | `FuzzBuildReadsAnyManifest` | `internal/snapshot/lockfiles_test.go` | unit | — | G-2 |
@@ -381,6 +391,7 @@ runs: scan
 | `TestFilesNoEntryReachesAreNotCharged` | `internal/snapshot/banned_test.go` | unit | — | G-4 |
 | `TestAnEntryNamingMorePathPatternsIsChargedMoreVisits` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestAnEntryTooCostlyForTheQuestionIsNamedNotMatched` | `internal/snapshot/banned_test.go` | unit | — | — |
+| `FuzzBuildReadsAnyBannedTable` | `internal/snapshot/banned_test.go` | unit | — | — |
 | `TestCompiledSizeIsNeverBelowTheBuiltProgram` | `internal/snapshot/bancost_internal_test.go` | unit | — | — |
 | `TestTheSearchGivesEveryLineAMatchIsOn` | `internal/snapshot/bansearch_internal_test.go` | unit | — | — |
 | `TestTheSearchesStopSoonAfterTheirWork` | `internal/snapshot/bansearch_internal_test.go` | unit | — | — |
@@ -400,11 +411,14 @@ runs: scan
 | `TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestPrintsAreKeptPerGrammar` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestWhatAnUnfinishedReadingGaveIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
+| `FuzzKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_test.go` | unit | — | G-4 |
 | `TestTouchesFollowRenamesAlongTheGraph` | `internal/snapshot/renames_test.go` | unit | — | — |
 | `TestARunPastedTwiceIsOneRepeat` | `internal/snapshot/repeats_internal_test.go` | unit | — | — |
 | `TestBuildKeepsCommentedOutNamesApart` | `internal/snapshot/settings_test.go` | unit | — | — |
 | `TestBuildReadsComposeEnvironmentKeys` | `internal/snapshot/settings_test.go` | unit | — | G-2 |
+| `FuzzBuildReadsAnySettingsTemplate` | `internal/snapshot/settings_test.go` | unit | — | G-2 |
+| `FuzzBuildReadsAnyComposeFile` | `internal/snapshot/settings_test.go` | unit | — | G-2 |
 | `TestStringsAreLiteralPiecesAndTheirHolesCode` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `TestDeeplyNestedHolesAreRead` | `internal/snapshot/strings_internal_test.go` | unit | — | — |
 | `FuzzEachToken` | `internal/snapshot/strings_internal_test.go` | unit | — | — |

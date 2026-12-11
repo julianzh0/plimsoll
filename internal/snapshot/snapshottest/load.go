@@ -40,7 +40,7 @@ func Files(base, now map[string]string) snapshot.Source {
 		if inBase && inNow && before == after {
 			continue
 		}
-		source.Changes = append(source.Changes, snapshot.Change{Path: p, Added: lineCount(after), Removed: lineCount(before)})
+		source.Changes = append(source.Changes, snapshot.Change{Path: p, Added: LineCount(after), Removed: LineCount(before)})
 	}
 	return source
 }
@@ -80,7 +80,8 @@ func entries(files map[string]string) []snapshot.Entry {
 	return list
 }
 
-func lineCount(content string) int {
+// LineCount is how many lines a content has: its last one counts without a line end.
+func LineCount(content string) int {
 	count := strings.Count(content, "\n")
 	if content != "" && !strings.HasSuffix(content, "\n") {
 		count++
