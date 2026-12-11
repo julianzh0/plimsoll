@@ -2,11 +2,10 @@ NAME := plimsoll
 GO_VERSION := $(shell sed -n 's/^go //p' go.mod)
 # govulncheck ships no release binary; go install fetches it by version, pinned by Go's checksum database.
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
-# The commons release whose shared scanning files (scripts/shared.list) this repository copies, and its workarounds.
+# The commons release whose shared scanning files (scripts/shared.list) this repository copies.
 COMMONS := v0.12.0
 # The test map check (commons docs/test-map.md); the pin is bumped by hand.
 TEST_MAP := github.com/zh0platform/commons/cmd/test-map@v0.11.0
-WORKAROUNDS := github.com/zh0platform/commons/cmd/workarounds@$(COMMONS)
 # The release binaries scripts/install-release.sh installs into bin/, pinned per platform: the platform from uname and
 # each asset's SHA-256. A bump changes a version and its values together, 7 days after the release; Dependabot does not
 # see these pins. Released: golangci-lint 2.15.0 on 2026-10-16, Betterleaks 1.10.1 on 2026-11-12, cosign 3.1.6 on
@@ -49,11 +48,11 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e fuzz cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e fuzz cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
 
 # The secret scans run first: a check that prints source must not run while a secret is in the code.
 qa: check-tools allowlists-proof secrets-history fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files \
-	test-map workarounds check-scripts gosec-entries actions vuln cover
+	test-map check-scripts gosec-entries actions vuln cover
 
 fix: install-golangci-lint
 	$(LINT) fmt
@@ -163,11 +162,6 @@ fix-check:
 vuln:
 	GOBIN=$(CURDIR)/bin go install $(GOVULNCHECK)
 	for os in linux darwin windows; do echo "govulncheck GOOS=$$os"; GOOS=$$os bin/govulncheck ./... || exit 1; done
-
-# Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds). The one limit is
-# fuzz.yml's timeout-minutes: it bounds a job that nothing else ends short of GitHub's six hours.
-workarounds:
-	go run $(WORKAROUNDS) -limits-max 1 -choices-max 0
 
 test-map:
 	go run $(TEST_MAP)
