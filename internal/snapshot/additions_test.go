@@ -298,10 +298,7 @@ func FuzzBuildReadsAnySourceFile(f *testing.F) {
 			}
 		}
 		s := snapshot.Build(snapshottest.Files(nil, files), rules, readings)
-		lines := strings.Count(content, "\n")
-		if !strings.HasSuffix(content, "\n") && content != "" {
-			lines++
-		}
+		lines := snapshottest.LineCount(content)
 		for _, file := range s.Now.Files {
 			if strings.HasPrefix(file.Path, "src/b") {
 				continue
@@ -317,12 +314,6 @@ func FuzzBuildReadsAnySourceFile(f *testing.F) {
 				}
 			}
 		}
-		for _, l := range s.Now.Links.List {
-			_, from := files[l.From]
-			reached := slices.ContainsFunc(l.Files, func(p string) bool { _, code := files[p]; return !code })
-			if !from || l.Line < 1 || l.Line > lines || len(l.Files) == 0 || reached {
-				t.Fatalf("Build(%q) links %+v: not from a line of a code file to tracked code", content, l)
-			}
-		}
+		checkLinksStayInCode(t, files, s.Now.Links.List, content)
 	})
 }

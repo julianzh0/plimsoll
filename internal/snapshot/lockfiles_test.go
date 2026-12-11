@@ -21,7 +21,7 @@ func FuzzBuildReadsAnyLockfile(f *testing.F) {
 	} {
 		f.Add(seed)
 	}
-	readings := snapshottest.Readings(f)
+	rules, readings := conventions.Default(), snapshottest.Readings(f)
 	f.Fuzz(func(t *testing.T, lock string) {
 		files := map[string]string{
 			"package.json": `{"dependencies": {"a": "1"}}`, "package-lock.json": lock, "web/package.json": `{"dependencies": {"a": "1"}}`,
@@ -33,7 +33,7 @@ func FuzzBuildReadsAnyLockfile(f *testing.F) {
 			"swift/Package.swift":    "let package = Package(name: \"x\", dependencies: [.package(url: \"https://x.example/a\", from: \"1.0.0\")])\n",
 			"swift/Package.resolved": lock,
 		}
-		s := snapshot.Build(snapshottest.Files(nil, files), conventions.Default(), readings)
+		s := snapshot.Build(snapshottest.Files(nil, files), rules, readings)
 		for _, m := range s.Now.Manifests {
 			if len(m.Unlocked) > len(m.Dependencies) {
 				t.Fatalf("Build(lock %q): %s has more unlocked names than dependencies: %+v", lock, m.Path, m)

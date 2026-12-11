@@ -705,11 +705,11 @@ func FuzzBuildReadsAnyBannedTable(f *testing.F) {
 		f.Add(seed)
 	}
 	source := map[string]string{"src/a.go": "package a\n\nfunc f() { fmt.Print(1) } // fmt.Print\n", "slow/a_test.go": "package a\n// fmt.Print\n"}
-	readings := snapshottest.Readings(f)
+	rules, readings := conventions.Default(), snapshottest.Readings(f)
 	f.Fuzz(func(t *testing.T, own string) {
 		files := map[string]string{".plimsoll.toml": own}
 		maps.Copy(files, source)
-		s := snapshot.Build(snapshottest.Files(nil, files), conventions.Default(), readings)
+		s := snapshot.Build(snapshottest.Files(nil, files), rules, readings)
 		var applied []string
 		for _, b := range s.Bans {
 			if !conventions.KindName(b.Name) || !strings.Contains(own, b.Name) || b.Pattern == nil {
@@ -718,7 +718,7 @@ func FuzzBuildReadsAnyBannedTable(f *testing.F) {
 			applied = append(applied, b.Name)
 		}
 		for _, found := range s.Banned {
-			lines := strings.Count(source[found.Path], "\n")
+			lines := snapshottest.LineCount(source[found.Path])
 			if !slices.Contains(applied, found.Name) || lines == 0 || slices.ContainsFunc(found.Lines, func(l int) bool { return l < 1 || l > lines }) {
 				t.Fatalf("Build(own %q) finds %+v, outside the applied entries %q or the lines of a tracked file", own, found, applied)
 			}

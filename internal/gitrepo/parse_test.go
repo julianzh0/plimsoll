@@ -27,12 +27,14 @@ func FuzzParseTracked(f *testing.F) {
 	f.Fuzz(func(t *testing.T, input string) {
 		var lsFiles, lsTree strings.Builder
 		var want []trackedEntry
+		listed := map[string]bool{}
 		for i, p := range pathsOf(input) {
-			mode := modes[i%len(modes)]
-			fmt.Fprintf(&lsFiles, "%s %s %d\t%s\x00", mode, object(i), i%3, p)
-			fmt.Fprintf(&lsTree, "%s blob %s\t%s\x00", mode, object(i), p)
-			if !slices.ContainsFunc(want, func(e trackedEntry) bool { return e.path == p }) {
-				want = append(want, trackedEntry{mode: mode, object: object(i), path: p})
+			mode, name := modes[i%len(modes)], object(i)
+			fmt.Fprintf(&lsFiles, "%s %s %d\t%s\x00", mode, name, i%3, p)
+			fmt.Fprintf(&lsTree, "%s blob %s\t%s\x00", mode, name, p)
+			if !listed[p] {
+				listed[p] = true
+				want = append(want, trackedEntry{mode: mode, object: name, path: p})
 			}
 		}
 		for _, printed := range []struct {
@@ -137,10 +139,9 @@ func FuzzPathsOfObjects(f *testing.F) {
 			switch change % 4 {
 			case 1:
 				asked[old] = true
+				want = append(want, paths[i%len(paths)])
 			case 2:
 				asked[now] = true
-			}
-			if change%4 == 1 || change%4 == 2 {
 				want = append(want, paths[i%len(paths)])
 			}
 			if change%3 == 0 {
@@ -149,8 +150,9 @@ func FuzzPathsOfObjects(f *testing.F) {
 			fmt.Fprintf(&raw, ":100644 100644 %s %s M\x00%s\x00", old, now, paths[i%len(paths)])
 		}
 		slices.Sort(want)
-		if got := pathsOfObjects([]byte(raw.String()), asked); !slices.Equal(got, slices.Compact(want)) {
-			t.Fatalf("pathsOfObjects(%q) = %q, want %q", raw.String(), got, slices.Compact(want))
+		want = slices.Compact(want)
+		if got := pathsOfObjects([]byte(raw.String()), asked); !slices.Equal(got, want) {
+			t.Fatalf("pathsOfObjects(%q) = %q, want %q", raw.String(), got, want)
 		}
 	})
 }

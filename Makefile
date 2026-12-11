@@ -83,15 +83,13 @@ fuzz:
 	@out=$$(go test -tags fuzzplant -run '^$$' -fuzz '^FuzzPlanted$$' -fuzztime $(FUZZTIME) ./internal/gitrepo 2>&1); status=$$?; \
 	rm -r internal/gitrepo/testdata/fuzz/FuzzPlanted 2>/dev/null; echo "$$out" | grep 'planted defect found' && [ $$status -ne 0 ] \
 		|| { echo "$$out"; echo "make fuzz: the planted target did not fail on its planted defect"; exit 1; }
-	@packages=$$(go list ./...) || exit 1; found=0; \
-	for package in $$packages; do \
-		targets=$$(go test -list '^Fuzz' "$$package") || { echo "$$targets"; exit 1; }; \
-		for target in $$(echo "$$targets" | grep '^Fuzz'); do \
-			found=$$((found + 1)); echo "fuzz $$package $$target"; \
-			go test -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME) "$$package" || exit 1; \
-		done; \
-	done; \
-	test "$$found" -gt 0 || { echo "make fuzz found no fuzz target"; exit 1; }
+	@listed=$$(go test -list '^Fuzz' ./...) || { echo "$$listed"; exit 1; }; \
+	targets=$$(echo "$$listed" | awk '/^Fuzz/ { names = names " " $$1; next } /^ok / { n = split(names, t, " "); for (i = 1; i <= n; i++) print $$2, t[i]; names = "" }'); \
+	test -n "$$targets" || { echo "make fuzz found no fuzz target"; exit 1; }; \
+	echo "$$targets" | while read -r package target; do \
+		echo "fuzz $$package $$target"; \
+		go test -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME) "$$package" || exit 1; \
+	done
 
 # cover runs the three levels on fresh coverage data and prints it; qa runs it, so the tests run once.
 cover: cover-clean unit integration e2e cover-report

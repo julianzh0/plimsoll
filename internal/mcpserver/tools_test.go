@@ -414,22 +414,19 @@ func FuzzArguments(f *testing.F) {
 				}
 				continue
 			}
-			again := map[string]any{}
+			regiven := map[string]json.RawMessage{}
 			for i, name := range q.arguments {
 				if _, found := given[name]; found {
-					again[name] = values[i]
+					regiven[name], _ = json.Marshal(values[i])
 				}
 			}
 			for i, name := range q.lists {
 				if lists[i] != nil {
-					again[name] = lists[i]
+					regiven[name], _ = json.Marshal(lists[i])
 				}
 			}
-			printed, _ := json.Marshal(again)
-			var regiven map[string]json.RawMessage
-			_ = json.Unmarshal(printed, &regiven)
 			if v, l, err := arguments(regiven, q.arguments, q.lists); err != nil || !slices.Equal(v, values) || !slices.EqualFunc(l, lists, slices.Equal) {
-				t.Fatalf("arguments(%s) for %s = %q, %q; given again as %s, = %q, %q, %v", call, q.name, values, lists, printed, v, l, err)
+				t.Fatalf("arguments(%s) for %s = %q, %q; given again as %q, = %q, %q, %v", call, q.name, values, lists, regiven, v, l, err)
 			}
 		}
 	})

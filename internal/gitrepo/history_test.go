@@ -319,13 +319,17 @@ func FuzzKeptHistoryEqualsAFreshRead(f *testing.F) {
 			}
 			heads[fmt.Sprint("c", i)] = lines.String()
 		}
-		kept := NewReader(nil)
+		kept, run := NewReader(nil), (&fakeGit{heads: heads}).run
+		fresh := map[string]string{} // what a reader that never read before gives for a head, printed
 		for _, b := range asks {
 			head := fmt.Sprint("c", int(b)%len(parentsOf))
-			got, err := kept.history(context.Background(), (&fakeGit{heads: heads}).run, "/repo", head, nil)
-			want, freshErr := NewReader(nil).history(context.Background(), (&fakeGit{heads: heads}).run, "/repo", head, nil)
-			if err != nil || freshErr != nil || fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want) {
-				t.Fatalf("history(%s) after %v over %q = %+v, %v; a fresh read gives %+v, %v", head, asks, heads, got, err, want, freshErr)
+			if _, read := fresh[head]; !read {
+				want, err := NewReader(nil).history(context.Background(), run, "/repo", head, nil)
+				fresh[head] = fmt.Sprintf("%#v, %v", want, err)
+			}
+			got, err := kept.history(context.Background(), run, "/repo", head, nil)
+			if printed := fmt.Sprintf("%#v, %v", got, err); err != nil || printed != fresh[head] {
+				t.Fatalf("history(%s) after %v over %q = %s; a fresh read gives %s", head, asks, heads, printed, fresh[head])
 			}
 		}
 	})

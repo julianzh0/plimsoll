@@ -844,10 +844,12 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 		t.Errorf("a byte order mark: Links = %+v, want %+v", bom, want)
 	}
 	// A command in capitals and over lines with a comment inside it names the same folders; one that never closes
-	// is no failure.
+	// is no failure and reads to the file's end, as the same command closed there.
 	shouted := includeTree()
-	shouted["CMakeLists.txt"] = "PROJECT(app)\nINCLUDE_DIRECTORIES(\n  src # the sources\n  \"${CMAKE_CURRENT_SOURCE_DIR}/third\"\n)\nadd_subdirectory(tools)\ninclude_directories(missing"
-	if got := linksOf(t, shouted); fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", want.Languages) {
+	shouted["CMakeLists.txt"] = "PROJECT(app)\nINCLUDE_DIRECTORIES(\n  src # the sources\n  \"${CMAKE_CURRENT_SOURCE_DIR}/third\"\n)\nadd_subdirectory(tools)\ninclude_directories(private"
+	closed := includeTree()
+	closed["CMakeLists.txt"] = strings.Replace(closed["CMakeLists.txt"], "# include_directories(private)", "include_directories(private)", 1)
+	if got, want := linksOf(t, shouted), linksOf(t, closed); fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", want.Languages) {
 		t.Errorf("a command in capitals, over lines and unclosed: Languages = %+v, want %+v", got.Languages, want.Languages)
 	}
 	// Without the CMake files only the folders named include are known: what the declared folders led to is not

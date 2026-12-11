@@ -59,9 +59,9 @@ func FuzzBuildReadsAnySettingsTemplate(f *testing.F) {
 		f.Add(seed)
 	}
 	name := regexp.MustCompile(`^[A-Z][A-Z0-9_]+$`)
-	readings := snapshottest.Readings(f)
+	rules, readings := conventions.Default(), snapshottest.Readings(f)
 	f.Fuzz(func(t *testing.T, template string) {
-		s := snapshot.Build(snapshottest.Files(nil, map[string]string{".env.example": template}), conventions.Default(), readings)
+		s := snapshot.Build(snapshottest.Files(nil, map[string]string{".env.example": template}), rules, readings)
 		active := 0
 		for _, n := range s.Now.Settings.Names {
 			if !name.MatchString(n) || !strings.Contains(template, n+"=") {
@@ -87,9 +87,9 @@ func FuzzBuildReadsAnyComposeFile(f *testing.F) {
 		f.Add(seed)
 	}
 	key := regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	readings := snapshottest.Readings(f)
+	rules, readings := conventions.Default(), snapshottest.Readings(f)
 	f.Fuzz(func(t *testing.T, compose string) {
-		s := snapshot.Build(snapshottest.Files(nil, map[string]string{"compose.yaml": compose}), conventions.Default(), readings)
+		s := snapshot.Build(snapshottest.Files(nil, map[string]string{"compose.yaml": compose}), rules, readings)
 		for _, file := range s.Now.Compose {
 			if !slices.IsSorted(file.Keys) || len(slices.Compact(slices.Clone(file.Keys))) != len(file.Keys) {
 				t.Fatalf("Build(compose %q) = keys %q, want sorted, each once", compose, file.Keys)
@@ -99,7 +99,7 @@ func FuzzBuildReadsAnyComposeFile(f *testing.F) {
 					t.Fatalf("Build(compose %q) yields the key %q, outside its form or not written", compose, k)
 				}
 			}
-			if lines := strings.Count(compose, "\n") + 1; file.Unread > lines {
+			if lines := snapshottest.LineCount(compose); file.Unread > lines {
 				t.Fatalf("Build(compose %q) counts %d unread lines of %d", compose, file.Unread, lines)
 			}
 		}

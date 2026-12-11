@@ -31,7 +31,7 @@ jobs:
       - name: Found inputs
         if: failure()
         run: |
-          git status --porcelain --untracked-files=all -- '*/testdata/fuzz/*' | cut -c4- | while read -r found; do
+          git ls-files --others -- '*/testdata/fuzz/*' | while read -r found; do
             echo "== $found"
             cat "$found"
           done

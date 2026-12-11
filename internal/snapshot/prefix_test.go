@@ -3,7 +3,6 @@ package snapshot_test
 import (
 	"maps"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -33,18 +32,24 @@ func FuzzBuildFollowsImportsUnderAnyPrefixFile(f *testing.F) {
 		"lib/main.dart": "import 'package:app/b.dart';\n", "lib/b.dart": "const b = 1;\n", "src/main.c": "#include \"b.h\"\n", "include/b.h": "int b;\n",
 		"app/A.cs": "using App.Lib;\nnamespace App;\n", "lib/B.cs": "namespace App.Lib;\nclass B {}\n",
 	}
-	readings := snapshottest.Readings(f)
+	rules, readings := conventions.Default(), snapshottest.Readings(f)
 	f.Fuzz(func(t *testing.T, content string) {
 		files := maps.Clone(importingFiles)
 		for _, name := range []string{"tsconfig.json", "base.json", "package.json", "packages/pkg/package.json", "go.mod", "Cargo.toml", "Package.swift", "pubspec.yaml", "CMakeLists.txt"} {
 			files[name] = content
 		}
-		for _, l := range snapshot.Build(snapshottest.Files(nil, files), conventions.Default(), readings).Now.Links.List {
-			lines := strings.Count(importingFiles[l.From], "\n")
-			reached := slices.ContainsFunc(l.Files, func(p string) bool { _, code := importingFiles[p]; return !code })
-			if l.Line < 1 || l.Line > lines || len(l.Files) == 0 || reached || !l.Folder && !slices.Equal(l.Files, []string{l.To}) {
-				t.Fatalf("Build(prefix files %q) links %+v: not from a line of a code file to tracked code", content, l)
-			}
-		}
+		checkLinksStayInCode(t, importingFiles, snapshot.Build(snapshottest.Files(nil, files), rules, readings).Now.Links.List, content)
 	})
+}
+
+// checkLinksStayInCode fails when a link does not run from a line of one of the code files to code files alone, or
+// when a link to a file reaches more than that file: no text of a file becomes a file or a line.
+func checkLinksStayInCode(t *testing.T, code map[string]string, links []snapshot.Link, input string) {
+	t.Helper()
+	for _, l := range links {
+		notCode := slices.ContainsFunc(l.Files, func(p string) bool { _, isCode := code[p]; return !isCode })
+		if l.Line < 1 || l.Line > snapshottest.LineCount(code[l.From]) || len(l.Files) == 0 || notCode || !l.Folder && !slices.Equal(l.Files, []string{l.To}) {
+			t.Fatalf("Build(%q) links %+v: not from a line of a code file to tracked code", input, l)
+		}
+	}
 }

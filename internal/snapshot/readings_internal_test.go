@@ -3,6 +3,7 @@ package snapshot
 import (
 	"crypto/sha256"
 	"fmt"
+	"math/bits"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -143,26 +144,32 @@ func FuzzKeptReadingsEqualFreshOnes(f *testing.F) {
 		[]byte("package a\n\nfunc Run() {\n\tif true {\n\t}\n}\n"), []byte("package a\n\nimport \"m/b\"\n\ntype T struct{}\n"),
 		[]byte("package a\n\nfunc TestRun(t *testing.T) {}\n"), []byte("package a\n\nvar (\n"),
 	}
+	type choice struct {
+		content                 int
+		declarations, functions bool
+	}
+	fresh := map[choice]string{} // what new readings give, printed: one per content and choice of what it is read with
 	f.Fuzz(func(t *testing.T, questions []byte) {
 		readings := NewReadings(parser)
 		readings.bound = 2
 		for _, asked := range questions {
 			question := readings.begin()
-			used := map[readingKey]bool{}
 			for i, content := range pool {
 				if asked&(1<<i) == 0 {
 					continue
 				}
 				w := wanted{declarations: asked&(1<<(4+i%2)) != 0, functions: asked&(1<<(6+i%2)) != 0, functionRules: &rules.FunctionRules}
-				used[readingKey{entry: "go", grammar: "go", declarations: w.declarations, functions: w.functions, content: sha256.Sum256(content)}] = true
-				got := readings.of(language, "go", content, question, w)
-				if want := NewReadings(parser).of(language, "go", content, 1, w); fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want) {
-					t.Fatalf("after questions %x, of(%q, %+v) = %+v, fresh readings give %+v", questions, content, w, got, want)
+				c := choice{i, w.declarations, w.functions}
+				if _, made := fresh[c]; !made {
+					fresh[c] = fmt.Sprintf("%#v", NewReadings(parser).of(language, "go", content, 1, w))
+				}
+				if got := fmt.Sprintf("%#v", readings.of(language, "go", content, question, w)); got != fresh[c] {
+					t.Fatalf("after questions %x, of(%q, %+v) = %s, fresh readings give %s", questions, content, w, got, fresh[c])
 				}
 			}
 			readings.end(question)
-			if len(readings.kept) > max(readings.bound, len(used)) {
-				t.Fatalf("after questions %x, %d readings are kept, more than the bound %d or the %d the last question used", questions, len(readings.kept), readings.bound, len(used))
+			if used := bits.OnesCount8(asked & 0x0f); len(readings.kept) > max(readings.bound, used) {
+				t.Fatalf("after questions %x, %d readings are kept, more than the bound %d or the %d the last question used", questions, len(readings.kept), readings.bound, used)
 			}
 		}
 	})
