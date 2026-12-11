@@ -12,9 +12,9 @@ permissions:
   id-token: write # mcp-publisher logs in to the MCP registry with the workflow's OIDC token
 
 jobs:
-  # No timeout-minutes while this is a public repository on GitHub's standard runners.
   release:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}

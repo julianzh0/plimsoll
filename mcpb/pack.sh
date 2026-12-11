@@ -24,6 +24,9 @@ done
 chmod 755 "$stage/server/"*
 # The official packer validates the manifest and writes the archive. npm ci installs it and every dependency exactly as
 # mcpb/package-lock.json pins them, each checked against its integrity hash, without running install scripts.
+# Workaround: package.json's override pins tmp to 0.2.7 for GHSA-ph9p-34f9-6g65 and GHSA-52f5-9888-hmc6 (mcpb 2.1.2 ->
+# @inquirer/editor 3 -> external-editor 3.1.0 -> tmp ^0.0.33). Exit: the mcpb release that resolves
+# https://github.com/modelcontextprotocol/mcpb/issues/308; drop the override then.
 packer=$(mktemp -d)
 trap 'rm -rf "$stage" "$packer"' EXIT
 cp "$root/mcpb/package.json" "$root/mcpb/package-lock.json" "$packer/"
