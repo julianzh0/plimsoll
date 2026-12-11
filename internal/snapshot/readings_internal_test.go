@@ -129,3 +129,41 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 		t.Errorf("after recovery: %d unit prints for %d units", len(got.units), len(r.units))
 	}
 }
+
+// Readings kept under a small bound equal fresh ones: over any sequence of questions, each reading a choice of contents
+// with or without their declarations and functions, every reading is the one new readings make, and once a question
+// ends no more are kept than the bound or the readings that question used itself.
+func FuzzKeptReadingsEqualFreshOnes(f *testing.F) {
+	f.Add([]byte{0x0f, 0xf0, 0x33, 0xcc, 0xff, 0x01})
+	f.Add([]byte{0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80})
+	parser := parsetest.Parser(f)
+	rules := conventions.Default()
+	language, _ := rules.LanguageOf("a.go")
+	pool := [][]byte{
+		[]byte("package a\n\nfunc Run() {\n\tif true {\n\t}\n}\n"), []byte("package a\n\nimport \"m/b\"\n\ntype T struct{}\n"),
+		[]byte("package a\n\nfunc TestRun(t *testing.T) {}\n"), []byte("package a\n\nvar (\n"),
+	}
+	f.Fuzz(func(t *testing.T, questions []byte) {
+		readings := NewReadings(parser)
+		readings.bound = 2
+		for _, asked := range questions {
+			question := readings.begin()
+			used := map[readingKey]bool{}
+			for i, content := range pool {
+				if asked&(1<<i) == 0 {
+					continue
+				}
+				w := wanted{declarations: asked&(1<<(4+i%2)) != 0, functions: asked&(1<<(6+i%2)) != 0, functionRules: &rules.FunctionRules}
+				used[readingKey{entry: "go", grammar: "go", declarations: w.declarations, functions: w.functions, content: sha256.Sum256(content)}] = true
+				got := readings.of(language, "go", content, question, w)
+				if want := NewReadings(parser).of(language, "go", content, 1, w); fmt.Sprintf("%#v", got) != fmt.Sprintf("%#v", want) {
+					t.Fatalf("after questions %x, of(%q, %+v) = %+v, fresh readings give %+v", questions, content, w, got, want)
+				}
+			}
+			readings.end(question)
+			if len(readings.kept) > max(readings.bound, len(used)) {
+				t.Fatalf("after questions %x, %d readings are kept, more than the bound %d or the %d the last question used", questions, len(readings.kept), readings.bound, len(used))
+			}
+		}
+	})
+}

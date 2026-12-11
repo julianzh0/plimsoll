@@ -51,8 +51,8 @@ type span struct {
 	place      string // a module's: the name it gives the place inside it, its path attribute (Rust) or its name
 }
 
-// closing is the offset of the bracket that closes the one at open, a parenthesis or a brace, or the text's last
-// offset when none does.
+// closing is the offset of the bracket that closes the one at open, a parenthesis or a brace, or the text's length
+// when none does: text[open+1:closing] is what the brackets hold, to the text's end when they stay open.
 func closing(text []byte, open int) int {
 	opener := text[open]
 	closer := map[byte]byte{'(': ')', '{': '}'}[opener]
@@ -68,7 +68,7 @@ func closing(text []byte, open int) int {
 			}
 		}
 	}
-	return len(text) - 1
+	return len(text)
 }
 
 // withoutComments is a text with every match of a pattern of strings and comments that is a comment blanked: a

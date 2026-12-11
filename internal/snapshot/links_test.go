@@ -846,7 +846,7 @@ func TestBuildFollowsIncludesToFiles(t *testing.T) {
 	// A command in capitals and over lines with a comment inside it names the same folders; one that never closes
 	// is no failure.
 	shouted := includeTree()
-	shouted["CMakeLists.txt"] = "PROJECT(app)\nINCLUDE_DIRECTORIES(\n  src # the sources\n  \"${CMAKE_CURRENT_SOURCE_DIR}/third\"\n)\nadd_subdirectory(tools)\ninclude_directories(private"
+	shouted["CMakeLists.txt"] = "PROJECT(app)\nINCLUDE_DIRECTORIES(\n  src # the sources\n  \"${CMAKE_CURRENT_SOURCE_DIR}/third\"\n)\nadd_subdirectory(tools)\ninclude_directories(missing"
 	if got := linksOf(t, shouted); fmt.Sprintf("%#v", got.Languages) != fmt.Sprintf("%#v", want.Languages) {
 		t.Errorf("a command in capitals, over lines and unclosed: Languages = %+v, want %+v", got.Languages, want.Languages)
 	}

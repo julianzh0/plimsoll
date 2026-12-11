@@ -33,6 +33,7 @@ make hooks
 | `make e2e` | Tests that launch the real binary |
 | `make cover` | Runs the three test levels once with coverage on and prints the merged coverage per package and in total (test helpers left out), as information, not a gate |
 | `make flake TESTS=<pattern>` | Repeats the matching tests, 20 times by default (`COUNT=`) |
+| `make fuzz` | Runs the planted fuzz target, which must fail, then every fuzz target for `FUZZTIME` (1 m); the weekly `fuzz.yml` runs it |
 | `make lint` | golangci-lint |
 | `make test-map` | Checks `TESTS.md` against the tests: every test has its row at its level, every row's test exists, every guarantee is covered |
 | `make build` | Builds `bin/plimsoll` |

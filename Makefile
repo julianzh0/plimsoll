@@ -49,7 +49,7 @@ export GOTOOLCHAIN := local
 export GOFLAGS := -mod=readonly
 
 .NOTPARALLEL:
-.PHONY: fix qa unit integration e2e cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
+.PHONY: fix qa unit integration e2e fuzz cover cover-clean cover-report flake lint vet-windows lint-windows build run hooks check-tools fmt-check vet tidy-check fix-check vuln agent-files test-map workarounds install-golangci-lint install-betterleaks install-cosign betterleaks-version allowlists allowlists-proof secrets-staged secrets-history gosec-entries actions check-scripts sync-scripts grammars grammars-check zig-check
 
 # The secret scans run first: a check that prints source must not run while a secret is in the code.
 qa: check-tools allowlists-proof secrets-history fmt-check vet vet-windows lint lint-windows tidy-check fix-check agent-files \
@@ -73,6 +73,25 @@ integration:
 e2e:
 	@mkdir -p $(COVERDIR)
 	PLIMSOLL_COVERDIR=$(COVERDIR) $(GO_TEST) $(GO_COVER) -tags e2e -run '^TestE2E' ./... -args -test.gocoverdir=$(COVERDIR)
+
+# fuzz first runs the planted target, which must fail on its planted defect (a run that does not fuzz fails here), and
+# drops the input it finds. Then every fuzz target on its own for FUZZTIME (go test fuzzes one target per invocation);
+# discovery fails closed: a package that does not build, or no target at all, fails the run. A found input is written
+# under its package's testdata/fuzz; its fix commits it, and every make unit replays it. The weekly fuzz.yml runs this.
+FUZZTIME ?= 1m
+fuzz:
+	@out=$$(go test -tags fuzzplant -run '^$$' -fuzz '^FuzzPlanted$$' -fuzztime $(FUZZTIME) ./internal/gitrepo 2>&1); status=$$?; \
+	rm -r internal/gitrepo/testdata/fuzz/FuzzPlanted 2>/dev/null; echo "$$out" | grep 'planted defect found' && [ $$status -ne 0 ] \
+		|| { echo "$$out"; echo "make fuzz: the planted target did not fail on its planted defect"; exit 1; }
+	@packages=$$(go list ./...) || exit 1; found=0; \
+	for package in $$packages; do \
+		targets=$$(go test -list '^Fuzz' "$$package") || { echo "$$targets"; exit 1; }; \
+		for target in $$(echo "$$targets" | grep '^Fuzz'); do \
+			found=$$((found + 1)); echo "fuzz $$package $$target"; \
+			go test -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME) "$$package" || exit 1; \
+		done; \
+	done; \
+	test "$$found" -gt 0 || { echo "make fuzz found no fuzz target"; exit 1; }
 
 # cover runs the three levels on fresh coverage data and prints it; qa runs it, so the tests run once.
 cover: cover-clean unit integration e2e cover-report

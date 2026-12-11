@@ -229,10 +229,7 @@ func grouped(target string) []string {
 	if open < 0 {
 		return []string{target}
 	}
-	end := len(target)
-	if at := closing([]byte(target), open); target[at] == '}' {
-		end = at
-	}
+	end := closing([]byte(target), open)
 	prefix := strings.TrimSpace(target[:open])
 	var leaves []string
 	for _, part := range topLevelParts(target[open+1 : end]) {

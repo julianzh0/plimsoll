@@ -1,0 +1,37 @@
+name: Fuzz
+
+# make fuzz once a week, by hand, and on a pull request that changes this workflow: the planted target first, which must
+# fail, then every fuzz target for 1 m. A found input fails the run and is printed below (make actions allows no upload
+# action); its fix commits it under its package's testdata/fuzz, which every make unit replays. No cache: the run starts
+# from the committed inputs and the seeds.
+on:
+  schedule:
+    - cron: '29 4 * * 0'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: [.github/workflows/fuzz.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04-arm
+    # The first plimsoll job with a timeout (CLAUDE.md asks one of every job): about 20 targets at 1 m each and the builds.
+    timeout-minutes: 60
+    container:
+      image: golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: make fuzz
+      - name: Found inputs
+        if: failure()
+        run: |
+          git status --porcelain --untracked-files=all -- '*/testdata/fuzz/*' | cut -c4- | while read -r found; do
+            echo "== $found"
+            cat "$found"
+          done
