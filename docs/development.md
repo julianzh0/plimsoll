@@ -4,7 +4,7 @@
 
 To build from source, clone the repository and run `make build`. The binary is `bin/plimsoll`.
 
-You need Go 1.27.4, exactly; `make qa` fails on any other version. The other tools are release binaries pinned by
+You need Go 1.27.5, exactly; `make qa` fails on any other version. The other tools are release binaries pinned by
 version and SHA-256 in the `Makefile` (golangci-lint, Betterleaks, cosign): `make qa` installs golangci-lint and
 Betterleaks into `bin/` and runs only those copies. A bump changes a version and its hashes together, 7 days after the
 release; Dependabot does not see these pins. govulncheck has no release binary; `go install` fetches it into `bin/` at
