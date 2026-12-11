@@ -36,3 +36,20 @@ updates:
       security-minor-and-patch:
         applies-to: security-updates
         update-types: [minor, patch]
+  # The bundle packer (mcpb/pack.sh); a bump of @anthropic-ai/mcpb is the recheck of pack.sh's tmp override.
+  - package-ecosystem: npm
+    directory: /mcpb
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      security-minor-and-patch:
+        applies-to: security-updates
+        update-types: [minor, patch]

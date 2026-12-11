@@ -4,5 +4,8 @@
   "description": "The official MCP bundle packer, pinned with every dependency by the lockfile; mcpb/pack.sh installs it with npm ci.",
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2"
+  },
+  "overrides": {
+    "tmp": "0.2.7"
   }
 }

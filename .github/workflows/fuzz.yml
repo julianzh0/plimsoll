@@ -18,7 +18,6 @@ permissions:
 jobs:
   fuzz:
     runs-on: ubuntu-24.04-arm
-    # The first plimsoll job with a timeout (CLAUDE.md asks one of every job).
     timeout-minutes: 60
     container:
       image: golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001

@@ -18,9 +18,9 @@ permissions:
   contents: read
 
 jobs:
-  # No timeout-minutes while this is a public repository on GitHub's standard runners.
   qa:
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -54,6 +54,7 @@ jobs:
   # paths with spaces or other letters, separators and CRLF files are checked where users meet them.
   windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     env:
       GOTOOLCHAIN: local
     steps:
@@ -71,6 +72,7 @@ jobs:
   # processor, and its server.json validated by the MCP registry.
   bundle:
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

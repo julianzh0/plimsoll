@@ -12,9 +12,9 @@ permissions:
   contents: read
 
 jobs:
-  # No timeout-minutes while this is a public repository on GitHub's standard runners.
   govulncheck:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: govulncheck on the newest patch release
@@ -31,6 +31,7 @@ jobs:
   # Fails when go.dev lists a newer stable Go minor than go.mod's, or answers with nothing to compare.
   go-minor:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: go.mod's Go minor against the newest on go.dev
@@ -47,6 +48,7 @@ jobs:
   # The grammar modules built again from pins.txt with the pinned zig must equal the pins and the committed files.
   grammars:
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
