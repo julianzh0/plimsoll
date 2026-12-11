@@ -166,9 +166,10 @@ vuln:
 	GOBIN=$(CURDIR)/bin go install $(GOVULNCHECK)
 	for os in linux darwin windows; do echo "govulncheck GOOS=$$os"; GOOS=$$os bin/govulncheck ./... || exit 1; done
 
-# Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds).
+# Workaround markers, a stated basis for every limit, and no choice notes (commons' workarounds). The one limit is
+# fuzz.yml's timeout-minutes: it bounds a job that nothing else ends short of GitHub's six hours.
 workarounds:
-	go run $(WORKAROUNDS) -limits-max 0 -choices-max 0
+	go run $(WORKAROUNDS) -limits-max 1 -choices-max 0
 
 test-map:
 	go run $(TEST_MAP)
