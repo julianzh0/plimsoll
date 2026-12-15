@@ -1,8 +1,8 @@
 package snapshot
 
 import (
+	"bytes"
 	"cmp"
-	"hash/fnv"
 	"slices"
 	"strings"
 
@@ -24,6 +24,7 @@ type TestCopies struct {
 	// The rule's numbers, for the answer to say how tests are compared.
 	Window, Others, Files, PerFile int
 	Alike                          [2]int
+	Source                         string // where the rule's limit comes from
 }
 
 // CopiedTest is an added test and the other tests alike: the one it is named a copy of first, the rest by path and line.
@@ -117,7 +118,7 @@ func testFunctions(rules conventions.Rules, language conventions.Language, tree 
 		}
 		c := sh.nodes[call]
 		head := string(content[c.Start:min(n.Start, c.End)])
-		found = append(found, testFunc{name: callWord(head), key: testKey(language, "call:"+head),
+		found = append(found, testFunc{name: callWord(copied, head), key: testKey(language, "call:"+head),
 			at: int(n.Start), start: int(c.Start), end: int(c.End), line: lines.line(int(c.Start)), endLine: lines.line(max(int(c.Start), int(c.End)-1)),
 			bodyStart: int(sh.nodes[b].Start), bodyEnd: int(sh.nodes[b].End), stmts: statements(sh, tree, b),
 			broken: sh.errorsBefore[sh.endOf(i)] > sh.errorsBefore[i]})
@@ -154,14 +155,9 @@ func enclosedByTestCall(sh shape, t table, copied conventions.CopiedTestRules, c
 	return false
 }
 
-// callWord is the word of a test call that names its test (it, test, testWidgets).
-func callWord(head string) string {
-	head = strings.TrimPrefix(head, "t.")
-	end := strings.IndexAny(head, ". \t(")
-	if end < 0 {
-		return head
-	}
-	return head[:end]
+// callWord is the word of a test call that names its test (it, test, testWidgets): the call pattern's word group.
+func callWord(copied conventions.CopiedTestRules, head string) string {
+	return copied.Call.FindStringSubmatch(head)[copied.Call.SubexpIndex("word")]
 }
 
 // testKey is what pairs a test with its base version: its name and head, spaces collapsed, without the cases a
@@ -247,8 +243,8 @@ func labelEnd(s string, j int) int {
 // in Java, C# and Kotlin), or an attribute or annotation line right above it defines a test.
 func testHead(rules conventions.Rules, content []byte, start int) bool {
 	def, copied := rules.TestDefinition, rules.CopiedTestRules
-	lineStart := strings.LastIndexByte(string(content[:start]), '\n') + 1
-	lineEnd := strings.IndexByte(string(content[lineStart:]), '\n')
+	lineStart := bytes.LastIndexByte(content[:start], '\n') + 1
+	lineEnd := bytes.IndexByte(content[lineStart:], '\n')
 	if lineEnd < 0 {
 		lineEnd = len(content) - lineStart - 1
 	}
@@ -256,7 +252,7 @@ func testHead(rules conventions.Rules, content []byte, start int) bool {
 		return true
 	}
 	for at, n := start, 0; n < copied.HeadLines && at < len(content); n++ {
-		end := strings.IndexByte(string(content[at:]), '\n')
+		end := bytes.IndexByte(content[at:], '\n')
 		if end < 0 {
 			break
 		}
@@ -267,9 +263,9 @@ func testHead(rules conventions.Rules, content []byte, start int) bool {
 	}
 	above := lineStart
 	for n := 0; n < copied.AttributeLines && above > 0; n++ {
-		prev := strings.LastIndexByte(string(content[:above-1]), '\n') + 1
-		text := strings.TrimSpace(string(content[prev:above]))
-		if !strings.HasPrefix(text, "#[") && !strings.HasPrefix(text, "@") && !strings.HasPrefix(text, "[") {
+		prev := bytes.LastIndexByte(content[:above-1], '\n') + 1
+		text := bytes.TrimSpace(content[prev:above])
+		if !slices.ContainsFunc(copied.AttributeOpeners, func(o string) bool { return bytes.HasPrefix(text, []byte(o)) }) {
 			break
 		}
 		if def.Match(content[prev:above]) {
@@ -312,8 +308,7 @@ func statements(sh shape, tree parse.Tree, b int) int {
 
 // testWindows are the sorted distinct hashes of a test body's windows of tokens, values replaced by one placeholder (a
 // sign before a number is part of it), with the count of its tokens.
-func testWindows(language conventions.Language, size int, content []byte, start, end int) ([]uint64, int) {
-	text := content[start:end]
+func testWindows(language conventions.Language, size int, text []byte) ([]uint64, int) {
 	type tok struct {
 		text    string
 		literal bool
@@ -323,29 +318,44 @@ func testWindows(language conventions.Language, size int, content []byte, start,
 		s := string(text[t.start:t.end])
 		toks = append(toks, tok{s, t.word && !t.identifier || len(s) > 0 && (s[0] >= '0' && s[0] <= '9' || s[0] == '.' && len(s) > 1 && s[1] >= '0' && s[1] <= '9')})
 	}
-	var ids []string
+	var ids []string // a value is "", any other token its text
 	for i, t := range toks {
 		if (t.text == "-" || t.text == "+") && i+1 < len(toks) && toks[i+1].literal && numeric(toks[i+1].text) &&
 			(i == 0 || !operand(toks[i-1].text, toks[i-1].literal)) {
 			continue
 		}
 		if t.literal || slices.Contains(language.LiteralWords, t.text) {
-			ids = append(ids, "\x02")
+			ids = append(ids, "")
 			continue
 		}
-		ids = append(ids, "\x00"+t.text)
+		ids = append(ids, t.text)
 	}
 	var out []uint64
 	for i := 0; i == 0 || i+size <= len(ids); i++ {
-		h := fnv.New64a()
-		for _, id := range ids[i:min(i+size, len(ids))] {
-			_, _ = h.Write([]byte(id)) // a hash's Write never fails
-			_, _ = h.Write([]byte{0xff})
-		}
-		out = append(out, h.Sum64())
+		out = append(out, windowHash(ids[i:min(i+size, len(ids))]))
 	}
 	slices.Sort(out)
 	return slices.Compact(out), len(ids)
+}
+
+// windowHash is the 64-bit FNV-1a hash of a window's tokens, each written as 0x02 for a value or 0x00 and its text,
+// then 0xff.
+func windowHash(ids []string) uint64 {
+	const offset, prime = 14695981039346656037, 1099511628211
+	h := uint64(offset)
+	write := func(b byte) { h = (h ^ uint64(b)) * prime }
+	for _, id := range ids {
+		if id == "" {
+			write(0x02)
+		} else {
+			write(0x00)
+			for k := range len(id) {
+				write(id[k])
+			}
+		}
+		write(0xff)
+	}
+	return h
 }
 
 func numeric(s string) bool { return s != "" && (s[0] >= '0' && s[0] <= '9' || s[0] == '.') }
@@ -361,6 +371,9 @@ func operand(text string, literal bool) bool {
 
 // sharesWindows says whether two sorted window sets share at least the rule's share of their union.
 func sharesWindows(a, b []uint64, share [2]int) bool {
+	if min(len(a), len(b))*share[1] < max(len(a), len(b))*share[0] {
+		return false // both is at most the smaller set, the union at least the larger
+	}
 	both, i, j := 0, 0, 0
 	for i < len(a) && j < len(b) {
 		switch {
@@ -379,15 +392,13 @@ func sharesWindows(a, b []uint64, share [2]int) bool {
 // aTest is a test of the question: where it is, what it holds, and whether the change added it.
 type aTest struct {
 	TestAt
-	language      string
-	start, end    int
-	windows       []uint64
-	tokens, stmts int
-	added         bool
-}
-
-func (t *aTest) counts(copied conventions.CopiedTestRules) bool {
-	return t.tokens >= copied.Tokens && t.stmts >= copied.Statements
+	language   string
+	start, end int
+	body       []byte // the body's content, read for windows only when the change added a test
+	stmts      int
+	windows    []uint64
+	// counts says whether the test is long enough to compare: the floors on tokens and statements.
+	counts, added bool
 }
 
 func nests(a, b *aTest) bool {
@@ -395,7 +406,7 @@ func nests(a, b *aTest) bool {
 }
 
 func testOrder(a, b *aTest) int {
-	return cmp.Or(strings.Compare(a.Path, b.Path), a.Line-b.Line, a.start-b.start)
+	return cmp.Or(strings.Compare(a.Path, b.Path), a.start-b.start) // a test's line follows its start
 }
 
 // copiedTests finds the tests a change added that are nearly the same as at least two other tests of the test files it
@@ -404,7 +415,7 @@ func testOrder(a, b *aTest) int {
 func copiedTests(rules conventions.Rules, readings *Readings, question uint64, changes []Change, missing []string,
 	nowContent, beforeContent map[string][]byte, nowFiles map[string]File, nowReadings map[string]reading) TestCopies {
 	copied := rules.CopiedTestRules
-	out := TestCopies{Window: copied.Window, Others: copied.Others, Files: copied.Files, PerFile: copied.PerFile, Alike: copied.Alike}
+	out := TestCopies{Window: copied.Window, Others: copied.Others, Files: copied.Files, PerFile: copied.PerFile, Alike: copied.Alike, Source: copied.Source}
 	from := map[string]string{}
 	var paths []string
 	for _, c := range changes {
@@ -414,7 +425,7 @@ func copiedTests(rules conventions.Rules, readings *Readings, question uint64, c
 	}
 	slices.Sort(paths)
 	var all []*aTest
-	read := 0
+	read, languages := 0, map[string]conventions.Language{}
 	for _, path := range paths {
 		file, ok := nowFiles[path]
 		if !ok || file.Role != Test && len(nowReadings[path].testSpans) == 0 {
@@ -434,34 +445,45 @@ func copiedTests(rules conventions.Rules, readings *Readings, question uint64, c
 			continue
 		}
 		read++
+		languages[language.Name] = language
 		basePath := cmp.Or(from[path], path)
-		var base []testFunc
-		if content, atBase := beforeContent[basePath]; atBase {
-			if content == nil || slices.Contains(missing, basePath) {
+		atBase := map[string]bool{} // the keys of the base's readable tests
+		if content, found := beforeContent[basePath]; found {
+			ok = content != nil && !slices.Contains(missing, basePath)
+			var base []testFunc
+			if ok {
+				base, ok = baseTests(rules, readings, question, basePath, content)
+			}
+			if !ok {
 				out.NoBase = append(out.NoBase, path)
 				continue
 			}
-			if base, ok = baseTests(rules, readings, question, basePath, content); !ok {
-				out.NoBase = append(out.NoBase, path)
-				continue
+			for _, b := range base {
+				atBase[b.key] = atBase[b.key] || !b.broken
 			}
 		}
 		named := map[string]int{}
 		for _, f := range now {
 			named[f.name]++
-			if f.broken {
-				continue
+			if !f.broken {
+				all = append(all, &aTest{Path: path, Name: f.name, Nth: named[f.name], Line: f.line, EndLine: f.endLine,
+					language: language.Name, start: f.start, end: f.end, body: nowContent[path][f.bodyStart:f.bodyEnd], stmts: f.stmts,
+					added: f.endLine-f.line+1 >= copied.Lines && !atBase[f.key]})
 			}
-			ws, tokens := testWindows(language, copied.Window, nowContent[path], f.bodyStart, f.bodyEnd)
-			all = append(all, &aTest{Path: path, Name: f.name, Nth: named[f.name], Line: f.line, EndLine: f.endLine,
-				language: language.Name, start: f.start, end: f.end, windows: ws, tokens: tokens, stmts: f.stmts,
-				added: f.endLine-f.line+1 >= copied.Lines && !slices.ContainsFunc(base, func(b testFunc) bool { return !b.broken && b.key == f.key })})
 		}
+	}
+	if !slices.ContainsFunc(all, func(t *aTest) bool { return t.added }) {
+		return out // no test was added: nothing is compared, and no window is made
+	}
+	for _, t := range all {
+		var tokens int
+		t.windows, tokens = testWindows(languages[t.language], copied.Window, t.body)
+		t.counts = tokens >= copied.Tokens && t.stmts >= copied.Statements
 	}
 	slices.SortStableFunc(all, testOrder)
 	compared, listed := 0, map[string]int{}
 	for _, c := range all {
-		if !c.added || !c.counts(copied) {
+		if !c.added || !c.counts {
 			continue
 		}
 		if compared+len(all) > copied.Comparisons {
@@ -471,7 +493,7 @@ func copiedTests(rules conventions.Rules, readings *Readings, question uint64, c
 		compared += len(all)
 		var group []*aTest
 		for _, t := range all {
-			if t != c && t.language == c.language && !nests(t, c) && t.counts(copied) && sharesWindows(c.windows, t.windows, copied.Alike) {
+			if t != c && t.language == c.language && t.counts && !nests(t, c) && sharesWindows(c.windows, t.windows, copied.Alike) {
 				group = append(group, t)
 			}
 		}

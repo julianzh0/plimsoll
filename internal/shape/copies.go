@@ -15,10 +15,7 @@ const ruleCopiedTest = "copied-test"
 // testID names a test: its path, its name (a closure test's call word), and #n from the second test of that name in
 // its file on.
 func testID(t snapshot.TestAt) string {
-	if t.Nth > 1 {
-		return fmt.Sprintf("%s:%s#%d", t.Path, t.Name, t.Nth)
-	}
-	return t.Path + ":" + t.Name
+	return nthID(t.Path, t.Name, t.Nth)
 }
 
 // testNamed names a test in an answer: its path, its name, and its lines.
@@ -37,7 +34,7 @@ func copiedTestMarks(s snapshot.Snapshot) []answer.Mark {
 			Subject:    answer.Subject{Kind: "test", Paths: []string{c.Path}, Names: []string{c.Name}},
 			Confidence: answer.Candidate,
 			Measured: answer.Measured{Value: float64(len(c.Others)), Limit: &others, Unit: "other tests alike",
-				LimitSource: "plimsoll's rule, read blind on agent pull requests: 26 of 40 such tests were worth acting on"},
+				LimitSource: s.CopiedTests.Source},
 			Hint: fmt.Sprintf("read lines %d–%d beside %s, one of the %d tests it is alike; `explain` names each.",
 				c.Line, c.EndLine, testNamed(c.Others[0]), len(c.Others)),
 		})

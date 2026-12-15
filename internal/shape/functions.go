@@ -20,10 +20,15 @@ const complexityCounting = "counted: 1 for each if, loop, switch, catch and cond
 
 // functionID names a function: its path, its name, and #n from the second function of that name in its file on.
 func functionID(f snapshot.FunctionChange) string {
-	if f.Occurrence > 1 {
-		return fmt.Sprintf("%s:%s#%d", f.Path, f.Name, f.Occurrence)
+	return nthID(f.Path, f.Name, f.Occurrence)
+}
+
+// nthID names the nth function or test of a name in a file: path:name, with #n from the second on.
+func nthID(path, name string, n int) string {
+	if n > 1 {
+		return fmt.Sprintf("%s:%s#%d", path, name, n)
 	}
-	return f.Path + ":" + f.Name
+	return path + ":" + name
 }
 
 // functionMarks are the marks of the functions the change made complex, and the items of those it nested deeper.
