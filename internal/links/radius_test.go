@@ -175,6 +175,13 @@ func TestTheBlastRadiusAsksTheFilesThatNeedNoImport(t *testing.T) {
 			"src/main.c":  "#include \"codec.h\"\n\nint main(void) { return encode(1); }\n",
 			"src/other.c": "#include \"codec.h\"\n\nint other(void) { return 0; }\n"},
 			"src/codec.c", "#include \"codec.h\"\n\nint encode(int x) { return x + 1; }\n", []string{"src/codec.h", "src/main.c"}},
+		// A header not beside its source: the one header of its name in the repository, and that header's includers.
+		{"cpp", map[string]string{
+			"src/codec.cpp":        "#include \"acme/codec.h\"\n\nint encode(int x) { return x; }\n",
+			"include/acme/codec.h": "#pragma once\nint encode(int x);\n",
+			"app/main.cpp":         "#include \"acme/codec.h\"\n\nint main() { return encode(1); }\n",
+			"app/other.cpp":        "#include <vector>\n\nint other() { return 0; }\n"},
+			"src/codec.cpp", "#include \"acme/codec.h\"\n\nint encode(int x) { return x + 1; }\n", []string{"app/main.cpp", "include/acme/codec.h"}},
 	}
 	for _, c := range cases {
 		t.Run(c.language, func(t *testing.T) {

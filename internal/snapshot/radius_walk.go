@@ -195,11 +195,20 @@ func (w *radiusWalk) peers(c changed) []string {
 		found = w.targetFiles(file, c.language)
 	case conventions.HeaderPeers:
 		stem := strings.TrimSuffix(file, path.Ext(file))
+		var headers []string // beside the source, or elsewhere and included by it under the source's name
 		for _, suffix := range c.language.Headers() {
-			if header := stem + suffix; header != file {
-				if _, code := w.roles[header]; code {
-					found = append(append(found, header), w.to[header]...)
-				}
+			headers = append(headers, stem+suffix)
+		}
+		for _, link := range w.in.now.Links.List {
+			if link.From == file {
+				headers = appendNew(headers, slices.DeleteFunc(slices.Clone(link.Files), func(f string) bool {
+					return path.Base(strings.TrimSuffix(f, path.Ext(f))) != path.Base(stem) || !slices.Contains(c.language.Headers(), path.Ext(f))
+				})...)
+			}
+		}
+		for _, header := range headers {
+			if _, code := w.roles[header]; code && header != file {
+				found = append(append(found, header), w.to[header]...)
 			}
 		}
 	case conventions.NoPeers:
