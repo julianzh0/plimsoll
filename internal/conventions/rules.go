@@ -37,6 +37,7 @@ type Rules struct {
 	// CopiedTestRules are the numbers and forms of the copied-test mark.
 	CopiedTestRules CopiedTestRules
 	NotCode         []string // suffixes of documentation, data and lockfiles; "" stands for no suffix
+	NotCodeNames    []string // name patterns of files that are no code whatever their suffix: licences (LICENSE.MIT)
 	SkippedFolders  []string // folder names skipped at any depth
 	OtherFolders    []string // top-level folders whose code is other code
 	DocFolders      []string // top-level folders that are documentation
@@ -560,6 +561,7 @@ func Default() Rules {
 			"", ".mod", ".sum", ".example", ".crt", ".pem", ".key", ".diff", ".patch", ".sha256",
 			".resolved", ".natvis", ".csproj", ".props", ".targets", ".sln", ".slnx", ".config", ".Config", ".DotSettings", ".resx",
 		},
+		NotCodeNames:   []string{"LICENSE.*", "LICENCE.*", "COPYING.*", "NOTICE.*"},
 		SkippedFolders: []string{"node_modules", "dist", "build", "vendor", "migrations", ".venv", "coverage", "testdata", "__pycache__", ".dart_tool", "META-INF", "single_include"},
 		OtherFolders:   []string{"scripts", "examples", ".github", "docs"},
 		DocFolders:     []string{"docs"},
@@ -660,7 +662,7 @@ func Default() Rules {
 			HotspotFiles: Limit{Value: 3, Step: 1, Source: "the three files changed most often times their size"},
 			// The share of own imports not followed was 1.4% on the BFF and 0% on plimsoll, where the links equalled those
 			// of dependency-cruiser and go list; 10% leaves room for code that embeds program text in strings.
-			ImportsNotFollowed: Limit{Value: 0.10, Source: "links checked against go list and dependency-cruiser, 2026-11"},
+			ImportsNotFollowed: Limit{Value: 0.10, Source: "plimsoll's rule"},
 		},
 		// One entry per language, each in its own file. A new language is one file and one line here.
 		Languages: withTestWords([]Language{typescriptLanguage(), goLanguage(), pythonLanguage(), dartLanguage(), javaLanguage(), kotlinLanguage(), rustLanguage(), csharpLanguage(), swiftLanguage(), cLanguage(), cppLanguage()}),

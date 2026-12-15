@@ -124,7 +124,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	for _, summary := range a.Summaries {
 		text.WriteString(summary + "\n")
 	}
-	fmt.Fprintf(text, "Standing (already at the base, not grown): %s.\n", c.Standing)
+	fmt.Fprintf(text, "Standing (already at the base, not counted as grown): %s.\n", c.Standing)
 	if len(a.Acknowledged) > 0 {
 		acknowledged := len(a.Acknowledged) + Items(a.Left.Acknowledged)
 		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists %s.\n", Plural(acknowledged, "standing item"), a.AcknowledgedIn, Them(acknowledged))
@@ -176,9 +176,9 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("\n")
 	}
 	if len(a.Standing) == 0 {
-		text.WriteString("Standing (already at the base, not grown): none.\n")
+		text.WriteString("Standing (already at the base, not counted as grown): none.\n")
 	} else {
-		text.WriteString("Standing (already at the base, not grown):\n")
+		text.WriteString("Standing (already at the base, not counted as grown):\n")
 		list(text, a.Standing, a.Left.Standing, w, false)
 	}
 	if len(a.Acknowledged) > 0 {
