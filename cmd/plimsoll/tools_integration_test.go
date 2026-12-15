@@ -167,6 +167,8 @@ func TestIntegrationRepositoryInALanguageWithoutAnEntry(t *testing.T) {
 
 func TestIntegrationAnswersAreRepeatableAndLeaveNoTrace(t *testing.T) {
 	repo, base := grownRepository(t)
+	// A test file added whole: every test is added, so the earliest is named and the others are marked.
+	repo.Commit(gitrepotest.Commit{Message: "tests", Files: map[string]string{"tests/calc.test.ts": copiedTests("adds")}})
 	before := gitrepotest.Fingerprint(t, repo.Dir)
 	arguments := map[string]any{"repository": repo.Dir, "base": base}
 	responses, stderr := exchange(t,
@@ -182,6 +184,9 @@ func TestIntegrationAnswersAreRepeatableAndLeaveNoTrace(t *testing.T) {
 	}
 	if !sameAnswer(responses[4], responses[5]) {
 		t.Errorf("report with the files in two orders differs:\n%s\n%s", responses[4], responses[5])
+	}
+	if !strings.Contains(responses[1], "shape.copied-test:tests/calc.test.ts:it#3") {
+		t.Errorf("report = %s, want the copied tests", responses[1])
 	}
 	if !sameAnswer(responses[0], responses[3]) {
 		t.Errorf("the same status twice differs:\n%s\n%s", responses[0], responses[3])
@@ -299,6 +304,32 @@ func TestIntegrationEveryDetectorAnswersForOneRepository(t *testing.T) {
 	}
 	if gitrepotest.Fingerprint(t, repo.Dir) != before {
 		t.Errorf("the tools changed the repository")
+	}
+}
+
+// The copied tests one file lists all fit in a report asked for that file, so each is reached (docs/guarantees.md,
+// "Answer size"); the others are counted as not listed.
+func TestIntegrationReportForOneFileListsEachCopiedTestItLists(t *testing.T) {
+	repo := gitrepotest.New(t)
+	base := repo.Commit(gitrepotest.Commit{Message: "start", Files: map[string]string{"src/a.ts": "export const a = 1;\n"}})
+	var tests strings.Builder
+	for range 40 {
+		tests.WriteString(copiedTests("adds"))
+	}
+	repo.Commit(gitrepotest.Commit{Message: "tests", Files: map[string]string{"tests/calc.test.ts": tests.String()}})
+	responses, _ := exchange(t, call(1, "report", map[string]any{"repository": repo.Dir, "base": base, "files": []string{"tests/calc.test.ts"}}))
+	report := as[map[string]any](t, result(t, responses[0])["structuredContent"])
+	listed := 0
+	for _, entry := range as[[]any](t, report["reportOnly"]) {
+		if strings.HasPrefix(as[string](t, as[map[string]any](t, entry)["id"]), "shape.copied-test:") {
+			listed++
+		}
+	}
+	if left := at(t, result(t, responses[0]), "structuredContent", "left"); listed != 20 || left != nil && as[map[string]any](t, left)["reportOnly"] != nil {
+		t.Errorf("report for a file of 120 alike tests lists %d copied tests and leaves %v, want 20 and none left: %s", listed, left, responses[0])
+	}
+	if !strings.Contains(responses[0], "99 added tests nearly the same as other tests are not listed, past 20 in one file") {
+		t.Errorf("report = %s, want the 99 copied tests past 20 counted", responses[0])
 	}
 }
 

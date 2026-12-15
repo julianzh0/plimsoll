@@ -22,6 +22,9 @@ type CopiedTestRules struct {
 	// Files and Comparisons bound one question's work (docs/guarantees.md, "Work"): the touched files with test code
 	// read, in path order, and the comparisons of an added test with another; the rest are counted as not compared.
 	Files, Comparisons int
+	// PerFile is how many copied tests of one file are listed, so asking `report` for that file reaches each one
+	// (docs/guarantees.md, "Answer size"); the rest are counted.
+	PerFile int
 }
 
 func defaultCopiedTestRules() CopiedTestRules {
@@ -29,7 +32,7 @@ func defaultCopiedTestRules() CopiedTestRules {
 		Lines: 20, Tokens: 20, Statements: 2, Window: 5, Alike: [2]int{4, 5}, Others: 2,
 		Call:      regexp.MustCompile(`^(?:t\.)?(?:it|test|testWidgets)(?:\.\w+)*[ \t]*\(`),
 		CallDepth: 5, HeadLines: 4, AttributeLines: 3,
-		Files: 20, Comparisons: 100000,
+		Files: 20, Comparisons: 100000, PerFile: 20,
 	}
 }
 

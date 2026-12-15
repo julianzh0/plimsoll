@@ -42,6 +42,7 @@ runs: scan
 | `TestIntegrationRepositoryInALanguageWithoutAnEntry` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestIntegrationAnswersAreRepeatableAndLeaveNoTrace` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-4 |
 | `TestIntegrationEveryDetectorAnswersForOneRepository` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-2, G-5 |
+| `TestIntegrationReportForOneFileListsEachCopiedTestItLists` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestStatusWithMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnswerWithoutMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestReportListsEverythingInAFixedLayout` | `internal/answer/assemble_test.go` | unit | — | — |

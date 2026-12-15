@@ -18,9 +18,12 @@ type TestCopies struct {
 	// added tests past the bound on comparisons; NoBase the touched files whose base content could not be read.
 	FilesOver, CandidatesOver int
 	NoBase                    []string
+	// Unlisted are the copied tests past the bound on those listed per file, in the files UnlistedIn.
+	Unlisted   int
+	UnlistedIn []string
 	// The rule's numbers, for the answer to say how tests are compared.
-	Window, Others, Files int
-	Alike                 [2]int
+	Window, Others, Files, PerFile int
+	Alike                          [2]int
 }
 
 // CopiedTest is an added test and the other tests alike: the one it is named a copy of first, the rest by path and line.
@@ -401,7 +404,7 @@ func testOrder(a, b *aTest) int {
 func copiedTests(rules conventions.Rules, readings *Readings, question uint64, changes []Change, missing []string,
 	nowContent, beforeContent map[string][]byte, nowFiles map[string]File, nowReadings map[string]reading) TestCopies {
 	copied := rules.CopiedTestRules
-	out := TestCopies{Window: copied.Window, Others: copied.Others, Files: copied.Files, Alike: copied.Alike}
+	out := TestCopies{Window: copied.Window, Others: copied.Others, Files: copied.Files, PerFile: copied.PerFile, Alike: copied.Alike}
 	from := map[string]string{}
 	var paths []string
 	for _, c := range changes {
@@ -456,7 +459,7 @@ func copiedTests(rules conventions.Rules, readings *Readings, question uint64, c
 		}
 	}
 	slices.SortStableFunc(all, testOrder)
-	compared := 0
+	compared, listed := 0, map[string]int{}
 	for _, c := range all {
 		if !c.added || !c.counts(copied) {
 			continue
@@ -488,6 +491,14 @@ func copiedTests(rules conventions.Rules, readings *Readings, question uint64, c
 				others = append(others, t.TestAt)
 			}
 		}
+		if listed[c.Path] == copied.PerFile {
+			out.Unlisted++
+			if !slices.Contains(out.UnlistedIn, c.Path) {
+				out.UnlistedIn = append(out.UnlistedIn, c.Path)
+			}
+			continue
+		}
+		listed[c.Path]++
 		out.Copies = append(out.Copies, CopiedTest{TestAt: c.TestAt, Others: others})
 	}
 	return out

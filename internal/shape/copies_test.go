@@ -60,10 +60,12 @@ func TestDetectSaysWhichTestFilesItDidNotCompare(t *testing.T) {
 		now[f+"_test.go"] = alikeGoTests("TestA", "TestB", "TestC")
 	}
 	rules := conventions.Default()
-	rules.CopiedTestRules.Files = 2
+	rules.CopiedTestRules.Files, rules.CopiedTestRules.PerFile = 2, 1
 	found := detect(t, snapshottest.Files(nil, now), rules)
-	want := "1 touched file with test code was not compared for copied tests (at most 2 are, in path order)"
-	if !slices.ContainsFunc(found.NotAnalysed, func(s string) bool { return strings.Contains(s, want) }) {
-		t.Errorf("Detect(3 test files, bound 2).NotAnalysed = %q, want %q", found.NotAnalysed, want)
+	for _, want := range []string{"1 touched file with test code was not compared for copied tests (at most 2 are, in path order)",
+		"3 added tests nearly the same as other tests are not listed, past 1 in one file: `a_test.go`, `b_test.go`"} {
+		if !slices.ContainsFunc(found.NotAnalysed, func(s string) bool { return strings.Contains(s, want) }) {
+			t.Errorf("Detect(3 test files, bound 2, 1 listed per file).NotAnalysed = %q, want %q", found.NotAnalysed, want)
+		}
 	}
 }

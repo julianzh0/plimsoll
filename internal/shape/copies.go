@@ -62,6 +62,11 @@ func copiedTestsNotAnalysed(c snapshot.TestCopies) []string {
 		found = append(found, answer.Agree(c.CandidatesOver, "added test was not compared with the other tests, past the bound on comparisons",
 			"added tests were not compared with the other tests, past the bound on comparisons"))
 	}
+	if c.Unlisted > 0 {
+		found = append(found, fmt.Sprintf("%s, past %d in one file: %s", answer.Agree(c.Unlisted,
+			"added test nearly the same as other tests is not listed", "added tests nearly the same as other tests are not listed"),
+			c.PerFile, answer.Named(c.UnlistedIn)))
+	}
 	if len(c.NoBase) > 0 {
 		found = append(found, fmt.Sprintf("the base content of %s is missing, so %s tests were not compared for copies: %s",
 			answer.Plural(len(c.NoBase), "touched test file"), answer.Its(len(c.NoBase)), answer.Named(c.NoBase)))

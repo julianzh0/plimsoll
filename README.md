@@ -166,7 +166,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   identifier of that file over its length bound (for an import rule, either of its two folders): of such a one, at most
   its key and position, a note that does not repeat it, or a count; never a TOML decoder's message; never the reason
   of an acknowledged entry; never a `[[banned]]` entry's pattern, reason or compile error, nor a line it matches; and
-  function names. Documentation and configuration files are read for their words alone, to
+  function and test names: a test a call declares (`it(…)`, `test(…)`) is named by its call word, never by its
+  description, and a test's head, which decides whether it is new, is never shown. Documentation and configuration files are read for their words alone, to
   see whether they name code a change added, and root licence files for the names of their copyright holders. Code files
   are read for their identifier tokens to see whether they hold a name a change altered or removed, and the blast radius
   adds no such name, declaration or import text to any answer. The files a `[[banned]]` entry selects are read and

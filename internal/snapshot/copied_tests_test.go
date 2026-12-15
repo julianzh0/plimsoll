@@ -161,6 +161,15 @@ func TestBuildBoundsTheTestFilesAndComparisonsItReads(t *testing.T) {
 	if got := copiesOf(t, rules, snapshottest.Files(nil, now)); len(got.Copies) != 1 || got.CandidatesOver != 4 {
 		t.Errorf("Build(bound of 12 comparisons) = %v, %d over, want 1 copy (the first names none), 4 over", got.Copies, got.CandidatesOver)
 	}
+	rules.CopiedTestRules.Comparisons, rules.CopiedTestRules.PerFile = 100000, 2
+	got = copiesOf(t, rules, snapshottest.Files(nil, now))
+	paths = nil
+	for _, c := range got.Copies {
+		paths = append(paths, c.Path+":"+c.Name)
+	}
+	if fmt.Sprint(paths) != "[a_test.go:TestB a_test.go:TestC b_test.go:TestA b_test.go:TestB]" || got.Unlisted != 1 || fmt.Sprint(got.UnlistedIn) != "[b_test.go]" || got.PerFile != 2 {
+		t.Errorf("Build(2 listed per file) = %v, %d unlisted in %v, per file %d, want the first two of a and of b, 1 unlisted in b_test.go, per file 2", paths, got.Unlisted, got.UnlistedIn, got.PerFile)
+	}
 }
 
 // C test functions, Catch2 and doctest cases are no functions the walk reads as tests: they are never marked.
