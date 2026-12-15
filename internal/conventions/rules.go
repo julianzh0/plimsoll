@@ -639,7 +639,9 @@ func Default() Rules {
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
 			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting", "shape.copied-test"}},
 			{Name: "settings", Kinds: []string{"settings.defined-twice", "settings.compose-only", "shape.settings"}},
-			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"}},
+			// A first .plimsoll.toml declares its rules: no worse process (owner, 2026-11-21). A raised limit still is.
+			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"},
+				NotDeciding: []string{"process.declaration-change"}},
 		},
 		FunctionRules:   defaultFunctionRules(),
 		CopiedTestRules: defaultCopiedTestRules(),
@@ -722,10 +724,12 @@ type MacroRule struct {
 }
 
 // Area is one area of the headline: its name and the kinds of mark it holds, as "<detector>.<rule>". A kind that is
-// not report-only decides the area's state.
+// neither report-only nor one of NotDeciding decides the area's state.
 type Area struct {
 	Name  string
 	Kinds []string
+	// NotDeciding are kinds of the area that status still lists but that never move it, as a report-only kind does not.
+	NotDeciding []string
 }
 
 // TestFileFolder is a folder in which only the files of the declaring tool's language (Extensions) whose names match

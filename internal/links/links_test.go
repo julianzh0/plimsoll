@@ -870,6 +870,15 @@ func TestTheRingRuleRunsWhereItsLanguagesLinksAreUsed(t *testing.T) {
 	if ran := ruleOf(c.fan(2)); !slices.Contains(ran, "links.cycle") {
 		t.Errorf("a counted change in a used language: ran %q, want links.cycle", ran)
 	}
+	// In every language, also one whose rings are not looked for, a change whose imports were read analyses wiring.
+	eachLanguage(t, func(t *testing.T, name string, lc languageCase) {
+		base := lc.fan(2)
+		now := clone(base)
+		now[lc.product("ta")] += codeOf(name).declare("More", 1)
+		if ran := detect(t, snapshottest.Files(base, now)).RanRules; !slices.Contains(ran, "links.cycle") {
+			t.Errorf("a counted change whose imports were read: ran %q, want links.cycle", ran)
+		}
+	})
 	if ran := ruleOf(c.fan(8, c.nowhere)); slices.Contains(ran, "links.cycle") {
 		t.Errorf("a change in a language whose links are not used: ran %q, want no links.cycle", ran)
 	}

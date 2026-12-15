@@ -121,7 +121,7 @@ func headline(s snapshot.Snapshot, marks, resolved []Mark, ran []string) *Headli
 	h := &Headline{Areas: []HeadlineArea{}}
 	for _, area := range s.Areas {
 		deciding := func(kind string) bool {
-			return slices.Contains(area.Kinds, kind) && !slices.Contains(s.ReportOnly, kind)
+			return slices.Contains(area.Kinds, kind) && !slices.Contains(s.ReportOnly, kind) && !slices.Contains(area.NotDeciding, kind)
 		}
 		count := func(items []Mark) int {
 			return len(slices.DeleteFunc(slices.Clone(items), func(m Mark) bool { return !deciding(RuleKindOf(m.ID)) }))

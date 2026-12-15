@@ -64,14 +64,12 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 }
 
 // cycleRan says whether the rule on import rings ran: when a counted changed code file is of a language whose links
-// are used and in which rings are looked for.
+// are used. A language in which rings are not looked for counts too: its imports were read, and its note says why it
+// has no rings to find, so wiring is analysed.
 func cycleRan(s snapshot.Snapshot, used []snapshot.LanguageImports) bool {
-	rings := map[string]bool{}
-	for _, l := range used {
-		rings[l.Language] = l.NoRings == ""
-	}
 	return slices.ContainsFunc(s.Radius.Changed, func(c snapshot.ChangedFile) bool {
-		return rings[c.Language] && c.State != snapshot.NotCounted && !slices.Contains(s.Unparsed, c.Path) // its links were read
+		return slices.ContainsFunc(used, func(l snapshot.LanguageImports) bool { return l.Language == c.Language }) &&
+			c.State != snapshot.NotCounted && !slices.Contains(s.Unparsed, c.Path) // its links were read
 	})
 }
 

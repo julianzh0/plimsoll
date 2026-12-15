@@ -32,7 +32,8 @@ const (
 
 // importRules are the import rules now's own file declares, in the order of its keys: a Never rule per entry, an
 // Only rule per source folder, in the order of the source's first entry. records are one per key that holds a value
-// now, its values in use being the rules as rebuilt.
+// now, its values in use being the rules as rebuilt. An only entry naming a folder plimsoll skips is no target and not
+// in use, but still makes its source an Only rule: the source's other imports are checked (readList named it).
 func importRules(rules conventions.Rules, now ownFile) (found []ImportRule, records []Declared) {
 	onlyAt := map[string]int{} // an Only rule's source -> its index in found
 	for _, k := range rules.OwnKeys {
@@ -42,8 +43,11 @@ func importRules(rules conventions.Rules, now ownFile) (found []ImportRule, reco
 		}
 		record := Declared{File: rules.OwnFile, Table: k.Table, Key: k.Key, Name: k.Name, AsWritten: true, Now: KeyRead, Unusable: now.unusable[k.Key], Form: k.Holds.Shape()}
 		for _, value := range values {
-			record.InUse = append(record.InUse, DeclaredFolder{Path: value})
 			from, to := conventions.ImportRuleEnds(value)
+			skipped := skippedFolder(rules, to) != ""
+			if !skipped {
+				record.InUse = append(record.InUse, DeclaredFolder{Path: value})
+			}
 			if k.Holds == conventions.NeverImportRules {
 				found = append(found, ImportRule{Kind: Never, Table: k.Table, Key: k.Key, From: from, Targets: []string{to}})
 				continue
@@ -53,7 +57,9 @@ func importRules(rules conventions.Rules, now ownFile) (found []ImportRule, reco
 				at, onlyAt[from] = len(found), len(found)
 				found = append(found, ImportRule{Kind: Only, Table: k.Table, Key: k.Key, From: from})
 			}
-			found[at].Targets = append(found[at].Targets, to) // the reader keeps each entry once
+			if !skipped {
+				found[at].Targets = append(found[at].Targets, to) // the reader keeps each entry once
+			}
 		}
 		records = append(records, record)
 	}

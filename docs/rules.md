@@ -73,7 +73,9 @@ What it could not see is always named under "not analysed".
 `status` and `report` start, after their first line, with the change per area and its blast radius. An area is
 worse when a change made a new or grown mark of a kind that decides it; not analysed when none of its deciding rules
 ran (nothing to check, or what they read could not be read); better when it passes and a mark of a deciding kind was
-resolved. Report-only kinds never move an area.
+resolved. Wiring is analysed once the imports of a changed code file were read, also in a language whose import rings
+are not looked for. Report-only kinds never move an area, and neither does `process.declaration-change`: a repository
+that declares its rules sees the change listed, not its process marked worse; a changed limit still makes it worse.
 
 Every area the structured headline shows as worse counts the marks it rests on, and the `report` of the same question
 lists or counts each of them; `status` and `report` carry the same headline, built before an answer leaves any mark out
@@ -86,7 +88,7 @@ to stay within its size ([answer size](guarantees.md#answer-size)).
 | wiring | `links.cycle`, `links.never`, `links.only` | `links.test-import`, `links.folder-cycle`, `co-change.pair` |
 | functions | `shape.function-complexity` | `shape.function-nesting`, `shape.copied-test` |
 | settings | `settings.defined-twice` | `settings.compose-only`, `shape.settings` |
-| process | `process.planning-file`, `process.limit-change`, `process.declaration-change` | `process.doc-churn`, `banned.occurrence` |
+| process | `process.planning-file`, `process.limit-change` | `process.declaration-change`, `process.doc-churn`, `banned.occurrence` |
 
 ### Planning and review paths
 

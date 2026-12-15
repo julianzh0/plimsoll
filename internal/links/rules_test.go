@@ -276,6 +276,13 @@ func TestImportRulesSayWhatTheyCannotCheck(t *testing.T) {
 	if len(marks) != 1 || !slices.Contains(Detector{}.Explain(s, marks[0]), strings.TrimPrefix(want, lead)) {
 		t.Errorf("a rule checked in part: marks %+v; want one whose evidence says what is not checked", marks)
 	}
+	skipped := "only = [\"src/domain -> migrations\"]\n"
+	withImport := map[string]string{"src/domain/a.ts": "import \"../adapters/b.ts\";\n", "src/adapters/b.ts": "export const b = 1;\n", "migrations/m.ts": "export const m = 1;\n"}
+	f = detect(t, snapshottest.Files(own(skipped, ts("src/domain/a.ts", "src/adapters/b.ts", "migrations/m.ts")), own(skipped, withImport)))
+	if len(marksOf(f, ruleOnly)) != 1 || slices.ContainsFunc(f.NotAnalysed, func(line string) bool { return strings.Contains(line, "migrations") }) {
+		t.Errorf("an only rule whose entry names a skipped folder: marks %+v, not analysed %q; want the import of `src/adapters/` marked and no line on `migrations/`",
+			f.Marks, f.NotAnalysed)
+	}
 }
 
 func TestImportRuleWordingStandingEvidenceAndReport(t *testing.T) {
