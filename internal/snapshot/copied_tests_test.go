@@ -186,3 +186,58 @@ func TestBuildDoesNotReadCOrCatchTests(t *testing.T) {
 		t.Errorf("Build(C, Catch2 and doctest tests alike).CopiedTests = %v, want none", got)
 	}
 }
+
+// A sign before a number is part of the value: a copy whose values lost their minus signs is still alike.
+func TestBuildReadsASignedNumberAsOneValue(t *testing.T) {
+	base := map[string]string{"calc_test.go": goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10))}
+	now := map[string]string{"calc_test.go": goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10),
+		strings.ReplaceAll(goTest("TestC", 7, 20), ", -", ", "))}
+	if got := copiesOf(t, conventions.Default(), snapshottest.Files(base, now)).Copies; len(got) != 1 {
+		t.Errorf("Build(a copy with its signs dropped).CopiedTests = %v, want it listed", got)
+	}
+}
+
+// A test under the floor of tokens or of statements is not compared, however many lines it spans; with the floor
+// lowered, the same tests are.
+func TestBuildComparesTestsFromTheFloorsOfTokensAndStatements(t *testing.T) {
+	oneStatement := func(name string) string { // one call over 22 lines
+		return "func " + name + "(t *testing.T) {\n\tcheck(t,\n" + strings.Repeat("\t\t1,\n", 20) + "\t)\n}\n"
+	}
+	fewTokens := func(name string) string { // two calls, 6 tokens, over 24 lines
+		return "func " + name + "(t *testing.T) {\n\ta()\n" + strings.Repeat("\n", 20) + "\tb()\n}\n"
+	}
+	for _, tc := range []struct {
+		name  string
+		test  func(string) string
+		lower func(*conventions.CopiedTestRules)
+	}{
+		{"one statement", oneStatement, func(c *conventions.CopiedTestRules) { c.Statements = 1 }},
+		{"6 tokens", fewTokens, func(c *conventions.CopiedTestRules) { c.Tokens = 1 }},
+	} {
+		base := map[string]string{"calc_test.go": goTestFile(tc.test("TestA"), tc.test("TestB"))}
+		now := map[string]string{"calc_test.go": goTestFile(tc.test("TestA"), tc.test("TestB"), tc.test("TestC"))}
+		rules := conventions.Default()
+		if got := copiesOf(t, rules, snapshottest.Files(base, now)).Copies; len(got) != 0 {
+			t.Errorf("Build(tests of %s).CopiedTests = %v, want none", tc.name, got)
+		}
+		tc.lower(&rules.CopiedTestRules)
+		if got := copiesOf(t, rules, snapshottest.Files(base, now)).Copies; len(got) != 1 {
+			t.Errorf("Build(tests of %s, floor lowered).CopiedTests = %v, want one", tc.name, got)
+		}
+	}
+}
+
+// A declared test that holds a test call is a test, and so is the call's closure; the two are never alike with each
+// other, so a suite of two statements, a test and one more, added beside one test alike is no copy.
+func TestBuildDoesNotCompareATestWithTheTestInsideIt(t *testing.T) {
+	var body string
+	for i := range 22 {
+		body += fmt.Sprintf("  expect(add%d(1, 2)).toBe(3);\n", i)
+	}
+	base := map[string]string{"tests/calc.test.ts": "it('adds', () => {\n" + body + "});\n"}
+	now := map[string]string{"tests/calc.test.ts": base["tests/calc.test.ts"] +
+		"\nexport function suite() {\n  it('adds again', () => {\n" + body + "  });\n  done();\n}\n"}
+	if got := copiesOf(t, conventions.Default(), snapshottest.Files(base, now)).Copies; len(got) != 0 {
+		t.Errorf("Build(a suite holding a test, beside one test alike).CopiedTests = %v, want none", got)
+	}
+}
