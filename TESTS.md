@@ -338,6 +338,7 @@ runs: scan
 | `TestBuildReadsASignedNumberAsOneValue` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
 | `TestBuildComparesTestsFromTheFloorsOfTokensAndStatements` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
 | `TestBuildDoesNotCompareATestWithTheTestInsideIt` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildListsATestAddedAboveItsLookalikesAndNoTestUnlikeThem` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
 | `TestBuildMeasuresOnlyProductCodeItCanRead` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildCountsFunctionsItCannotMeasure` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutCodeTheChangeDidNotWrite` | `internal/snapshot/functions_test.go` | unit | — | — |

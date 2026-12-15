@@ -43,7 +43,10 @@ func TestDetectMarksATestCopiedFromTwoOthers(t *testing.T) {
 			t.Errorf("Wording(copied test) = %q, want the test and its 2 other tests named", sentence)
 		}
 		evidence := strings.Join((Detector{}).Explain(snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)), got[0]), "\n")
-		for _, want := range []string{"lines now: 53–75", "`calc_test.go` `TestA` (lines 5–27)", "`calc_test.go` `TestB` (lines 29–51)", "windows of 5 tokens"} {
+		if slices.ContainsFunc(found.NotAnalysed, func(s string) bool { return strings.Contains(s, "copied tests") || strings.Contains(s, "copies") }) {
+			t.Errorf("Detect(nothing past a bound).NotAnalysed = %q, want no copied-test entry", found.NotAnalysed)
+		}
+		for _, want := range []string{"lines now: 53–75 (23 lines)", "(lines 5–27): alike, the one it is named a copy of", "(lines 29–51): alike\n", "`calc_test.go` `TestA` (lines 5–27)", "`calc_test.go` `TestB` (lines 29–51)", "windows of 5 tokens"} {
 			if !strings.Contains(evidence, want) {
 				t.Errorf("Explain(copied test) = %q, want it to hold %q", evidence, want)
 			}

@@ -112,9 +112,13 @@ func TestBuildNamesTheFirstOfTestsAddedTogether(t *testing.T) {
 	got := copiesOf(t, conventions.Default(), snapshottest.Files(nil, now)).Copies
 	var named []string
 	for _, c := range got {
-		named = append(named, fmt.Sprintf("%s->%s", c.Name, c.Others[0].Name))
+		var others []string
+		for _, o := range c.Others {
+			others = append(others, o.Name)
+		}
+		named = append(named, fmt.Sprintf("%s->%s", c.Name, strings.Join(others, ",")))
 	}
-	if want := "[TestB->TestA TestC->TestA]"; fmt.Sprint(named) != want {
+	if want := "[TestB->TestA,TestC TestC->TestA,TestB]"; fmt.Sprint(named) != want {
 		t.Errorf("Build(three alike tests in a new file).CopiedTests = %v, want %s", named, want)
 	}
 }
@@ -239,5 +243,25 @@ func TestBuildDoesNotCompareATestWithTheTestInsideIt(t *testing.T) {
 		"\nexport function suite() {\n  it('adds again', () => {\n" + body + "  });\n  done();\n}\n"}
 	if got := copiesOf(t, conventions.Default(), snapshottest.Files(base, now)).Copies; len(got) != 0 {
 		t.Errorf("Build(a suite holding a test, beside one test alike).CopiedTests = %v, want none", got)
+	}
+}
+
+// A test added above the tests it is like is still a copy, named after the earliest test the change did not add; a
+// test of the same length unlike them is none.
+func TestBuildListsATestAddedAboveItsLookalikesAndNoTestUnlikeThem(t *testing.T) {
+	unlike := func(name string) string { // as long as goTest(name, 7, ...) and as many windows, with other calls
+		var b strings.Builder
+		fmt.Fprintf(&b, "func %s(t *testing.T) {\n", name)
+		for i := range 7 {
+			fmt.Fprintf(&b, "\ts := NewStore(t.TempDir())\n\tdefer s.Close()\n\ts.Put(\"k\", %d)\n", i)
+		}
+		b.WriteString("}\n")
+		return b.String()
+	}
+	base := map[string]string{"calc_test.go": goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10))}
+	now := map[string]string{"calc_test.go": goTestFile(goTest("TestC", 7, 20), goTest("TestA", 7, 1), goTest("TestB", 7, 10), unlike("TestD"))}
+	got := copiesOf(t, conventions.Default(), snapshottest.Files(base, now)).Copies
+	if len(got) != 1 || got[0].Name != "TestC" || got[0].Others[0].Name != "TestA" {
+		t.Errorf("Build(TestC added above TestA and TestB, TestD unlike them).CopiedTests = %v, want TestC named after TestA", got)
 	}
 }
