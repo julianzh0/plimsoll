@@ -262,18 +262,24 @@ func (o *ownFile) readList(rules conventions.Rules, key conventions.OwnKey, valu
 				continue
 			}
 		}
-		if key.Holds.ImportRule() {
-			from, to := conventions.ImportRuleEnds(formed)
-			if skipped := cmp.Or(skippedFolder(rules, from), skippedFolder(rules, to)); skipped != "" {
-				problem("value %d of `%s` names `%s/`, a folder plimsoll skips; it is not checked", i+1, key.Key, skipped)
-				if key.Holds != conventions.OnlyImportRules || skippedFolder(rules, from) != "" {
-					continue
-				}
-			}
+		if key.Holds.ImportRule() && !keepsImportRule(rules, key, formed, i, problem) {
+			continue
 		}
 		values = appendNew(values, formed)
 	}
 	o.values[key.Key] = values
+}
+
+// keepsImportRule names an import rule, value at of its key, that names a folder plimsoll skips, and says whether it
+// is kept all the same: an only rule's entry whose importer is not skipped (readList).
+func keepsImportRule(rules conventions.Rules, key conventions.OwnKey, value string, at int, problem func(string, ...any)) bool {
+	from, to := conventions.ImportRuleEnds(value)
+	skipped := cmp.Or(skippedFolder(rules, from), skippedFolder(rules, to))
+	if skipped == "" {
+		return true
+	}
+	problem("value %d of `%s` names `%s/`, a folder plimsoll skips; it is not checked", at+1, key.Key, skipped)
+	return key.Holds == conventions.OnlyImportRules && skippedFolder(rules, from) == ""
 }
 
 // skippedFolder is the leading part of a folder up to the first of its names that plimsoll skips, or "".
