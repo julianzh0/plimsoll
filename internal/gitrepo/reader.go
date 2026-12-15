@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/julianzh0/plimsoll/internal/snapshot"
 )
@@ -107,12 +108,11 @@ func (r *Reader) Read(ctx context.Context, repository, base string, wants snapsh
 		}
 		tracked = fields(listed)
 	}
-	exclude, dropped := excluding(missing, tracked)
-	source.Dropped = dropped
-	if source.Changes, err = changes(run, source.Base, exclude); err != nil {
+	var exclude []string
+	if source.Changes, exclude, source.Dropped, err = changesWithin(run, source.Base, missing, tracked); err != nil {
 		return snapshot.Source{}, err
 	}
-	if source.Changes, err = withMissingChanges(run, source.Base, slices.Concat(missing, dropped), source.Changes); err != nil {
+	if source.Changes, err = withMissingChanges(run, source.Base, slices.Concat(missing, source.Dropped), source.Changes); err != nil {
 		return snapshot.Source{}, err
 	}
 	if source.Now, err = now(top, files, own, ownAt, wants, &source); err != nil {
@@ -170,18 +170,41 @@ func declaredBase(run runner, own fileRead, tracked bool, wants snapshot.Wants) 
 func changes(run runner, base string, exclude []string) ([]snapshot.Change, error) {
 	output, err := run(nil, append([]string{"diff-index", "--numstat", "-z", "-M50%", renameLimit, "--no-textconv", "--no-ext-diff", base}, exclude...)...)
 	if err != nil {
-		return nil, gitFailed(err)
+		return nil, err
 	}
 	records := fields(output)
 	var changes []snapshot.Change
 	for i := 0; i < len(records); {
 		var change snapshot.Change
 		if change, i, err = parseNumstat(records, i); err != nil {
-			return nil, gitFailed(err)
+			return nil, err
 		}
 		changes = append(changes, change)
 	}
 	return changes, nil
+}
+
+// changesWithin lists the changes with the pathspec that leaves the missing paths out: whole first, and widened to
+// pathspecBytes only when the system refuses a command line that long, which then drops some files with content. The
+// history reads with the same pathspec; its command is longer by its few options only.
+func changesWithin(run runner, base string, missing, tracked []string) (found []snapshot.Change, exclude, dropped []string, err error) {
+	exclude, _ = excluding(missing, tracked, 0)
+	found, err = changes(run, base, exclude)
+	if tooLong(err) {
+		exclude, dropped = excluding(missing, tracked, pathspecBytes)
+		found, err = changes(run, base, exclude)
+	}
+	if err != nil {
+		return nil, nil, nil, gitFailed(err)
+	}
+	return found, exclude, dropped, nil
+}
+
+// tooLong says whether git could not start because its command line was too long: E2BIG on Unix, error 206
+// (ERROR_FILENAME_EXCED_RANGE) on Windows.
+func tooLong(err error) bool {
+	errno, isErrno := errors.AsType[syscall.Errno](err)
+	return isErrno && (errno == syscall.E2BIG || runtime.GOOS == "windows" && errno == 206)
 }
 
 // withMissingChanges adds the changed paths whose content the partial clone lacks, with no lines counted: their
@@ -481,16 +504,16 @@ func missingContent(run runner) ([]string, error) {
 	return pathsOfObjects(raw, lost), nil
 }
 
-// pathspecBytes bounds the exclude pathspec of one git command: Windows takes a command line of at most 32,767
-// characters, and the other systems more.
+// pathspecBytes bounds the exclude pathspec of one git command once the system refused the whole one: Windows takes a
+// command line of at most 32,767 characters, the other systems more.
 const pathspecBytes = 16 << 10
 
 // excluding is the pathspec that leaves the missing paths out, or nil when there are none: a folder in which no
 // tracked file has content is one entry, so a partial clone that lacks thousands of files still fits a command line;
-// every other missing path is its own. Over pathspecBytes, the deepest entries are widened to their folders until it
-// fits (a top-level entry is never widened); dropped are then the tracked files with content a widened entry leaves
+// every other missing path is its own. Over a budget above 0, the deepest entries are widened to their folders until
+// it fits (a top-level entry is never widened); dropped are then the tracked files with content a widened entry leaves
 // out. A path's glob characters are escaped: the exclude magic cannot be combined with the literal one.
-func excluding(missing, tracked []string) (spec, dropped []string) {
+func excluding(missing, tracked []string, budget int) (spec, dropped []string) {
 	if len(missing) == 0 {
 		return nil, nil
 	}
@@ -528,7 +551,7 @@ func excluding(missing, tracked []string) (spec, dropped []string) {
 			size += len(spec[len(spec)-1]) + 1
 			deepest = max(deepest, strings.Count(e, "/"))
 		}
-		if size <= pathspecBytes || deepest == 0 {
+		if budget <= 0 || size <= budget || deepest == 0 {
 			if widened {
 				dropped = under(entries, tracked, isMissing)
 			}

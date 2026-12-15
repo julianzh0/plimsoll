@@ -394,16 +394,15 @@ func TestIntegrationAPartialCloneIsReadAroundItsMissingContent(t *testing.T) {
 	}
 }
 
-// A partial clone that lacks old content of files scattered among files with content needs a pathspec over its budget:
-// it is widened to folders, and the files with content it then leaves out are named and still listed as changed.
-func TestIntegrationAPartialCloneWithScatteredMissingContentNamesWhatItLeavesOut(t *testing.T) {
+// A partial clone that lacks old content of files scattered among files with content needs a pathspec over the
+// budget the reader falls back to; the system takes it whole, so no file with content is left out and the changed one
+// keeps its lines.
+func TestIntegrationAPartialCloneWithScatteredMissingContentLeavesNothingOutTheSystemTakes(t *testing.T) {
 	big, base, now := strings.Repeat("x\n", 6000), map[string]string{}, map[string]string{} // 12 kB, over the clone's limit
-	var kept []string
 	for i := range 250 {
 		folder := fmt.Sprintf("pkg/module%03d", i)
 		base[folder+"/a_file_whose_old_content_the_clone_lacks.txt"], now[folder+"/a_file_whose_old_content_the_clone_lacks.txt"] = big, "small\n"
 		base[folder+"/kept.go"] = "package m\n"
-		kept = append(kept, folder+"/kept.go")
 	}
 	now["pkg/module000/kept.go"] = "package m\n\nvar x = 1\n"
 	origin := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: base}, gitrepotest.Commit{Message: "change", Files: now})
@@ -416,11 +415,11 @@ func TestIntegrationAPartialCloneWithScatteredMissingContentNamesWhatItLeavesOut
 	if err != nil {
 		t.Fatalf("Read(partial clone, 250 scattered missing files) = %v, want an answer", err)
 	}
-	if len(source.Missing) != 250 || !slices.Equal(source.Dropped, kept) {
-		t.Errorf("Read(partial clone).Missing = %d files, Dropped = %q; want 250 and the 250 kept.go files", len(source.Missing), source.Dropped)
+	if len(source.Missing) != 250 || len(source.Dropped) != 0 {
+		t.Errorf("Read(partial clone).Missing = %d files, Dropped = %q; want 250 and none", len(source.Missing), source.Dropped)
 	}
-	if !slices.Contains(source.Changes, snapshot.Change{Path: "pkg/module000/kept.go"}) {
-		t.Errorf("Read(partial clone).Changes = %+v, want pkg/module000/kept.go listed without lines", source.Changes)
+	if !slices.Contains(source.Changes, snapshot.Change{Path: "pkg/module000/kept.go", Added: 2}) {
+		t.Errorf("Read(partial clone).Changes = %+v, want pkg/module000/kept.go with its 2 added lines", source.Changes)
 	}
 }
 

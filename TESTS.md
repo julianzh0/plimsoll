@@ -121,6 +121,7 @@ runs: scan
 | `TestOnlyALanguageWhoseQueryCapturesTestHoldsTestCode` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestExcludingNamesAFolderWithoutContentOnce` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
 | `TestExcludingStaysWithinItsBudgetAndNamesWhatWideningDrops` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
+| `TestChangesWidenThePathspecOnlyWhenTheSystemRefusesIt` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
 | `TestIntegrationTheSameCommitsGiveTheSameNames` | `internal/gitrepo/gitrepotest/repo_integration_test.go` | integration | — | — |
 | `TestIntegrationFingerprintSeesContentNotTime` | `internal/gitrepo/gitrepotest/repo_integration_test.go` | integration | — | — |
 | `TestIntegrationReadLeavesTheRepositoryUnchanged` | `internal/gitrepo/history_integration_test.go` | integration | — | G-1 |
@@ -134,7 +135,7 @@ runs: scan
 | `TestIntegrationReadIgnoresCommitSignatures` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationReadFetchesNothingFromARemote` | `internal/gitrepo/history_integration_test.go` | integration | — | G-1, G-7 |
 | `TestIntegrationAPartialCloneIsReadAroundItsMissingContent` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
-| `TestIntegrationAPartialCloneWithScatteredMissingContentNamesWhatItLeavesOut` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
+| `TestIntegrationAPartialCloneWithScatteredMissingContentLeavesNothingOutTheSystemTakes` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationAPartialCloneIsReadAroundContentOnlyAMergeBringsIn` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationAPartialCloneMissingManyFilesIsRead` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestQuestionsAtTheSameTimeShareOneHistoryRead` | `internal/gitrepo/history_test.go` | unit | — | G-4 |
