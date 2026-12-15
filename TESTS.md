@@ -27,6 +27,7 @@ runs: scan
 | `TestDetectorsAreListedInReportOrder` | `cmd/plimsoll/detectors_test.go` | unit | — | G-5 |
 | `TestGuardRulesNameEachViolation` | `cmd/plimsoll/guard_test.go` | unit | R-1–R-4 | G-7 |
 | `TestAProgramFileReplacedOrGoneIsNoted` | `cmd/plimsoll/program_test.go` | unit | — | G-4 |
+| `TestAProgramFileThatCannotBeReadIsNotNoted` | `cmd/plimsoll/program_unix_test.go` | unit | — | G-4 |
 | `TestOnlyAGoneProgramFileCountsAsChanged` | `cmd/plimsoll/program_test.go` | unit | — | G-4 |
 | `TestModuleKeepsItsGuards` | `cmd/plimsoll/guard_test.go` | unit | R-1–R-4 | G-7 |
 | `TestNoticesNameEveryRedistributedComponent` | `cmd/plimsoll/guard_test.go` | unit | R-5 | — |
