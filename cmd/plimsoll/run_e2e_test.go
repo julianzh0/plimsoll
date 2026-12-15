@@ -4,7 +4,6 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -28,13 +27,13 @@ type program struct {
 // input, which ends it (G-6).
 func runCommand(t *testing.T, args ...string) program {
 	t.Helper()
-	return runProgram(t, t.Context(), builtBinary(t), args...)
+	return runProgram(t, builtBinary(t), args...)
 }
 
-// runProgram is runCommand for the program file at binary, ended when ctx ends.
-func runProgram(t *testing.T, ctx context.Context, binary string, args ...string) program {
+// runProgram is runCommand for the program file at binary.
+func runProgram(t *testing.T, binary string, args ...string) program {
 	t.Helper()
-	command := exec.CommandContext(ctx, binary, args...)
+	command := exec.CommandContext(t.Context(), binary, args...)
 	t.Cleanup(func() {
 		if command.Process != nil && command.ProcessState == nil {
 			_ = command.Wait()
@@ -55,6 +54,18 @@ func (p program) exitCode(t *testing.T, err error) int {
 	return 0
 }
 
+// modernMeta is the metadata of modern as a value.
+func modernMeta(t *testing.T) map[string]any {
+	t.Helper()
+	var request struct {
+		Meta map[string]any `json:"_meta"`
+	}
+	if err := json.Unmarshal([]byte("{"+modern+"}"), &request); err != nil {
+		t.Fatal(err)
+	}
+	return request.Meta
+}
+
 // session is a running program that is asked one request at a time.
 type session struct {
 	program
@@ -66,7 +77,7 @@ type session struct {
 // binary, which closes the program's input and so ends the program (G-6).
 func startSession(t *testing.T, binary string) session {
 	t.Helper()
-	p := runProgram(t, t.Context(), binary)
+	p := runProgram(t, binary)
 	in, err := p.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +130,7 @@ func (s session) end(t *testing.T) {
 // replaced, which a start identity read lazily (Windows) would get wrong.
 func TestE2EAServerSaysWhenItsProgramFileChanged(t *testing.T) {
 	repo := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: map[string]string{"src/a.ts": "a\n"}})
-	meta := map[string]any{"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": map[string]any{}}
+	meta := modernMeta(t)
 	status := map[string]any{"name": "status", "arguments": map[string]any{"repository": repo.Dir, "base": "HEAD"}, "_meta": meta}
 	note := answer.ProgramChanged(version)
 

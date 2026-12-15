@@ -44,6 +44,9 @@ func ProgramChanged(version string) string {
 		"still runs %s, and restarting this session's plimsoll MCP server runs what is installed now.", version)
 }
 
+// standingHeading names the marks already over their limit at the base.
+const standingHeading = "Standing (already at the base, not counted as grown)"
+
 func header(text *strings.Builder, a Answer) {
 	var about []string
 	if a.Base.DeclaredIn != "" {
@@ -134,7 +137,7 @@ func status(text *strings.Builder, a Answer, w Wording) {
 	for _, summary := range a.Summaries {
 		text.WriteString(summary + "\n")
 	}
-	fmt.Fprintf(text, "Standing (already at the base, not counted as grown): %s.\n", c.Standing)
+	fmt.Fprintf(text, "%s: %s.\n", standingHeading, c.Standing)
 	if len(a.Acknowledged) > 0 {
 		acknowledged := len(a.Acknowledged) + Items(a.Left.Acknowledged)
 		fmt.Fprintf(text, "%s acknowledged in `%s`; `report` lists %s.\n", Plural(acknowledged, "standing item"), a.AcknowledgedIn, Them(acknowledged))
@@ -186,9 +189,9 @@ func report(text *strings.Builder, a Answer, w Wording) {
 		text.WriteString("\n")
 	}
 	if len(a.Standing) == 0 {
-		text.WriteString("Standing (already at the base, not counted as grown): none.\n")
+		text.WriteString(standingHeading + ": none.\n")
 	} else {
-		text.WriteString("Standing (already at the base, not counted as grown):\n")
+		text.WriteString(standingHeading + ":\n")
 		list(text, a.Standing, a.Left.Standing, w, false)
 	}
 	if len(a.Acknowledged) > 0 {

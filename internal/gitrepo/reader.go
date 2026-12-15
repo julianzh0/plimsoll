@@ -541,7 +541,7 @@ func excluding(missing, tracked []string, budget int) (spec, dropped []string) {
 		entries = append(entries, entry)
 	}
 	escape := strings.NewReplacer(`\`, `\\`, "*", `\*`, "?", `\?`, "[", `\[`)
-	for widened := false; ; widened = true {
+	for {
 		slices.Sort(entries)
 		entries = slices.Compact(entries)
 		spec = []string{"--", "."}
@@ -551,11 +551,11 @@ func excluding(missing, tracked []string, budget int) (spec, dropped []string) {
 			size += len(spec[len(spec)-1]) + 1
 			deepest = max(deepest, strings.Count(e, "/"))
 		}
-		if budget <= 0 || size <= budget || deepest == 0 {
-			if widened {
-				dropped = under(entries, tracked, isMissing)
-			}
-			return spec, dropped
+		if budget <= 0 {
+			return spec, nil // unwidened, every entry leaves out only missing content
+		}
+		if size <= budget || deepest == 0 {
+			return spec, under(entries, tracked, isMissing)
 		}
 		for i, e := range entries {
 			if strings.Count(e, "/") == deepest {
@@ -569,7 +569,10 @@ func excluding(missing, tracked []string, budget int) (spec, dropped []string) {
 func under(entries, tracked []string, isMissing map[string]bool) []string {
 	var found []string
 	for _, p := range tracked {
-		for dir := path.Dir(p); dir != "." && !isMissing[p]; dir = path.Dir(dir) {
+		if isMissing[p] {
+			continue
+		}
+		for dir := path.Dir(p); dir != "."; dir = path.Dir(dir) {
 			if _, in := slices.BinarySearch(entries, dir); in {
 				found = append(found, p)
 				break

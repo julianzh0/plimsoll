@@ -194,16 +194,21 @@ func (w *radiusWalk) peers(c changed) []string {
 	case conventions.TargetPeers:
 		found = w.targetFiles(file, c.language)
 	case conventions.HeaderPeers:
-		stem := strings.TrimSuffix(file, path.Ext(file))
+		stem, suffixes := strings.TrimSuffix(file, path.Ext(file)), c.language.Headers()
 		var headers []string // beside the source, or elsewhere and included by it under the source's name
-		for _, suffix := range c.language.Headers() {
+		for _, suffix := range suffixes {
 			headers = append(headers, stem+suffix)
 		}
-		for _, link := range w.in.now.Links.List {
-			if link.From == file {
-				headers = appendNew(headers, slices.DeleteFunc(slices.Clone(link.Files), func(f string) bool {
-					return path.Base(strings.TrimSuffix(f, path.Ext(f))) != path.Base(stem) || !slices.Contains(c.language.Headers(), path.Ext(f))
-				})...)
+		links := w.in.now.Links.List // sorted by From: the source's own links are one run
+		at, _ := slices.BinarySearchFunc(links, file, func(link Link, from string) int { return strings.Compare(link.From, from) })
+		for _, link := range links[at:] {
+			if link.From != file {
+				break
+			}
+			for _, f := range link.Files {
+				if ext := path.Ext(f); slices.Contains(suffixes, ext) && path.Base(strings.TrimSuffix(f, ext)) == path.Base(stem) {
+					headers = appendNew(headers, f)
+				}
 			}
 		}
 		for _, header := range headers {

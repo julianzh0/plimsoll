@@ -274,12 +274,13 @@ func (o *ownFile) readList(rules conventions.Rules, key conventions.OwnKey, valu
 // is kept all the same: an only rule's entry whose importer is not skipped (readList).
 func keepsImportRule(rules conventions.Rules, key conventions.OwnKey, value string, at int, problem func(string, ...any)) bool {
 	from, to := conventions.ImportRuleEnds(value)
-	skipped := cmp.Or(skippedFolder(rules, from), skippedFolder(rules, to))
+	importer := skippedFolder(rules, from)
+	skipped := cmp.Or(importer, skippedFolder(rules, to))
 	if skipped == "" {
 		return true
 	}
 	problem("value %d of `%s` names `%s/`, a folder plimsoll skips; it is not checked", at+1, key.Key, skipped)
-	return key.Holds == conventions.OnlyImportRules && skippedFolder(rules, from) == ""
+	return key.Holds == conventions.OnlyImportRules && importer == ""
 }
 
 // skippedFolder is the leading part of a folder up to the first of its names that plimsoll skips, or "".

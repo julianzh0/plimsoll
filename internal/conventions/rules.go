@@ -643,7 +643,7 @@ func Default() Rules {
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
 			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting", "shape.copied-test"}},
 			{Name: "settings", Kinds: []string{"settings.defined-twice", "settings.compose-only", "shape.settings"}},
-			// A first .plimsoll.toml declares its rules: no worse process (owner, 2026-11-21). A raised limit still is.
+			// Declaring rules, in a first .plimsoll.toml or later, makes no process worse (owner, 2026-11-21); a raised limit does.
 			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"},
 				NotDeciding: []string{"process.declaration-change"}},
 		},

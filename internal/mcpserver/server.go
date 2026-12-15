@@ -71,21 +71,22 @@ func (s Server) handler(q question, slots chan struct{}) mcp.ToolHandler {
 		case <-ctx.Done():
 			return refusal(&answer.Refusal{Sentence: "The question ended before plimsoll could start it."}, ""), nil
 		}
+		note := s.programChanged()
 		given := map[string]json.RawMessage{}
 		if len(req.Params.Arguments) > 0 {
 			if err := json.Unmarshal(req.Params.Arguments, &given); err != nil {
-				return refusal(err, s.programChanged()), nil
+				return refusal(err, note), nil
 			}
 		}
 		values, lists, err := arguments(given, q.arguments, q.lists)
 		if err != nil {
-			return refusal(err, s.programChanged()), nil
+			return refusal(err, note), nil
 		}
 		a, err := q.ask(ctx, s.Questions, values, lists)
 		if err != nil {
-			return refusal(err, s.programChanged()), nil
+			return refusal(err, note), nil
 		}
-		a.ProgramChanged = s.programChanged()
+		a.ProgramChanged = note
 		a = answer.Fit(a, s.Questions.Wording())
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: s.Questions.Text(a)}}, StructuredContent: a}, nil
 	}

@@ -34,11 +34,7 @@ func TestExcludingStaysWithinItsBudgetAndNamesWhatWideningDrops(t *testing.T) {
 	}
 	tracked = slices.Concat(missing, kept, []string{"src/main.go"})
 	spec, dropped := excluding(missing, tracked, pathspecBytes)
-	size := 0
-	for _, arg := range spec {
-		size += len(arg) + 1
-	}
-	if size > pathspecBytes {
+	if size := argBytes(spec); size > pathspecBytes {
 		t.Errorf("excluding(3000 scattered paths) = %d bytes, want at most %d", size, pathspecBytes)
 	}
 	for _, p := range missing {
@@ -63,28 +59,39 @@ func TestChangesWidenThePathspecOnlyWhenTheSystemRefusesIt(t *testing.T) {
 		missing = append(missing, fmt.Sprintf("pkg/module%04d/internal/a_file_whose_old_content_the_clone_lacks.go", i))
 		tracked = append(tracked, missing[i], fmt.Sprintf("pkg/module%04d/internal/kept.go", i))
 	}
-	for _, limit := range []int{1 << 30, pathspecBytes * 2} {
-		var calls int
+	for _, c := range []struct {
+		name               string
+		limit, calls, excl int
+		dropped            int
+	}{
+		{"a system that takes the whole pathspec", 1 << 30, 1, len(missing) + 2, 0},
+		{"a system that refuses it", pathspecBytes * 2, 2, -1, 3000},
+	} {
+		calls := 0
 		run := func(_ []byte, args ...string) ([]byte, error) {
 			calls++
-			size := 0
-			for _, arg := range args {
-				size += len(arg) + 1
-			}
-			if size > limit {
+			if argBytes(args) > c.limit {
 				return nil, &os.PathError{Op: "fork/exec", Path: "/usr/bin/git", Err: syscall.E2BIG}
 			}
 			return nil, nil
 		}
 		_, exclude, dropped, err := changesWithin(run, "base", missing, tracked)
-		widened := limit < 1<<30
-		if err != nil || (len(dropped) == 3000) != widened || (len(exclude) == len(missing)+2) == widened || calls != map[bool]int{false: 1, true: 2}[widened] {
-			t.Errorf("changesWithin(limit %d) = %d excludes, %d dropped, %d calls, %v; want the full spec in one call, or the widened one after a refusal",
-				limit, len(exclude), len(dropped), calls, err)
+		if err != nil || calls != c.calls || len(dropped) != c.dropped || c.excl >= 0 && len(exclude) != c.excl {
+			t.Errorf("changesWithin(%s) = %d excludes, %d dropped, %d calls, %v; want %d calls and %d dropped",
+				c.name, len(exclude), len(dropped), calls, err, c.calls, c.dropped)
 		}
 	}
 	other := func([]byte, ...string) ([]byte, error) { return nil, errors.New("git: fatal") }
 	if _, _, _, err := changesWithin(other, "base", missing, tracked); err == nil {
 		t.Errorf("changesWithin(another failure) = nil error, want it returned")
 	}
+}
+
+// argBytes is the size of a command's arguments as the system counts them, each with its terminating zero.
+func argBytes(args []string) int {
+	size := 0
+	for _, arg := range args {
+		size += len(arg) + 1
+	}
+	return size
 }

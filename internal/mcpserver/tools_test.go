@@ -269,13 +269,7 @@ func TestReportTakesOptionalListsOfFilesAndPaths(t *testing.T) {
 		}
 		return result
 	}
-	text := func(r *mcp.CallToolResult) string {
-		content, ok := r.Content[0].(*mcp.TextContent)
-		if !ok {
-			t.Fatalf("content = %T, want text", r.Content[0])
-		}
-		return content.Text
-	}
+	text := textOf
 	named := call("report", `{"repository":"`+aRepository()+`","base":"main","files":["src/b.ts"]}`)
 	if named.IsError || !strings.Contains(text(named), "named file `src/b.ts`") {
 		t.Errorf("report with files = %+v, want the named row", named.Content)
