@@ -15,6 +15,9 @@ type Source struct {
 	// Missing are the paths whose content a partial clone lacks in some commit, sorted; their lines and history are
 	// not read.
 	Missing []string
+	// Dropped are tracked paths with content left out with the missing ones, as the pathspec naming those had to
+	// widen to folders to fit a command line; their lines and history are not read.
+	Dropped []string
 	Before  []Entry // tracked regular files at the base; Content only for wanted, changed paths
 	// BaseOther are the tracked paths at the base that are no regular file (links, submodules): a file at such a path
 	// now was not added by the change.

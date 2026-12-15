@@ -107,11 +107,12 @@ func (r *Reader) Read(ctx context.Context, repository, base string, wants snapsh
 		}
 		tracked = fields(listed)
 	}
-	exclude := excluding(missing, tracked)
+	exclude, dropped := excluding(missing, tracked)
+	source.Dropped = dropped
 	if source.Changes, err = changes(run, source.Base, exclude); err != nil {
 		return snapshot.Source{}, err
 	}
-	if source.Changes, err = withMissingChanges(run, source.Base, missing, source.Changes); err != nil {
+	if source.Changes, err = withMissingChanges(run, source.Base, slices.Concat(missing, dropped), source.Changes); err != nil {
 		return snapshot.Source{}, err
 	}
 	if source.Now, err = now(top, files, own, ownAt, wants, &source); err != nil {
@@ -480,13 +481,18 @@ func missingContent(run runner) ([]string, error) {
 	return pathsOfObjects(raw, lost), nil
 }
 
+// pathspecBytes bounds the exclude pathspec of one git command: Windows takes a command line of at most 32,767
+// characters, and the other systems more.
+const pathspecBytes = 16 << 10
+
 // excluding is the pathspec that leaves the missing paths out, or nil when there are none: a folder in which no
 // tracked file has content is one entry, so a partial clone that lacks thousands of files still fits a command line;
-// every other missing path is its own. A path's glob characters are escaped: the exclude magic cannot be combined with
-// the literal one.
-func excluding(missing, tracked []string) []string {
+// every other missing path is its own. Over pathspecBytes, the deepest entries are widened to their folders until it
+// fits (a top-level entry is never widened); dropped are then the tracked files with content a widened entry leaves
+// out. A path's glob characters are escaped: the exclude magic cannot be combined with the literal one.
+func excluding(missing, tracked []string) (spec, dropped []string) {
 	if len(missing) == 0 {
-		return nil
+		return nil, nil
 	}
 	isMissing := map[string]bool{}
 	for _, p := range missing {
@@ -511,13 +517,44 @@ func excluding(missing, tracked []string) []string {
 		}
 		entries = append(entries, entry)
 	}
-	slices.Sort(entries)
-	spec := []string{"--", "."}
 	escape := strings.NewReplacer(`\`, `\\`, "*", `\*`, "?", `\?`, "[", `\[`)
-	for _, e := range slices.Compact(entries) {
-		spec = append(spec, ":(exclude)"+escape.Replace(e))
+	for widened := false; ; widened = true {
+		slices.Sort(entries)
+		entries = slices.Compact(entries)
+		spec = []string{"--", "."}
+		size, deepest := 0, 0
+		for _, e := range entries {
+			spec = append(spec, ":(exclude)"+escape.Replace(e))
+			size += len(spec[len(spec)-1]) + 1
+			deepest = max(deepest, strings.Count(e, "/"))
+		}
+		if size <= pathspecBytes || deepest == 0 {
+			if widened {
+				dropped = under(entries, tracked, isMissing)
+			}
+			return spec, dropped
+		}
+		for i, e := range entries {
+			if strings.Count(e, "/") == deepest {
+				entries[i] = path.Dir(e)
+			}
+		}
 	}
-	return spec
+}
+
+// under are the tracked files with content that lie under one of the entries.
+func under(entries, tracked []string, isMissing map[string]bool) []string {
+	var found []string
+	for _, p := range tracked {
+		for dir := path.Dir(p); dir != "." && !isMissing[p]; dir = path.Dir(dir) {
+			if _, in := slices.BinarySearch(entries, dir); in {
+				found = append(found, p)
+				break
+			}
+		}
+	}
+	slices.Sort(found)
+	return found
 }
 
 // refusal turns git's answer to the command that decides the kind into a refusal of that kind. Only exit codes 1

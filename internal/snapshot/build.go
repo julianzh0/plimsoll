@@ -118,6 +118,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Submodules:          source.Submodules,
 		Unreadable:          slices.Compact(unreadable),
 		Missing:             source.Missing,
+		Dropped:             source.Dropped,
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
 		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),

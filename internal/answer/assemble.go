@@ -182,6 +182,10 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 		add(fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s",
 			Plural(len(s.Missing), "file"), Its(len(s.Missing)), Named(s.Missing)))
 	}
+	if len(s.Dropped) > 0 {
+		add(fmt.Sprintf("%s with content left out with them, as git's command line could not name each missing file, so %s lines and history are not counted: %s",
+			Plural(len(s.Dropped), "file"), Its(len(s.Dropped)), Named(s.Dropped)))
+	}
 	if len(s.Unparsed) > 0 {
 		add(fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted "+
 			"(the parser has at most %.1f MiB per file): %s", Plural(len(s.Unparsed), "file"), Its(len(s.Unparsed)), snapshot.ParserCapMiB,

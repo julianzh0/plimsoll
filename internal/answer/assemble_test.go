@@ -255,7 +255,7 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		{[]string{"a.ts", "b.ts"}, "their"},
 	} {
 		s.Footprint = snapshot.Footprint{Commits: 1, Files: len(tc.files)}
-		s.Missing, s.Unparsed = tc.files, tc.files
+		s.Missing, s.Unparsed, s.Dropped = tc.files, tc.files, tc.files
 		footprint := Plural(len(tc.files), "file") + "; product +0 -0, test +0 -0, documentation +0 -0; no counted line of product, test or documentation code added or removed.\n"
 		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+footprint) {
 			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), footprint, text)
@@ -264,6 +264,8 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		for _, want := range []string{
 			fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s", Plural(len(tc.files), "file"), tc.its, Named(tc.files)),
 			fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted", Plural(len(tc.files), "file"), tc.its),
+			fmt.Sprintf("%s with content left out with them, as git's command line could not name each missing file, so %s lines and history are not counted: %s",
+				Plural(len(tc.files), "file"), tc.its, Named(tc.files)),
 		} {
 			if !slices.ContainsFunc(gaps, func(g NotAnalysed) bool { return strings.HasPrefix(g.What, want) }) {
 				t.Errorf("Assemble(%d files missing and unparsed).NotAnalysed = %+v, want an entry %q", len(tc.files), gaps, want)
