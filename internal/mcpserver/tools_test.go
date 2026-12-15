@@ -154,7 +154,9 @@ func TestEveryAnswerMatchesTheOutputSchema(t *testing.T) {
 		status, _ := q.Status(context.Background(), aRepository(), "main")
 		report, _ := q.Report(context.Background(), aRepository(), "main", nil, nil)
 		narrowed, _ := q.Report(context.Background(), aRepository(), "main", nil, []string{"src"})
-		answers := []answer.Answer{status, report, narrowed}
+		noted := status
+		noted.ProgramChanged = answer.ProgramChanged(q.Version)
+		answers := []answer.Answer{status, report, narrowed, noted}
 		kinds := map[string]bool{}
 		for _, m := range slices.Concat(report.Marks, report.ReportOnly) {
 			if kinds[m.Subject.Kind] {

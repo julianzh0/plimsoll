@@ -61,6 +61,10 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			_, _ = fmt.Fprintln(stderr, "plimsoll: waiting for an MCP client on standard input; see plimsoll --help")
 		}
 	}
+	changed, err := programCheck(answer.ProgramChanged(version))
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "plimsoll: answers will not say when this program file changes:", err)
+	}
 	parser, err := parse.New(ctx)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "plimsoll:", err)
@@ -71,6 +75,8 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		Questions: questions(environ, parser),
 		Version:   version,
 		Log:       slog.New(slog.NewJSONHandler(stderr, nil)),
+		// A failed capture serves as before, without the check.
+		ProgramChanged: changed,
 	}
 	if err := server.Serve(ctx, stdin, stdout); err != nil {
 		_, _ = fmt.Fprintln(stderr, "plimsoll:", err)

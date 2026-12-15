@@ -71,5 +71,6 @@ never fails the question; so is a function the parser cannot measure.
 
 git's own refusal (exit status 1 or 128) keeps its kind, such as an unknown base or no repository. Any other git
 failure is "git failed". A question without a base whose repository declares no usable default base is refused, and
-its sentence names `.plimsoll.toml`. Every refusal is one plain sentence without structured content. A malformed
+its sentence names `.plimsoll.toml`. Every refusal is one plain sentence without structured content, followed by the note that the program file changed
+when it did (`docs/agent-setup.md`). A malformed
 request, an unknown method or an unknown tool is a JSON-RPC error with its standard code.

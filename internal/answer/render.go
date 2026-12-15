@@ -37,6 +37,13 @@ func Render(a Answer, w Wording) string {
 	return text.String()
 }
 
+// ProgramChanged is the note an answer and a refusal carry once the program file the server was started from changed or
+// is gone: the server still runs version, and a restart runs what is installed now.
+func ProgramChanged(version string) string {
+	return fmt.Sprintf("The plimsoll program file this server started from has changed or is gone since it started; this server "+
+		"still runs %s, and restarting this session's plimsoll MCP server runs what is installed now.", version)
+}
+
 func header(text *strings.Builder, a Answer) {
 	var about []string
 	if a.Base.DeclaredIn != "" {
@@ -54,6 +61,9 @@ func header(text *strings.Builder, a Answer) {
 		modified = " (working tree modified)"
 	}
 	fmt.Fprintf(text, "plimsoll %s %s: %s, head %s%s\n", a.Version, a.Question, base, Short(a.Head.Commit), modified)
+	if a.ProgramChanged != "" {
+		fmt.Fprintln(text, a.ProgramChanged)
+	}
 	headlineBlock(text, a.Headline, a.Radius)
 	if a.Question != Explain {
 		counts := fmt.Sprintf("%d new, %d grown, %d resolved", a.Counts.New, a.Counts.Grown, a.Counts.Resolved)
@@ -521,7 +531,7 @@ func FoldersText(named []FolderCount, others int) string {
 	return strings.Join(parts, ", ")
 }
 
-// headlineBlock writes the areas and the blast radius right after the first line (R-30): the areas that got worse
+// headlineBlock writes the areas and the blast radius right after the first line and the program note (R-30): the areas that got worse
 // with their number of marks (the numbered marks below carry the identifiers), those better and those not analysed.
 func headlineBlock(text *strings.Builder, h *Headline, r *Radius) {
 	if h != nil {

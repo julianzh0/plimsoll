@@ -70,7 +70,8 @@ What it could not see is always named under "not analysed".
 
 ### The headline
 
-`status` and `report` start, after their first line, with the change per area and its blast radius. An area is
+`status` and `report` start, after their first line (and the note that the program file changed, when it did), with
+the change per area and its blast radius. An area is
 worse when a change made a new or grown mark of a kind that decides it; not analysed when none of its deciding rules
 ran (nothing to check, or what they read could not be read); better when it passes and a mark of a deciding kind was
 resolved. Wiring is analysed once the imports of a changed code file were read, also in a language whose import rings
