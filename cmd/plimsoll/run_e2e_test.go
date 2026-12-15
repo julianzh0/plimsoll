@@ -143,11 +143,7 @@ func TestE2EAServerSaysWhenItsProgramFileChanged(t *testing.T) {
 
 	folder := t.TempDir() // made before the program starts, so it is removed after the program ended (Windows)
 	binary := filepath.Join(folder, filepath.Base(builtBinary(t)))
-	content, err := os.ReadFile(builtBinary(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(binary, content, 0o700); err != nil { //nolint:gosec // the copy must be executable
+	if err := os.Link(builtBinary(t), binary); err != nil { // a name of its own to rename and replace
 		t.Fatal(err)
 	}
 	changed := startSession(t, binary)
