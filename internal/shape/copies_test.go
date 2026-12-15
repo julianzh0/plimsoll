@@ -32,7 +32,7 @@ func TestDetectMarksATestCopiedFromTwoOthers(t *testing.T) {
 	source := snapshottest.Files(base, now)
 	found := detect(t, source, conventions.Default())
 	got := marksOf(found, ruleCopiedTest)
-	wantHint := "read lines 53–75 beside `calc_test.go` `TestA` (lines 5–27), the other test it is most like."
+	wantHint := "read lines 53–75 beside `calc_test.go` `TestA` (lines 5–27), one of the 2 tests it is alike; `explain` names each."
 	if len(got) != 1 || got[0].ID != "shape.copied-test:calc_test.go:TestC" || got[0].Change != answer.New || got[0].Confidence != answer.Candidate ||
 		got[0].Subject.Kind != "test" || !slices.Equal(got[0].Subject.Paths, []string{"calc_test.go"}) || !slices.Equal(got[0].Subject.Names, []string{"TestC"}) ||
 		got[0].Measured.Value != 2 || *got[0].Measured.Limit != 2 || got[0].Hint != wantHint {
@@ -48,8 +48,16 @@ func TestDetectMarksATestCopiedFromTwoOthers(t *testing.T) {
 				t.Errorf("Explain(copied test) = %q, want it to hold %q", evidence, want)
 			}
 		}
-		if standing := (Detector{}).Standing(got); !strings.Contains(standing, "1 added test nearly the same as 2 others") {
-			t.Errorf("Standing(one copied test) = %q, want it counted", standing)
+		for _, c := range []struct {
+			marks []answer.Mark
+			want  string
+		}{
+			{got, "1 added test nearly the same as at least 2 others is listed"},
+			{[]answer.Mark{got[0], got[0]}, "2 added tests nearly the same as at least 2 others are listed"},
+		} {
+			if clause := copiedTestsInStanding(c.marks); clause != c.want {
+				t.Errorf("copiedTestsInStanding(%d copied tests) = %q, want %q", len(c.marks), clause, c.want)
+			}
 		}
 	}
 }

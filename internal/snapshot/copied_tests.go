@@ -453,7 +453,7 @@ func copiedTests(rules conventions.Rules, readings *Readings, question uint64, c
 				continue
 			}
 			ws, tokens := testWindows(language, copied.Window, nowContent[path], f.bodyStart, f.bodyEnd)
-			all = append(all, &aTest{TestAt: TestAt{Path: path, Name: f.name, Nth: named[f.name], Line: f.line, EndLine: f.endLine},
+			all = append(all, &aTest{Path: path, Name: f.name, Nth: named[f.name], Line: f.line, EndLine: f.endLine,
 				language: language.Name, start: f.start, end: f.end, windows: ws, tokens: tokens, stmts: f.stmts,
 				added: f.endLine-f.line+1 >= copied.Lines && !slices.ContainsFunc(base, func(b testFunc) bool { return !b.broken && b.key == f.key })})
 		}

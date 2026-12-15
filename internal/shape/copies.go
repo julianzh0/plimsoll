@@ -38,7 +38,8 @@ func copiedTestMarks(s snapshot.Snapshot) []answer.Mark {
 			Confidence: answer.Candidate,
 			Measured: answer.Measured{Value: float64(len(c.Others)), Limit: &others, Unit: "other tests alike",
 				LimitSource: "plimsoll's rule, read blind on agent pull requests: 26 of 40 such tests were worth acting on"},
-			Hint: fmt.Sprintf("read lines %d–%d beside %s, the other test it is most like.", c.Line, c.EndLine, testNamed(c.Others[0])),
+			Hint: fmt.Sprintf("read lines %d–%d beside %s, one of the %d tests it is alike; `explain` names each.",
+				c.Line, c.EndLine, testNamed(c.Others[0]), len(c.Others)),
 		})
 	}
 	return marks
@@ -46,7 +47,7 @@ func copiedTestMarks(s snapshot.Snapshot) []answer.Mark {
 
 // copiedTestSentence says a test the change added is nearly the same as other tests.
 func copiedTestSentence(m answer.Mark) string {
-	return fmt.Sprintf("`%s` `%s` is new in this change and nearly the same as %s of the test files it touched, "+
+	return fmt.Sprintf("`%s` `%s` is new in this change and nearly the same as %s of the test files the change touched, "+
 		"values aside: it could be one more case of one of them.",
 		m.Subject.Paths[0], m.Subject.Names[0], answer.Plural(int(m.Measured.Value), "other test"))
 }
@@ -76,16 +77,17 @@ func copiedTestsNotAnalysed(c snapshot.TestCopies) []string {
 
 // copiedTestsInStanding is the status clause of the copied-test items: how many.
 func copiedTestsInStanding(items []answer.Mark) string {
-	n := 0
+	n, others := 0, 0
 	for _, m := range items {
 		if answer.RuleOf(m.ID) == ruleCopiedTest {
-			n++
+			n, others = n+1, int(*m.Measured.Limit)
 		}
 	}
 	if n == 0 {
 		return ""
 	}
-	return answer.Agree(n, "1 added test nearly the same as 2 others is listed", fmt.Sprintf("%d added tests nearly the same as 2 others are listed", n))
+	return answer.Agree(n, fmt.Sprintf("added test nearly the same as at least %d others is listed", others),
+		fmt.Sprintf("added tests nearly the same as at least %d others are listed", others))
 }
 
 // copiedTestEvidence is what a copied test was compared with: its lines, every other test alike, and how tests are
