@@ -224,6 +224,7 @@ Exact definitions: `docs/rules.md` above; search it for the identifier.
 | `shape.settings` | settings added to `.env.example` | nothing to declare |
 | `shape.function-complexity` | a changed function's cognitive complexity | nothing to declare: generated and vendored code is left out by `[ignore]` |
 | `shape.function-nesting` | how deep a changed function nests | as above |
+| `shape.copied-test` | an added test nearly the same as two others | nothing to declare: a parametrized or table test that gains a case is not marked |
 | `process.planning-file` | planning or review records committed | declare the repository's plan folders in `[layout]`; acknowledge a lasting specification with the user's reason |
 | `process.doc-churn` | documentation churn against code churn | nothing to declare |
 | `process.limit-change` | a limit `.plimsoll.toml` changes | none: setup never sets a limit |

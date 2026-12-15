@@ -122,6 +122,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		SkippedChanges:      skippedChanges(rules, source.Changes),
 		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
 		SyntaxErrors:        syntaxErrors(rules, changed, nowReadings, beforeReadings),
+		CopiedTests:         copiedTests(rules, readings, question, source.Changes, source.Missing, nowContent, beforeContent, filesByPath(now.Files), nowReadings),
 		Functions:           functionChanges(rules, source.Changes, measured, source.Missing, atBase, now, before, nowContent, beforeContent, nowReadings, beforeReadings),
 		Radius: blastRadius(radiusInput{rules: rules, changes: source.Changes, nowContent: nowContent, baseContent: beforeContent,
 			now: now, before: before, nowReadings: nowReadings, beforeReadings: beforeReadings, missing: source.Missing, unreadable: source.Unreadable,
@@ -381,4 +382,13 @@ func contentBytes(entries []Entry) int64 {
 		n += int64(len(e.Content))
 	}
 	return n
+}
+
+// filesByPath indexes files by their path.
+func filesByPath(files []File) map[string]File {
+	byPath := make(map[string]File, len(files))
+	for _, f := range files {
+		byPath[f.Path] = f
+	}
+	return byPath
 }

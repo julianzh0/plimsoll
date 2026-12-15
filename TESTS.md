@@ -41,7 +41,8 @@ runs: scan
 | `TestIntegrationRefusals` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestIntegrationRepositoryInALanguageWithoutAnEntry` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestIntegrationAnswersAreRepeatableAndLeaveNoTrace` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-4 |
-| `TestIntegrationEveryDetectorAnswersForOneRepository` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-5 |
+| `TestIntegrationEveryDetectorAnswersForOneRepository` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-2, G-5 |
+| `TestIntegrationReportForOneFileListsEachCopiedTestItLists` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestStatusWithMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnswerWithoutMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestReportListsEverythingInAFixedLayout` | `internal/answer/assemble_test.go` | unit | — | — |
@@ -273,6 +274,8 @@ runs: scan
 | `TestExplainGivesTheEvidenceOfAFunctionNestedDeeper` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestAnExplainAnswerStatesTheCountingRuleOnce` | `internal/shape/explain_test.go` | unit | — | — |
 | `TestDetectMarksFunctionsAChangeMadeComplexOrDeeper` | `internal/shape/functions_test.go` | unit | — | — |
+| `TestDetectMarksATestCopiedFromTwoOthers` | `internal/shape/copies_test.go` | unit | — | — |
+| `TestDetectSaysWhichTestFilesItDidNotCompare` | `internal/shape/copies_test.go` | unit | — | — |
 | `TestDetectOnEachLanguageSample` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestRatioMarks` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestFileSizeMarks` | `internal/shape/shape_test.go` | unit | — | — |
@@ -324,6 +327,18 @@ runs: scan
 | `TestBuildListsFunctionsAChangeMadeComplexOrDeeper` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildMeasuresFunctionsInEveryLanguage` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildListsAFunctionThatRepeatsABlock` | `internal/snapshot/functions_test.go` | unit | — | — |
+| `TestBuildListsATestCopiedFromTwoOthersInEveryLanguage` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildDoesNotListATestThatGainsACase` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildListsACopiedTestFromTwentyLines` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildNamesTheFirstOfTestsAddedTogether` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildReadsARenamedTestFileAtItsOldPath` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildDoesNotCompareATestFileWithoutItsBase` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildBoundsTheTestFilesAndComparisonsItReads` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildDoesNotReadCOrCatchTests` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildReadsASignedNumberAsOneValue` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildComparesTestsFromTheFloorsOfTokensAndStatements` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildDoesNotCompareATestWithTheTestInsideIt` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
+| `TestBuildListsATestAddedAboveItsLookalikesAndNoTestUnlikeThem` | `internal/snapshot/copied_tests_test.go` | unit | — | — |
 | `TestBuildMeasuresOnlyProductCodeItCanRead` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildCountsFunctionsItCannotMeasure` | `internal/snapshot/functions_test.go` | unit | — | — |
 | `TestBuildLeavesOutCodeTheChangeDidNotWrite` | `internal/snapshot/functions_test.go` | unit | — | — |

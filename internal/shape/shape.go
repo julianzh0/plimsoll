@@ -74,6 +74,8 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 	f.Marks = append(f.Marks, functionMarks(s)...)
 	f.Statistics = append(f.Statistics, functionRows(s.Functions)...)
 	f.NotAnalysed = append(f.NotAnalysed, functionsNotAnalysed(s.Functions)...)
+	f.Marks = append(f.Marks, copiedTestMarks(s)...)
+	f.NotAnalysed = append(f.NotAnalysed, copiedTestsNotAnalysed(s.CopiedTests)...)
 	if s.Functions.Files > 0 {
 		f.Ran(answer.Kind(name, ruleComplexity))
 	}

@@ -2,7 +2,9 @@ package snapshot_test
 
 import (
 	"fmt"
+	"io/fs"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -288,13 +290,25 @@ func FuzzBuildReadsAnySourceFile(f *testing.F) {
 	} {
 		f.Add(seed)
 	}
+	fixtures := os.DirFS("testdata/copiedtests")
+	err := fs.WalkDir(fixtures, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasPrefix(path, "long-") || !strings.Contains(path, "/now/") {
+			return err
+		}
+		seed, err := fs.ReadFile(fixtures, path)
+		f.Add(string(seed))
+		return err
+	})
+	if err != nil {
+		f.Fatal(err)
+	}
 	rules := conventions.Default()
 	readings := snapshottest.Readings(f)
 	f.Fuzz(func(t *testing.T, content string) {
 		files := map[string]string{}
 		for _, language := range rules.Languages {
 			for _, suffix := range language.Extensions {
-				files["src/a"+suffix], files["src/b"+suffix] = content, "b\n"
+				files["src/a"+suffix], files["src/b"+suffix], files["tests/a_test"+suffix] = content, "b\n", content
 			}
 		}
 		s := snapshot.Build(snapshottest.Files(nil, files), rules, readings)
@@ -315,5 +329,10 @@ func FuzzBuildReadsAnySourceFile(f *testing.F) {
 			}
 		}
 		checkLinksStayInCode(t, files, s.Now.Links.List, content)
+		for _, c := range s.CopiedTests.Copies {
+			if c.Line < 1 || c.EndLine < c.Line || c.EndLine > lines || !strings.Contains(content, c.Name) || len(c.Others) < s.CopiedTests.Others {
+				t.Fatalf("Build(%s %q) lists the copied test %+v, which is not a test of the file's lines and names", c.Path, content, c)
+			}
+		}
 	})
 }

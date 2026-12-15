@@ -38,7 +38,9 @@ fixed number of patterns to use and counts the rest as declared, not matched; a 
 fixed number of the nearest base files that hold its name, and at most a fixed number of the functions of one measure
 are compared with the code at the base, the others counted as not compared; a `[[banned]]` table that names more than a
 fixed number of path patterns applies none of its entries, and its entries' matching spends at most a fixed work per
-byte the question reads, an entry past it named as not checked; a file of functions declared inside each other, or a
+byte the question reads, an entry past it named as not checked; the copied-test mark reads at most a fixed number of
+the touched files with test code, in path order, and compares the tests they add at most a fixed number of times, the
+rest said as not compared; a file of functions declared inside each other, or a
 long run of macro names, costs what its size costs.
 
 ## Answer size

@@ -17,11 +17,24 @@ func TestKeptReadingsEqualFreshOnes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var names []string
 	for _, sample := range samples {
-		if sample.Name() == "fuzz" { // the fuzz targets' inputs, no sample repository
-			continue
+		switch sample.Name() {
+		case "fuzz": // the fuzz targets' inputs, no sample repository
+		case "copiedtests": // a folder of samples, one per planted change
+			planted, err := os.ReadDir("testdata/copiedtests")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range planted {
+				names = append(names, "copiedtests/"+p.Name())
+			}
+		default:
+			names = append(names, sample.Name())
 		}
-		source := snapshottest.Load(t, "testdata/"+sample.Name())
+	}
+	for _, name := range names {
+		source := snapshottest.Load(t, "testdata/"+name)
 		fresh := snapshot.Build(source, rules, snapshottest.Readings(t))
 		shared := snapshottest.Readings(t)
 		first, second := snapshot.Build(source, rules, shared), snapshot.Build(source, rules, shared)
@@ -32,9 +45,9 @@ func TestKeptReadingsEqualFreshOnes(t *testing.T) {
 		go func() { defer wg.Done(); left = snapshot.Build(source, rules, together) }()
 		go func() { defer wg.Done(); right = snapshot.Build(source, rules, together) }()
 		wg.Wait()
-		for name, got := range map[string]snapshot.Snapshot{"first": first, "second": second, "left": left, "right": right} {
+		for run, got := range map[string]snapshot.Snapshot{"first": first, "second": second, "left": left, "right": right} {
 			if snapshottest.Encoded(t, got) != snapshottest.Encoded(t, fresh) {
-				t.Errorf("Build(%s) on kept readings, %s = %+v, want the build on fresh ones %+v", sample.Name(), name, got.Now.Links, fresh.Now.Links)
+				t.Errorf("Build(%s) on kept readings, %s = %+v, want the build on fresh ones %+v", name, run, got.Now.Links, fresh.Now.Links)
 			}
 		}
 	}

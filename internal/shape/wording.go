@@ -24,6 +24,8 @@ func (Detector) Wording(m answer.Mark) string {
 		return complexitySentence(m)
 	case ruleNesting:
 		return nestingSentence(m)
+	case ruleCopiedTest:
+		return copiedTestSentence(m)
 	}
 	return m.ID
 }
@@ -177,6 +179,9 @@ func (Detector) Standing(items []answer.Mark) string {
 	}
 	if nested := functionsInStanding(items); nested != "" {
 		fragments = append(fragments, nested)
+	}
+	if copies := copiedTestsInStanding(items); copies != "" {
+		fragments = append(fragments, copies)
 	}
 	return strings.Join(fragments, "; ")
 }

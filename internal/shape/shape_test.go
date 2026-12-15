@@ -448,7 +448,7 @@ func TestTestCodeInsideProductFilesCountsAsTestLines(t *testing.T) {
 
 // wantedConfidence is candidate for the function rules, exact for every other.
 func wantedConfidence(m answer.Mark) answer.Confidence {
-	if rule := answer.RuleOf(m.ID); rule == ruleComplexity || rule == ruleNesting {
+	if rule := answer.RuleOf(m.ID); rule == ruleComplexity || rule == ruleNesting || rule == ruleCopiedTest {
 		return answer.Candidate
 	}
 	return answer.Exact

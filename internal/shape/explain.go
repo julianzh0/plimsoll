@@ -25,6 +25,8 @@ func (Detector) Explain(s snapshot.Snapshot, m answer.Mark) []string {
 		return settingsEvidence(s)
 	case ruleComplexity, ruleNesting:
 		return functionEvidence(s, m)
+	case ruleCopiedTest:
+		return copiedTestEvidence(s, m)
 	}
 	return nil
 }
