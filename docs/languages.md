@@ -158,3 +158,12 @@ still run, interpreted and about 80 times slower.
 - **Added code:** top-level functions, types and exported values; a decorated or annotated declaration, a default
   export, generated code and example projects are left out.
 - **Functions:** measured in every language below.
+- **Copied tests:** a test is a declared function whose head defines a test, as above (its first lines, or up to three
+  attribute or annotation lines right above it), or the closure a call `it(…)`, `test(…)` or `testWidgets(…)` takes
+  (`test.each(…)`, `it.only(…)` too); a test inside another is read as the outer one. The words `true`, `false`,
+  `nil`, `null`, `None`, `True`, `False`, `undefined`, `nullptr`, `NULL`, `YES` and `NO` count as values. The cases a
+  parametrized test lists in its head are no part of it: Java's and Kotlin's `@ValueSource`, `@CsvSource` and
+  `@EnumSource`, C#'s `[InlineData]`, `[TestCase]` and `[DataRow]`, TypeScript's `.each(…)`, Python's
+  `parametrize(…)`, Rust's `#[case(…)]` and Swift's `arguments:`. C test functions, and C++ tests written with Catch2
+  or doctest (`TEST_CASE("…") {`), are not read as functions by their grammars, so they are never marked; C++
+  GoogleTest tests (`TEST(Suite, Name) {`) are.

@@ -227,20 +227,32 @@ func TestIntegrationEveryDetectorAnswersForOneRepository(t *testing.T) {
 		".env.example": "PORT=1\nSESSION_GRACE_MS=2\nSESSION_GRACE_MS=3\n", "docs/plans/review-1.md": "notes\n",
 		"src/wire.ts": "import \"../tests/fakes/store.ts\";\n",
 		"src/deep.ts": snapshottest.Function("syncAll", 7, 0), "src/nest.ts": snapshottest.Function("walk", 4, 0),
+		"tests/calc.test.ts": copiedTests(secretDescription),
 	}})
 	before := gitrepotest.Fingerprint(t, repo.Dir)
 	arguments := map[string]any{"repository": repo.Dir, "base": base}
 	explained := []string{
 		"process.planning-file:docs/plans/review-1.md", "settings.defined-twice:SESSION_GRACE_MS", "co-change.pair:src/store.ts+tests/fakes/store.ts",
-		"links.test-import:src/wire.ts", "shape.function-complexity:src/deep.ts:syncAll",
+		"links.test-import:src/wire.ts", "shape.function-complexity:src/deep.ts:syncAll", "shape.copied-test:tests/calc.test.ts:it#2",
 	}
 	requests := []string{call(1, "report", arguments)}
 	named := map[string]any{"repository": repo.Dir, "base": base, "files": []string{"src/store.ts"}}
 	for i, mark := range explained {
 		requests = append(requests, call(i+2, "explain", map[string]any{"repository": repo.Dir, "base": base, "mark": mark}))
 	}
+	requests = append(requests, call(len(requests)+1, "status", arguments))
 	requests = append(requests, call(len(requests)+1, "report", named))
 	responses, _ := exchange(t, requests...)
+	for i, r := range responses {
+		if strings.Contains(r, secretDescription) {
+			t.Errorf("response %d shows a test's description: %s", i, r)
+		}
+	}
+	for _, entry := range as[[]any](t, at(t, result(t, responses[len(responses)-2]), "structuredContent", "marks")) {
+		if id := as[string](t, as[map[string]any](t, entry)["id"]); strings.HasPrefix(id, "shape.copied-test") {
+			t.Errorf("status lists %s, a mark it only counts", id)
+		}
+	}
 	report := as[map[string]any](t, result(t, responses[0])["structuredContent"])
 	namedRow := false
 	for _, section := range as[[]any](t, at(t, result(t, responses[len(responses)-1]), "structuredContent", "sections")) {
@@ -270,7 +282,8 @@ func TestIntegrationEveryDetectorAnswersForOneRepository(t *testing.T) {
 	}
 	for _, id := range []string{"reportOnly shape.file-size:src/store.ts", "marks process.planning-file:docs/plans/review-1.md",
 		"marks settings.defined-twice:SESSION_GRACE_MS", "reportOnly co-change.pair:src/store.ts+tests/fakes/store.ts", "standing settings.compose-only:REDIS_URL",
-		"reportOnly links.test-import:src/wire.ts", "marks shape.function-complexity:src/deep.ts:syncAll", "reportOnly shape.function-nesting:src/nest.ts:walk"} {
+		"reportOnly links.test-import:src/wire.ts", "marks shape.function-complexity:src/deep.ts:syncAll", "reportOnly shape.function-nesting:src/nest.ts:walk",
+		"reportOnly shape.copied-test:tests/calc.test.ts:it#2", "reportOnly shape.copied-test:tests/calc.test.ts:it#3"} {
 		if _, found := hints[id]; !found {
 			t.Errorf("report holds no %s; it holds %v", id, slices.Sorted(maps.Keys(hints)))
 		}
@@ -287,4 +300,20 @@ func TestIntegrationEveryDetectorAnswersForOneRepository(t *testing.T) {
 	if gitrepotest.Fingerprint(t, repo.Dir) != before {
 		t.Errorf("the tools changed the repository")
 	}
+}
+
+// secretDescription is in every description of copiedTests: no answer shows a test's description (G-2).
+const secretDescription = "s3cr3t-description"
+
+// copiedTests is a TypeScript test file of three alike tests of 24 lines, each with its own values.
+func copiedTests(description string) string {
+	var b strings.Builder
+	for k := range 3 {
+		fmt.Fprintf(&b, "it('%s %d', () => {\n", description, k)
+		for i := range 22 {
+			fmt.Fprintf(&b, "  expect(add(%d, %d)).toBe(%d);\n", 10*k+i, i, 10*k+2*i)
+		}
+		b.WriteString("});\n\n")
+	}
+	return b.String()
 }

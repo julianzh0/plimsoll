@@ -56,6 +56,8 @@ did to the repository since `main`."* To install and connect by hand instead, se
 - **Blast radius:** how many files outside the change use or import what it altered or removed, product files first.
 - **New dependencies** a change slipped in, and whether a lockfile holds them.
 - **Functions the change made hard to read:** deep nesting or pasted blocks, in 12 languages.
+- **Copied tests:** a test the change added that is nearly the same as two other tests, values aside, and could be
+  one more case of one of them.
 - **Size:** code files past their line limit, test code growing past twice the product code, and the test lines of
   each kind of test your repository declares.
 - **Wiring:** an import ring the change closed or grew, folders depending on each other in a circle, product code
