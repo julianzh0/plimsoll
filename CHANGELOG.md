@@ -2,6 +2,23 @@
 
 What changed for those who call plimsoll's tools. Versions follow the tags.
 
+## 0.13.0 (2026-12-15)
+
+### Added
+
+- `shape.copied-test:<path>:<test>`, a mark in the functions area shown in `report` only: a test the change added, of
+  at least 20 lines, nearly the same as at least two other tests of the test files the change touched, values aside;
+  it could be one more case of one of them. `explain` names every test alike. The cases a parametrized test lists in
+  its head are no part of it (`docs/languages.md`, "Copied tests"). At most 20 touched files with test code and
+  100,000 comparisons are read for one question, and 20 copied tests listed per file; what lies past them is counted
+  in what was not analysed.
+
+### Changed
+
+- The README lists only the guarantees of kind trust, durability, cleanup, idempotency and ordering; the headline's
+  consistency moves to `docs/rules.md`, and parser memory, the work bound and the answer size to `docs/guarantees.md`.
+- Built with Go 1.27.5 (standard-library advisories GO-2026-7038, -7049, -7051 and -7052).
+
 ## 0.12.0 (2026-12-09)
 
 ### Breaking
