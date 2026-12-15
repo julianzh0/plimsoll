@@ -74,8 +74,8 @@ func TestLanguageOfAPath(t *testing.T) {
 }
 
 func TestRuleNamesHowTestCodeIsRecognized(t *testing.T) {
-	want := "`tests/`, `Tests/`, `test/`, `__tests__/`, `spec/`, `integration_test/`, `src/test[A-Z]*/`, `src/*Test*/`, `*.Tests/`, `*.Test/`, " +
-		"`*.test.*`, `*.spec.*`, `*_test.*`, `*-test.*`, `test_*`"
+	want := "`tests/`, `Tests/`, `test/`, `__tests__/`, `spec/`, `integration_test/`, `src/test[A-Z]*/`, `src/*Test*/`, `*Tests/`, `*.Test/`, `*.UnitTest/`, " +
+		"`*.test.*`, `*.spec.*`, `*.cy.*`, `*_test.*`, `*-test.*`, `test_*`"
 	if got := Default().TestRule(); got != want {
 		t.Errorf("TestRule() = %q, want %q", got, want)
 	}
