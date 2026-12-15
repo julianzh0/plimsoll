@@ -177,3 +177,5 @@ formatters:
     paths:
       # build output and the grammar sources make grammars unpacks there (Git ignores bin/)
       - ^bin/
+      # the local stories, evidence and cloned repositories (Git ignores projects/): spike code and planted sources
+      - ^projects/

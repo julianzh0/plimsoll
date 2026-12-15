@@ -29,6 +29,7 @@ type Readings struct {
 	// changed files it compares; each depends on a content alone and is kept and dropped like the readings.
 	identifiers byContent[identifiers]
 	prints      byContent[prints]
+	tests       byContent[testsRead]         // the test functions of a content, for the copied-test mark
 	bans        byContent[map[int]keptLines] // what an unchanged file keeps of each admitted entry that reaches it, with any
 	banCharges  byContent[banCharge]         // what trying a table's entries on a content costs
 }
@@ -121,6 +122,7 @@ func (rs *Readings) end(question uint64) {
 	}
 	rs.identifiers.drop(question, rs.bound)
 	rs.prints.drop(question, rs.bound)
+	rs.tests.drop(question, rs.bound)
 	rs.bans.drop(question, 0) // what a question's marks keep was charged to it alone: an older question's goes
 	rs.banCharges.drop(question, rs.bound)
 }

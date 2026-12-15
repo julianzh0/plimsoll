@@ -74,6 +74,8 @@ type Snapshot struct {
 	SyntaxErrors []SyntaxErrors
 	// Functions are the functions of the changed product files that the change made complex or nested deeper.
 	Functions Functions
+	// CopiedTests are the tests the change added that are nearly the same as two other tests of the files it touched.
+	CopiedTests TestCopies
 	// Radius is the state of each changed code file and the files that use what it altered or removed.
 	Radius Radius
 	Named  []string // the files the caller named, cleaned, sorted, each once; nil when none

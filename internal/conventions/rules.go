@@ -33,14 +33,16 @@ const (
 // Rules are the shared rules: which files are code, which code is test, product or other, and the limits.
 type Rules struct {
 	// FunctionRules are the shared rules of the function marks: what is left out, and their other numbers.
-	FunctionRules  FunctionRules
-	NotCode        []string // suffixes of documentation, data and lockfiles; "" stands for no suffix
-	SkippedFolders []string // folder names skipped at any depth
-	OtherFolders   []string // top-level folders whose code is other code
-	DocFolders     []string // top-level folders that are documentation
-	DocSuffixes    []string // suffixes that are documentation
-	TestFolders    []string // folder names, at any depth, that hold test code
-	TestSourceSets []string // name patterns of a folder directly in a folder src that holds test code, beside TestFolders
+	FunctionRules FunctionRules
+	// CopiedTestRules are the numbers and forms of the copied-test mark.
+	CopiedTestRules CopiedTestRules
+	NotCode         []string // suffixes of documentation, data and lockfiles; "" stands for no suffix
+	SkippedFolders  []string // folder names skipped at any depth
+	OtherFolders    []string // top-level folders whose code is other code
+	DocFolders      []string // top-level folders that are documentation
+	DocSuffixes     []string // suffixes that are documentation
+	TestFolders     []string // folder names, at any depth, that hold test code
+	TestSourceSets  []string // name patterns of a folder directly in a folder src that holds test code, beside TestFolders
 	// TestFolderPatterns are name patterns of a folder, at any depth, that make it hold test code.
 	TestFolderPatterns []string
 	TestPaths          []string // folders, as paths from the repository root, that hold test code; empty in the shared rules
@@ -435,6 +437,9 @@ type Language struct {
 	SyntaxNote string
 	// Functions says what a function is and what counts in it, in the grammar's node kinds; every entry has one.
 	Functions FunctionKinds
+	// LiteralWords are the words that are values in a test's body; CaseLists open the cases a parametrized test
+	// declares in its head (CopiedTestRules).
+	LiteralWords, CaseLists []string
 	// Tokens splits a function's text into tokens; set with Functions.
 	Tokens Tokens
 	// GrammarBySuffix names another grammar for some of the entry's suffixes.
@@ -625,16 +630,19 @@ func Default() Rules {
 		ReportOnly: []string{
 			"shape.file-size", "shape.settings", "process.doc-churn", "settings.compose-only",
 			"co-change.pair", "links.test-import", "links.folder-cycle", "shape.function-nesting", "banned.occurrence",
+			// Worth acting on in 26 of 40 read blind, under the bar by the per-change lower bound (0.49; US-100).
+			"shape.copied-test",
 		},
 		Areas: []Area{
 			{Name: "size", Kinds: []string{"shape.test-ratio", "shape.file-size"}},
 			{Name: "dependencies", Kinds: []string{"shape.dependencies"}},
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
-			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting"}},
+			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting", "shape.copied-test"}},
 			{Name: "settings", Kinds: []string{"settings.defined-twice", "settings.compose-only", "shape.settings"}},
 			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"}},
 		},
-		FunctionRules: defaultFunctionRules(),
+		FunctionRules:   defaultFunctionRules(),
+		CopiedTestRules: defaultCopiedTestRules(),
 		Limits: Limits{
 			FileLines:          Limit{Value: 1000, Step: 1, Source: "plimsoll's default, the same limit as Pylint's and SonarQube's"},
 			FunctionComplexity: Limit{Value: 25, Step: 8, Source: "plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric"},
@@ -651,7 +659,7 @@ func Default() Rules {
 			ImportsNotFollowed: Limit{Value: 0.10, Source: "links checked against go list and dependency-cruiser, 2026-11"},
 		},
 		// One entry per language, each in its own file. A new language is one file and one line here.
-		Languages: []Language{typescriptLanguage(), goLanguage(), pythonLanguage(), dartLanguage(), javaLanguage(), kotlinLanguage(), rustLanguage(), csharpLanguage(), swiftLanguage(), cLanguage(), cppLanguage()},
+		Languages: withTestWords([]Language{typescriptLanguage(), goLanguage(), pythonLanguage(), dartLanguage(), javaLanguage(), kotlinLanguage(), rustLanguage(), csharpLanguage(), swiftLanguage(), cLanguage(), cppLanguage()}),
 	}
 }
 
