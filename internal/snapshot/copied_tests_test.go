@@ -2,6 +2,7 @@ package snapshot_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -65,5 +66,114 @@ func TestBuildListsATestCopiedFromTwoOthersInEveryLanguage(t *testing.T) {
 func TestBuildDoesNotListATestThatGainsACase(t *testing.T) {
 	if got := copiedTestsIn(t, "parametrized"); len(got) != 0 {
 		t.Errorf("Build(parametrized).CopiedTests = %v, want none", got)
+	}
+}
+
+// goTest is a Go test whose body is n statements over the values first, first+1, ...: tests of one n are alike
+// whatever their values, and it spans n+2 lines.
+func goTest(name string, n, first int) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "func %s(t *testing.T) {\n", name)
+	for i := range n {
+		fmt.Fprintf(&b, "\tif got := Add(%d, %d); got != %d {\n\t\tt.Fail()\n\t}\n", first+i, -(first + i), 0)
+	}
+	b.WriteString("}\n")
+	return b.String()
+}
+
+// goTestFile is a Go test file of the given tests.
+func goTestFile(tests ...string) string {
+	return "package calc\n\nimport \"testing\"\n\n" + strings.Join(tests, "\n")
+}
+
+func copiesOf(t *testing.T, rules conventions.Rules, source snapshot.Source) snapshot.TestCopies {
+	t.Helper()
+	return snapshot.Build(source, rules, snapshottest.Readings(t)).CopiedTests
+}
+
+// An added test counts from 20 lines, from its first line to its last.
+func TestBuildListsACopiedTestFromTwentyLines(t *testing.T) {
+	for _, tc := range []struct {
+		statements int // each statement spans 3 lines; the test 3n+2
+		want       int
+	}{{5, 0}, {6, 1}} { // 17 lines, then 20
+		n := tc.statements
+		base := map[string]string{"calc_test.go": goTestFile(goTest("TestA", n, 1), goTest("TestB", n, 10))}
+		now := map[string]string{"calc_test.go": goTestFile(goTest("TestA", n, 1), goTest("TestB", n, 10), goTest("TestC", n, 20))}
+		if got := copiesOf(t, conventions.Default(), snapshottest.Files(base, now)).Copies; len(got) != tc.want {
+			t.Errorf("Build(a test of %d lines added beside two alike).CopiedTests = %v, want %d", 3*n+2, got, tc.want)
+		}
+	}
+}
+
+// Three alike tests added together in a new file: the first is named by the other two and not marked itself.
+func TestBuildNamesTheFirstOfTestsAddedTogether(t *testing.T) {
+	now := map[string]string{"calc_test.go": goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10), goTest("TestC", 7, 20))}
+	got := copiesOf(t, conventions.Default(), snapshottest.Files(nil, now)).Copies
+	var named []string
+	for _, c := range got {
+		named = append(named, fmt.Sprintf("%s->%s", c.Name, c.Others[0].Name))
+	}
+	if want := "[TestB->TestA TestC->TestA]"; fmt.Sprint(named) != want {
+		t.Errorf("Build(three alike tests in a new file).CopiedTests = %v, want %s", named, want)
+	}
+}
+
+// A renamed test file keeps its tests: they are found at the base under the old path, so none was added.
+func TestBuildReadsARenamedTestFileAtItsOldPath(t *testing.T) {
+	tests := goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10), goTest("TestC", 7, 20))
+	source := snapshottest.Files(map[string]string{"old_test.go": tests}, map[string]string{"new_test.go": tests + "\n"})
+	source.Changes = []snapshot.Change{{Path: "new_test.go", From: "old_test.go", Added: 1}}
+	if got := copiesOf(t, conventions.Default(), source).Copies; len(got) != 0 {
+		t.Errorf("Build(a renamed test file).CopiedTests = %v, want none", got)
+	}
+}
+
+// A file whose base content a partial clone lacks is not compared: its tests are not taken for added ones.
+func TestBuildDoesNotCompareATestFileWithoutItsBase(t *testing.T) {
+	base := map[string]string{"calc_test.go": goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10), goTest("TestC", 7, 20))}
+	now := map[string]string{"calc_test.go": base["calc_test.go"] + "\n"}
+	got := copiesOf(t, conventions.Default(), snapshottest.Lacking(snapshottest.Files(base, now), []string{"calc_test.go"}, nil))
+	if len(got.Copies) != 0 || fmt.Sprint(got.NoBase) != "[calc_test.go]" {
+		t.Errorf("Build(a test file without its base).CopiedTests = %v, NoBase %v, want none and [calc_test.go]", got.Copies, got.NoBase)
+	}
+}
+
+// The touched test files are read in path order up to the bound; past it, a file is counted, not compared. Every test
+// of a and b is added and alike, so all but the first are marked. The comparisons are bounded too: the added tests past
+// the bound are counted.
+func TestBuildBoundsTheTestFilesAndComparisonsItReads(t *testing.T) {
+	now := map[string]string{}
+	for _, f := range []string{"a", "b", "c"} {
+		now[f+"_test.go"] = goTestFile(goTest("TestA", 7, 1), goTest("TestB", 7, 10), goTest("TestC", 7, 20))
+	}
+	rules := conventions.Default()
+	rules.CopiedTestRules.Files = 2
+	got := copiesOf(t, rules, snapshottest.Files(nil, now))
+	var paths []string
+	for _, c := range got.Copies {
+		paths = append(paths, c.Path)
+	}
+	if fmt.Sprint(paths) != "[a_test.go a_test.go b_test.go b_test.go b_test.go]" || got.FilesOver != 1 || got.Files != 2 {
+		t.Errorf("Build(3 test files, bound 2) = %v, %d over, files %d, want the five after the first of a and b, 1 over, files 2", paths, got.FilesOver, got.Files)
+	}
+	rules.CopiedTestRules.Comparisons = 6 + 6 // two of the six added tests, each with the six read
+	if got := copiesOf(t, rules, snapshottest.Files(nil, now)); len(got.Copies) != 1 || got.CandidatesOver != 4 {
+		t.Errorf("Build(bound of 12 comparisons) = %v, %d over, want 1 copy (the first names none), 4 over", got.Copies, got.CandidatesOver)
+	}
+}
+
+// C test functions, Catch2 and doctest cases are no functions the walk reads as tests: they are never marked.
+func TestBuildDoesNotReadCOrCatchTests(t *testing.T) {
+	body := strings.Repeat("    CHECK(add(1, 2) == 3);\n", 22)
+	c, catch := "", ""
+	for _, name := range []string{"one", "two", "three"} {
+		c += "void test_" + name + "(void) {\n" + strings.ReplaceAll(body, "CHECK", "TEST_ASSERT") + "}\n\n"
+		catch += "TEST_CASE(\"" + name + "\") {\n" + body + "}\n\n"
+	}
+	now := map[string]string{"tests/test_calc.c": c, "tests/calc_test.cpp": "#include <catch2/catch_test_macros.hpp>\n\n" + catch,
+		"tests/calc_doctest.cpp": "#include <doctest/doctest.h>\n\n" + catch}
+	if got := copiesOf(t, conventions.Default(), snapshottest.Files(nil, now)).Copies; len(got) != 0 {
+		t.Errorf("Build(C, Catch2 and doctest tests alike).CopiedTests = %v, want none", got)
 	}
 }
