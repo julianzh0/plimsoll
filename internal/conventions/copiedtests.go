@@ -33,20 +33,18 @@ func defaultCopiedTestRules() CopiedTestRules {
 	}
 }
 
-// literalWords are the words that are values in a test's body (true, null, ...), as the rule was measured: one list
-// that each language entry carries.
-var literalWords = []string{"true", "false", "nil", "null", "None", "True", "False", "undefined", "nullptr", "NULL", "YES", "NO"}
-
-// caseLists are, per language entry, what opens the list of cases a parametrized test declares in its head: a test
-// that gains a case keeps its key (US-100, rule R4). An opener holding "[" stands for its whole bracket.
-var caseLists = map[string][]string{
-	"java": {"@ValueSource", "@CsvSource", "@EnumSource"}, "kotlin": {"@ValueSource", "@CsvSource", "@EnumSource"},
-	"csharp": {"[InlineData", "[TestCase", "[DataRow"}, "typescript": {".each"}, "python": {"parametrize"},
-	"rust": {"#[case"}, "swift": {"arguments:"},
-}
-
 // withTestWords gives each language entry its literal words and case lists.
+//
+// The literal words are the words that are values in a test's body (true, null, ...), as the rule was measured: one
+// list that each entry carries. The case lists open the cases a parametrized test declares in its head, so a test that
+// gains a case keeps its key (US-100, rule R4); an opener holding "[" stands for its whole bracket.
 func withTestWords(languages []Language) []Language {
+	literalWords := []string{"true", "false", "nil", "null", "None", "True", "False", "undefined", "nullptr", "NULL", "YES", "NO"}
+	caseLists := map[string][]string{
+		"java": {"@ValueSource", "@CsvSource", "@EnumSource"}, "kotlin": {"@ValueSource", "@CsvSource", "@EnumSource"},
+		"csharp": {"[InlineData", "[TestCase", "[DataRow"}, "typescript": {".each"}, "python": {"parametrize"},
+		"rust": {"#[case"}, "swift": {"arguments:"},
+	}
 	for i := range languages {
 		languages[i].LiteralWords, languages[i].CaseLists = literalWords, caseLists[languages[i].Name]
 	}
