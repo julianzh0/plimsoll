@@ -214,6 +214,10 @@ func TestBuildNamesExtensionsWithoutAnEntry(t *testing.T) {
 	if want := []snapshot.Extension{{Suffix: ".sh", Files: 2, Lines: 7}}; !slices.Equal(unproven.Unverified, want) {
 		t.Errorf("Build(unproven).Unverified = %v, want %v", unproven.Unverified, want)
 	}
+	licences := snapshot.Build(snapshottest.Files(nil, map[string]string{"LICENSE.MIT": "MIT\n", "COPYING.LESSER": "LGPL\n", "src/a.ts": "a\n"}), rules, snapshottest.Readings(t))
+	if len(licences.Unverified) != 0 || len(licences.Now.Files) != 1 {
+		t.Errorf("Build(licence files with a suffix).Unverified = %v, code %v; want none and src/a.ts alone: a licence is no code", licences.Unverified, rows(licences.Now.Files))
+	}
 	if got := snapshot.Build(snapshottest.Load(t, "testdata/typescript"), rules, snapshottest.Readings(t)).Unverified; len(got) != 0 {
 		t.Errorf("Build(typescript).Unverified = %v, want none", got)
 	}

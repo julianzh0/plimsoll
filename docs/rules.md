@@ -37,7 +37,7 @@ Every number is measured at the base and now, from the tracked files only:
   either side, in the table's order, and the test lines of no declared kind, so the rows add up to the test lines
   (below, "Test kinds")
 - test folders and package roots that a project declares in its own configuration or in `.plimsoll.toml`, added to the defaults and named with their source
-- the blast radius: the files the change did not touch that use, as a code identifier, a name a changed file altered or removed, through files that pass imports on or use the name, in the same package or Swift target and through a header beside a C or C++ source; and the importers of a changed file counted as a whole: its changed code has no name plimsoll reads, its code outside declarations or a container's head changed, or a changed declaration holds a syntax error. A changed comment, an added declaration and a re-indented line outside Python alter nothing; a docstring and a Python import are code. Only files of languages whose imports are read count, reached from a changed file of such a language. A changed file in a skipped or ignored folder, generated, or with content missing is not counted and named under "not analysed"; then the number is a lower bound (with none found, "an incomplete count", never a bare 0), and where none is counted it is not analysed. Product files are listed first. A name used through an alias is not seen.
+- the blast radius: the files the change did not touch that use, as a code identifier, a name a changed file altered or removed, through files that pass imports on or use the name, in the same package or Swift target and through the header of a C or C++ source, beside it or included by it under its name; and the importers of a changed file counted as a whole: its changed code has no name plimsoll reads, its code outside declarations or a container's head changed, or a changed declaration holds a syntax error. A changed comment, an added declaration and a re-indented line outside Python alter nothing; a docstring and a Python import are code. Only files of languages whose imports are read count, reached from a changed file of such a language. A changed file in a skipped or ignored folder, generated, or with content missing is not counted and named under "not analysed"; then the number is a lower bound (with none found, "an incomplete count", never a bare 0), and where none is counted it is not analysed. Product files are listed first. A name used through an alias is not seen.
 - import links, read from the code: the files that import the changed files and that the change did not touch, directly and at any distance (left out when every changed code file altered nothing), with their folders and the share of product code they hold, the files that import the most others, most first, import rings, cycles between sibling folders, and each new product file that no file imports. With `files`, also the files that import each named file.
 - added code without a use: the functions, types and values a change added at the top level of a product file whose name no code or configuration file holds outside its own declaration. A name that only test code holds, or only documentation names, says so. A list in `report` and one count in `status`, never a mark.
 
@@ -70,10 +70,13 @@ What it could not see is always named under "not analysed".
 
 ### The headline
 
-`status` and `report` start, after their first line, with the change per area and its blast radius. An area is
+`status` and `report` start, after their first line (and the note that the program file changed, when it did), with
+the change per area and its blast radius. An area is
 worse when a change made a new or grown mark of a kind that decides it; not analysed when none of its deciding rules
 ran (nothing to check, or what they read could not be read); better when it passes and a mark of a deciding kind was
-resolved. Report-only kinds never move an area.
+resolved. Wiring is analysed once the imports of a changed code file were read, also in a language whose import rings
+are not looked for. Report-only kinds never move an area, and neither does `process.declaration-change`: a repository
+that declares its rules sees the change listed, not its process marked worse; a changed limit still makes it worse.
 
 Every area the structured headline shows as worse counts the marks it rests on, and the `report` of the same question
 lists or counts each of them; `status` and `report` carry the same headline, built before an answer leaves any mark out
@@ -86,7 +89,7 @@ to stay within its size ([answer size](guarantees.md#answer-size)).
 | wiring | `links.cycle`, `links.never`, `links.only` | `links.test-import`, `links.folder-cycle`, `co-change.pair` |
 | functions | `shape.function-complexity` | `shape.function-nesting`, `shape.copied-test` |
 | settings | `settings.defined-twice` | `settings.compose-only`, `shape.settings` |
-| process | `process.planning-file`, `process.limit-change`, `process.declaration-change` | `process.doc-churn`, `banned.occurrence` |
+| process | `process.planning-file`, `process.limit-change` | `process.declaration-change`, `process.doc-churn`, `banned.occurrence` |
 
 ### Planning and review paths
 

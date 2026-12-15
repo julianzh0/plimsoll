@@ -65,6 +65,7 @@ type Snapshot struct {
 	Submodules      []string
 	Unreadable      []string
 	Missing         []string   // paths whose content a partial clone lacks; their lines and history are not counted
+	Dropped         []string   // paths with content left out with them (Source.Dropped)
 	Unparsed        []string   // code files, on either side, that the parser could not read; sorted, each once
 	Additions       []Addition // the top-level names the change declared in product files, with their uses; sorted
 	// SkippedChanges are the skipped folders that hold changed files, each with how many: "`dist/` (3 files)", sorted.

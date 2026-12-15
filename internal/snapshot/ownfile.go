@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"math"
@@ -169,7 +170,7 @@ func readOwnFile(rules conventions.Rules, content map[string][]byte, tracked []s
 			case rules.OwnKeys[at].Holds.Single():
 				o.readString(rules.OwnKeys[at], value, problem)
 			default:
-				o.readList(rules.OwnKeys[at], value, problem)
+				o.readList(rules, rules.OwnKeys[at], value, problem)
 			}
 		}
 	}
@@ -239,7 +240,9 @@ func (o *ownFile) readLimit(rules conventions.Rules, key string, value any, prob
 // readList reads a list of text, each value brought to its key's form. A value in the widened form is kept only when
 // it names a tracked path: a folder under which one lies, an import rule whose two folders both have one. It is then
 // the leading part of a tracked path, which answers print anyway; one that names none is named by key and position.
-func (o *ownFile) readList(key conventions.OwnKey, value any, problem func(string, ...any)) {
+// An import rule naming a folder plimsoll skips is named too and not used, but an only rule's entry is kept while its
+// importer is not skipped: its rule still checks the importer's other imports (importRules).
+func (o *ownFile) readList(rules conventions.Rules, key conventions.OwnKey, value any, problem func(string, ...any)) {
 	texts, isList := tomlTexts(value)
 	if !isList {
 		o.unread[key.Key] = true
@@ -259,9 +262,34 @@ func (o *ownFile) readList(key conventions.OwnKey, value any, problem func(strin
 				continue
 			}
 		}
+		if key.Holds.ImportRule() && !keepsImportRule(rules, key, formed, problem) {
+			continue
+		}
 		values = appendNew(values, formed)
 	}
 	o.values[key.Key] = values
+}
+
+// keepsImportRule names an import rule that names a folder plimsoll skips, and says whether it
+// is kept all the same: an only rule's entry whose importer is not skipped (readList).
+func keepsImportRule(rules conventions.Rules, key conventions.OwnKey, value string, problem func(string, ...any)) bool {
+	from, to := conventions.ImportRuleEnds(value)
+	importer := skippedFolder(rules, from)
+	skipped := cmp.Or(importer, skippedFolder(rules, to))
+	if skipped == "" {
+		return true
+	}
+	problem("`[%s]` `%s` rule `%s` names `%s/`, a folder plimsoll skips; it is not checked", key.Table, key.Key, value, skipped)
+	return key.Holds == conventions.OnlyImportRules && importer == ""
+}
+
+// skippedFolder is the leading part of a folder up to the first of its names that plimsoll skips, or "".
+func skippedFolder(rules conventions.Rules, folder string) string {
+	names := strings.Split(folder, "/")
+	if at := slices.IndexFunc(names, func(name string) bool { return slices.Contains(rules.SkippedFolders, name) }); at >= 0 {
+		return strings.Join(names[:at+1], "/")
+	}
+	return ""
 }
 
 // namesTracked says whether a value in its form names a tracked path: a folder under which one lies, or an import

@@ -157,3 +157,22 @@ func TestLayoutLinesHoldNoValueFromOutsideTheRepository(t *testing.T) {
 		t.Errorf("layout lines = %q, want the two count sentences", all)
 	}
 }
+
+// Once the program file the server started from changed or is gone, every answer says so on its own line directly
+// below the first one, which stays as it was; nothing else moves.
+func TestAChangedProgramIsNotedBelowTheFirstLineOfEveryAnswer(t *testing.T) {
+	note := ProgramChanged("0.1.0")
+	if !strings.Contains(note, "0.1.0") || strings.Contains(note, "\n") {
+		t.Fatalf("ProgramChanged(0.1.0) = %q, want one line naming the running version", note)
+	}
+	for _, question := range []Question{Status, Report, Explain} {
+		a := Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}})
+		a.Question = question
+		plain := strings.SplitN(Render(a, wording()), "\n", 2)
+		a.ProgramChanged = note
+		noted := strings.SplitN(Render(a, wording()), "\n", 3)
+		if len(noted) != 3 || noted[0] != plain[0] || noted[1] != note || noted[2] != plain[1] {
+			t.Errorf("Render(%s with a changed program) = %q, want %q, the note, then the rest as before", question, noted, plain[0])
+		}
+	}
+}

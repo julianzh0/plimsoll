@@ -37,6 +37,7 @@ type Rules struct {
 	// CopiedTestRules are the numbers and forms of the copied-test mark.
 	CopiedTestRules CopiedTestRules
 	NotCode         []string // suffixes of documentation, data and lockfiles; "" stands for no suffix
+	NotCodeNames    []string // name patterns of files that are no code whatever their suffix: licences (LICENSE.MIT)
 	SkippedFolders  []string // folder names skipped at any depth
 	OtherFolders    []string // top-level folders whose code is other code
 	DocFolders      []string // top-level folders that are documentation
@@ -560,15 +561,18 @@ func Default() Rules {
 			"", ".mod", ".sum", ".example", ".crt", ".pem", ".key", ".diff", ".patch", ".sha256",
 			".resolved", ".natvis", ".csproj", ".props", ".targets", ".sln", ".slnx", ".config", ".Config", ".DotSettings", ".resx",
 		},
-		SkippedFolders:     []string{"node_modules", "dist", "build", "vendor", "migrations", ".venv", "coverage", "testdata", "__pycache__", ".dart_tool", "META-INF", "single_include"},
-		OtherFolders:       []string{"scripts", "examples", ".github", "docs"},
-		DocFolders:         []string{"docs"},
-		DocSuffixes:        []string{".md", ".mdx"},
-		TestFolders:        []string{"tests", "Tests", "test", "__tests__", "spec", "integration_test"},
-		TestSourceSets:     []string{"test[A-Z]*", "*Test*"},
-		TestFolderPatterns: []string{"*.Tests", "*.Test"},
+		NotCodeNames:   []string{"LICENSE.*", "LICENCE.*", "COPYING.*", "NOTICE.*"},
+		SkippedFolders: []string{"node_modules", "dist", "build", "vendor", "migrations", ".venv", "coverage", "testdata", "__pycache__", ".dart_tool", "META-INF", "single_include"},
+		OtherFolders:   []string{"scripts", "examples", ".github", "docs"},
+		DocFolders:     []string{"docs"},
+		DocSuffixes:    []string{".md", ".mdx"},
+		TestFolders:    []string{"tests", "Tests", "test", "__tests__", "spec", "integration_test"},
+		TestSourceSets: []string{"test[A-Z]*", "*Test*"},
+		// *Tests also holds Xcode's <App>Tests and <App>UITests and .NET's X.UnitTests; of the singular Test only these:
+		// product folders end in it (GoogleTest, HitTest in the corpus, 2026-12-15).
+		TestFolderPatterns: []string{"*Tests", "*.Test", "*.UnitTest"},
 		GeneratedNames:     []string{"*.g.cs", "*.Designer.cs"},
-		TestEndings:        []string{".test", ".spec", "_test", "-test"},
+		TestEndings:        []string{".test", ".spec", ".cy", "_test", "-test"}, // .cy: Cypress's specs and component tests
 		TestBeginnings:     []string{"test_"},
 		TestDefinition:     testDefinition,
 		Generated:          generated,
@@ -639,7 +643,9 @@ func Default() Rules {
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
 			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting", "shape.copied-test"}},
 			{Name: "settings", Kinds: []string{"settings.defined-twice", "settings.compose-only", "shape.settings"}},
-			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"}},
+			// Declaring rules, in a first .plimsoll.toml or later, makes no process worse (owner, 2026-11-21); a raised limit does.
+			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"},
+				NotDeciding: []string{"process.declaration-change"}},
 		},
 		FunctionRules:   defaultFunctionRules(),
 		CopiedTestRules: defaultCopiedTestRules(),
@@ -656,7 +662,7 @@ func Default() Rules {
 			HotspotFiles: Limit{Value: 3, Step: 1, Source: "the three files changed most often times their size"},
 			// The share of own imports not followed was 1.4% on the BFF and 0% on plimsoll, where the links equalled those
 			// of dependency-cruiser and go list; 10% leaves room for code that embeds program text in strings.
-			ImportsNotFollowed: Limit{Value: 0.10, Source: "links checked against go list and dependency-cruiser, 2026-11"},
+			ImportsNotFollowed: Limit{Value: 0.10, Source: "plimsoll's rule"},
 		},
 		// One entry per language, each in its own file. A new language is one file and one line here.
 		Languages: withTestWords([]Language{typescriptLanguage(), goLanguage(), pythonLanguage(), dartLanguage(), javaLanguage(), kotlinLanguage(), rustLanguage(), csharpLanguage(), swiftLanguage(), cLanguage(), cppLanguage()}),
@@ -722,10 +728,12 @@ type MacroRule struct {
 }
 
 // Area is one area of the headline: its name and the kinds of mark it holds, as "<detector>.<rule>". A kind that is
-// not report-only decides the area's state.
+// neither report-only nor one of NotDeciding decides the area's state.
 type Area struct {
 	Name  string
 	Kinds []string
+	// NotDeciding are kinds of the area that status still lists but that never move it, as a report-only kind does not.
+	NotDeciding []string
 }
 
 // TestFileFolder is a folder in which only the files of the declaring tool's language (Extensions) whose names match

@@ -141,6 +141,18 @@ install command of step 2). After it the client must restart or reconnect, becau
 binary; ask `report` again, and if it still says so, tell the user kinds are not counted. If the user declines, remove
 the `[tests]` you wrote, with a yes, and say kinds are not counted; never remove a table that was there before the run.
 
+After any update a running server keeps the program it started with. Once its program file has changed or is gone
+since it started, every answer and every refusal says so in one note naming the version it runs (the note is the
+second line of the text and `programChanged` in the JSON). Ask the user to restart or reconnect the plimsoll MCP
+server before relying on the answers. A few changes are not seen:
+- a file overwritten in place (`cp` over it on macOS);
+- on Linux, an install reached through a symlink anywhere in its path, until the old target is removed;
+- file systems without reliable file identities (FAT, exFAT, some FUSE and network mounts), which can miss a change
+  or report one that did not happen;
+- a server started from a temporary copy (`go run`, some wrappers), and an update installed into another folder or a
+  new bundle folder, which leave the running file as it was;
+- the tool list and its descriptions, which stay those of the running version until the restart.
+
 ## 6. Proposal 2: import rules and acknowledged items, one at a time
 
 **Import rules**, only from the architecture the repository intends (its documents, the user), never copied from

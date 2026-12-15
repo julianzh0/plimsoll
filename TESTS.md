@@ -26,11 +26,15 @@ runs: scan
 |---|---|---|---|---|
 | `TestDetectorsAreListedInReportOrder` | `cmd/plimsoll/detectors_test.go` | unit | — | G-5 |
 | `TestGuardRulesNameEachViolation` | `cmd/plimsoll/guard_test.go` | unit | R-1–R-4 | G-7 |
+| `TestAProgramFileReplacedOrGoneIsNoted` | `cmd/plimsoll/program_test.go` | unit | — | G-4 |
+| `TestAProgramFileThatCannotBeReadIsNotNoted` | `cmd/plimsoll/program_unix_test.go` | unit | — | G-4 |
+| `TestOnlyAGoneProgramFileCountsAsChanged` | `cmd/plimsoll/program_test.go` | unit | — | G-4 |
 | `TestModuleKeepsItsGuards` | `cmd/plimsoll/guard_test.go` | unit | R-1–R-4 | G-7 |
 | `TestNoticesNameEveryRedistributedComponent` | `cmd/plimsoll/guard_test.go` | unit | R-5 | — |
 | `TestTheSetupPageCarriesTheReadmeCommands` | `cmd/plimsoll/guard_test.go` | unit | R-6 | — |
 | `TestTheGuardTableAsImportRulesFindsWhatTheGuardFinds` | `cmd/plimsoll/import_rules_test.go` | unit | R-4 | — |
 | `TestE2EProgramAnswersAndEndsOnASignal` | `cmd/plimsoll/signal_e2e_test.go` | e2e | — | G-6 |
+| `TestE2EAServerSaysWhenItsProgramFileChanged` | `cmd/plimsoll/run_e2e_test.go` | e2e | — | G-4 |
 | `TestE2EEndOfInputEndsTheProcess` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | G-6 |
 | `TestE2EArgumentsOnlyPrint` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
 | `TestE2EATerminalAsInputGetsAHintAndStillServes` | `cmd/plimsoll/main_e2e_test.go` | e2e | — | — |
@@ -63,9 +67,11 @@ runs: scan
 | `TestItemsWithoutAPlaceAreCountedInTheirNumber` | `internal/answer/fit_test.go` | unit | — | — |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
+| `TestADeclarationChangeMovesNoAreaAndALimitChangeDoes` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestTheHeadlineCountsEveryFailingMark` | `internal/answer/headline_test.go` | unit | — | G-5 |
 | `TestLayoutSaysWhatIsDeclaredAndWhatIsNotUsed` | `internal/answer/layout_test.go` | unit | — | — |
 | `TestLayoutLinesHoldNoValueFromOutsideTheRepository` | `internal/answer/layout_test.go` | unit | — | G-2 |
+| `TestAChangedProgramIsNotedBelowTheFirstLineOfEveryAnswer` | `internal/answer/layout_test.go` | unit | — | G-4 |
 | `TestCompareDerivesTheChange` | `internal/answer/mark_test.go` | unit | — | — |
 | `TestIDJoinsDetectorRuleAndSubject` | `internal/answer/mark_test.go` | unit | — | — |
 | `TestOrderPutsNewExactAndFarthestFirstWithTwoPerDetector` | `internal/answer/mark_test.go` | unit | — | G-5 |
@@ -119,6 +125,8 @@ runs: scan
 | `FuzzPathPattern` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestOnlyALanguageWhoseQueryCapturesTestHoldsTestCode` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestExcludingNamesAFolderWithoutContentOnce` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
+| `TestExcludingStaysWithinItsBudgetAndNamesWhatWideningDrops` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
+| `TestChangesWidenThePathspecOnlyWhenTheSystemRefusesIt` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
 | `TestIntegrationTheSameCommitsGiveTheSameNames` | `internal/gitrepo/gitrepotest/repo_integration_test.go` | integration | — | — |
 | `TestIntegrationFingerprintSeesContentNotTime` | `internal/gitrepo/gitrepotest/repo_integration_test.go` | integration | — | — |
 | `TestIntegrationReadLeavesTheRepositoryUnchanged` | `internal/gitrepo/history_integration_test.go` | integration | — | G-1 |
@@ -132,6 +140,7 @@ runs: scan
 | `TestIntegrationReadIgnoresCommitSignatures` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationReadFetchesNothingFromARemote` | `internal/gitrepo/history_integration_test.go` | integration | — | G-1, G-7 |
 | `TestIntegrationAPartialCloneIsReadAroundItsMissingContent` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
+| `TestIntegrationAPartialCloneWithScatteredMissingContentLeavesNothingOutTheSystemTakes` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationAPartialCloneIsReadAroundContentOnlyAMergeBringsIn` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationAPartialCloneMissingManyFilesIsRead` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestQuestionsAtTheSameTimeShareOneHistoryRead` | `internal/gitrepo/history_test.go` | unit | — | G-4 |
@@ -228,6 +237,7 @@ runs: scan
 | `TestLinksWordingStandingAndEvidence` | `internal/links/wording_test.go` | unit | — | — |
 | `TestServeEndsWhenItsContextEnds` | `internal/mcpserver/server_test.go` | unit | — | — |
 | `TestAQuestionWaitsForAFreeAnswerSlot` | `internal/mcpserver/server_test.go` | unit | — | — |
+| `TestAChangedProgramIsNotedInEveryAnswerAndRefusal` | `internal/mcpserver/server_test.go` | unit | — | G-4 |
 | `TestSchemaCheckerFindsAMissingMember` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestEveryAnswerMatchesTheOutputSchema` | `internal/mcpserver/tools_test.go` | unit | — | — |
 | `TestDescriptionsAndSchemasNameNoWorkflowMoment` | `internal/mcpserver/tools_test.go` | unit | — | — |
@@ -449,7 +459,7 @@ runs: scan
 | Id | Levels | Reason |
 |---|---|---|
 | G-2 | unit, integration | the unit tests build snapshots from files in memory; only the integration test sees the reader ask real git for the content of a binary file or one plimsoll does not need |
-| G-4 | unit, integration | the unit tests compare kept and fresh readings in one process; only real git shows a kept history drifting from a fresh read after a rebase, an amend, a deepened or partial clone or another `GIT_DIR` |
+| G-4 | unit, integration, e2e | the unit tests compare kept and fresh readings in one process; only real git shows a kept history drifting from a fresh read after a rebase, an amend, a deepened or partial clone or another `GIT_DIR`; only the running program sees its own program file renamed away and replaced (its exception) |
 | G-5 | unit, integration | the unit tests order marks and sections in `internal/answer`; the integration test sees the report's sections in the detector list's order through the real server and its JSON |
 | G-7 | unit, integration | the guard sees imported packages only; the integration test sees git itself reaching a remote, which no import shows |
 | R-9 | unit, grammars | the unit test reads only the committed table, offline on every run; only the grammars test parses each row's file again under the rebuilt modules, which catches a grammar or pin change that needs more than the table records |

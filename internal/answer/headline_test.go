@@ -93,6 +93,20 @@ func TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed(t *testing.T) {
 	}
 }
 
+// A first .plimsoll.toml declares rules and acknowledges files: its marks stay listed as new but move no area, while
+// a raised limit still fails the process area.
+func TestADeclarationChangeMovesNoAreaAndALimitChangeDoes(t *testing.T) {
+	declared := []answer.Mark{headlineMark("process.declaration-change:never", answer.New), headlineMark("process.declaration-change:acknowledged", answer.New)}
+	status := assembleHeadline(answer.Status, declared, "process.planning-file")
+	if p := areaOf(status.Headline, "process"); status.Headline.Worse != 0 || p.State != answer.AreaPass || p.Marks != 0 || len(status.Marks) != 2 {
+		t.Errorf("declarations alone: headline %+v, process %+v, marks %d; want none worse, process passing, both marks listed", status.Headline, p, len(status.Marks))
+	}
+	limit := append(declared, headlineMark("process.limit-change:file_lines", answer.New))
+	if p := areaOf(assembleHeadline(answer.Status, limit, "process.planning-file").Headline, "process"); p.State != answer.AreaFail || p.Marks != 1 {
+		t.Errorf("a raised limit beside declarations: process %+v, want failing on the limit's mark alone", p)
+	}
+}
+
 func TestTheHeadlineCountsEveryFailingMark(t *testing.T) {
 	var marks []answer.Mark
 	for _, id := range []string{"a.go:f", "a.go:g", "a.go:h", "b.go:f", "b.go:g"} {

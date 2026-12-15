@@ -148,8 +148,8 @@ still run, interpreted and about 80 times slower.
 
 - **Test code** lives in folders named `tests`, `Tests`, `test`, `__tests__`, `spec` or `integration_test`, in folders
   directly in `src/` named `test[A-Z]*` or `*Test*` (`androidTest`, `testFixtures`), in folders whose name ends in
-  `.Tests` or `.Test` (`Acme.Tests`), in files whose name ends in `.test`, `.spec`, `_test` or `-test` or starts with
-  `test_`. A test file that defines a test (`func Test…`, `func test…`, `def test_…`, `test(…)`, `testWidgets(…)`,
+  `Tests`, `.Test` or `.UnitTest` (`Acme.Tests`, Xcode's `AppTests` and `AppUITests`, `Acme.UnitTest`), in files whose
+  name ends in `.test`, `.spec`, `.cy` (Cypress), `_test` or `-test` or starts with `test_`. A test file that defines a test (`func Test…`, `func test…`, `def test_…`, `test(…)`, `testWidgets(…)`,
   `it(…)`, `@Test`, `[Fact]`, `[Test]`, `#[test]`, `TEST(…)`, `TEST_CASE(…)`) counts as a test, any other test file as
   test infrastructure.
 - **Type-only imports:** none.

@@ -3,6 +3,7 @@ package snapshot
 import (
 	"fmt"
 	"maps"
+	"path"
 	"runtime"
 	"slices"
 	"strings"
@@ -118,6 +119,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Submodules:          source.Submodules,
 		Unreadable:          slices.Compact(unreadable),
 		Missing:             source.Missing,
+		Dropped:             source.Dropped,
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
 		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
@@ -356,12 +358,8 @@ func unverified(files []File) []Extension {
 func skippedChanges(rules conventions.Rules, changes []Change) []string {
 	counts := map[string]int{}
 	for _, change := range changes {
-		parts := strings.Split(change.Path, "/")
-		for i, folder := range parts[:len(parts)-1] {
-			if slices.Contains(rules.SkippedFolders, folder) {
-				counts[strings.Join(parts[:i+1], "/")+"/"]++
-				break
-			}
+		if folder := skippedFolder(rules, path.Dir(change.Path)); folder != "" {
+			counts[folder+"/"]++
 		}
 	}
 	var found []string

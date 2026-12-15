@@ -479,7 +479,13 @@ func TestBuildGivesEachHistoryPathItsArea(t *testing.T) {
 		"Acme.Tests/A.cs":      snapshot.AreaTests, "src/Acme.Core.Test/Util/A.cs": snapshot.AreaTests,
 		"Acme.Testing/A.cs": snapshot.AreaProduct, "Tests/NotesTests/StoreTests.swift": snapshot.AreaTests,
 		"Sources/Notes/Tests.swift": snapshot.AreaProduct,
-		"nlohmann_json.natvis":      snapshot.AreaOther, "src/a.cc": snapshot.AreaProduct, "tests/a-test.cc": snapshot.AreaTests, "CMakeLists.txt": snapshot.AreaOther, "src/Contests/A.cs": snapshot.AreaProduct, "UnitTests/A.cs": snapshot.AreaProduct,
+		"nlohmann_json.natvis":      snapshot.AreaOther, "src/a.cc": snapshot.AreaProduct, "tests/a-test.cc": snapshot.AreaTests, "CMakeLists.txt": snapshot.AreaOther, "src/Contests/A.cs": snapshot.AreaProduct, "UnitTests/A.cs": snapshot.AreaTests,
+		// Three tools' defaults (US-69): Xcode's test targets, .NET's UnitTest projects, Cypress specs; a product folder
+		// ending in the singular Test stays product, as the corpus has many (GoogleTest, HitTest, ABTest).
+		"MoblinTests/A.swift": snapshot.AreaTests, "Moblin/MoblinUITests/A.swift": snapshot.AreaTests, "Stryker.Core.UnitTest/A.cs": snapshot.AreaTests,
+		"src/Acme.UnitTests/A.cs": snapshot.AreaTests, "web/cypress/e2e/login.cy.ts": snapshot.AreaTests, "src/Button.cy.tsx": snapshot.AreaTests,
+		"third_party/GoogleTest/a.h": snapshot.AreaProduct, "app/HitTest/a.js": snapshot.AreaProduct, "app/ABTest/a.ts": snapshot.AreaProduct,
+		"src/i18n/cy.ts":  snapshot.AreaProduct,
 		"Acme.tests/A.cs": snapshot.AreaProduct, "src/Acme/Acme.csproj": snapshot.AreaOther, "Acme.sln": snapshot.AreaOther,
 		"Directory.Build.props": snapshot.AreaOther, "src/Acme/Form1.Designer.cs": snapshot.AreaProduct,
 	}
@@ -518,6 +524,7 @@ func TestWantsNamesWhatTheReaderReads(t *testing.T) {
 		"nuget.config": false, "Acme.sln.DotSettings": false, "src/Acme/Strings.resx": false,
 		"src/Acme/Form1.Designer.cs": true, "src/Acme/Views.g.cs": true,
 		"src/Acme/Acme.csproj": true, "Acme.csproj": true, "tests/Acme.Tests/Acme.Tests.csproj": false, "Acme.Tests/Acme.Tests.csproj": false,
+		"Acme.UnitTest/Acme.UnitTest.csproj": false, "test/Acme.UnitTests/Acme.UnitTests.csproj": false, "src/Acme.UnitTests/Acme.UnitTests.csproj": false,
 		"examples/Demo/Demo.csproj": false, "node_modules/x/X.csproj": false, "Directory.Packages.props": false,
 		"Package.swift": true, "Package.resolved": true, "CMakeLists.txt": true, "tests/CMakeLists.txt": true, "vendor/x/CMakeLists.txt": false, "build/CMakeLists.txt": false, "cmake/Find.cmake": true, "src/a.c": true, "include/a.h": true, "nlohmann_json.natvis": false, "vcpkg.json": true, "ports/x/vcpkg.json": false, "conanfile.txt": false,
 		"Cargo.toml": true, "Cargo.lock": true, "tools/x/Cargo.lock": true, "web/pnpm-lock.yaml": true, "gradle/libs.versions.toml": true, "app/gradle/libs.versions.toml": true, "tests/Cargo.lock": false, "crates/cli/Cargo.toml": true, "vendor/x/Cargo.toml": false, "src/main.rs": true,

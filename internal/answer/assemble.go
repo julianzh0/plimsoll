@@ -121,7 +121,7 @@ func headline(s snapshot.Snapshot, marks, resolved []Mark, ran []string) *Headli
 	h := &Headline{Areas: []HeadlineArea{}}
 	for _, area := range s.Areas {
 		deciding := func(kind string) bool {
-			return slices.Contains(area.Kinds, kind) && !slices.Contains(s.ReportOnly, kind)
+			return slices.Contains(area.Kinds, kind) && !slices.Contains(s.ReportOnly, kind) && !slices.Contains(area.NotDeciding, kind)
 		}
 		count := func(items []Mark) int {
 			return len(slices.DeleteFunc(slices.Clone(items), func(m Mark) bool { return !deciding(RuleKindOf(m.ID)) }))
@@ -181,6 +181,10 @@ func repositoryNotAnalysed(s snapshot.Snapshot) []NotAnalysed {
 	if len(s.Missing) > 0 {
 		add(fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s",
 			Plural(len(s.Missing), "file"), Its(len(s.Missing)), Named(s.Missing)))
+	}
+	if len(s.Dropped) > 0 {
+		add(fmt.Sprintf("%s with content left out with them, as git's command line could not name each missing file, so %s lines and history are not counted: %s",
+			Plural(len(s.Dropped), "file"), Its(len(s.Dropped)), Named(s.Dropped)))
 	}
 	if len(s.Unparsed) > 0 {
 		add(fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted "+

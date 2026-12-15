@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -121,4 +122,54 @@ func TestAQuestionWaitsForAFreeAnswerSlot(t *testing.T) {
 		}
 		_ = out.Close()
 	})
+}
+
+// Once the program file changed or is gone, the note is in every answer, inside the size bound, and after every
+// refusal's sentence; a question that ended while it waited for a slot checks nothing.
+func TestAChangedProgramIsNotedInEveryAnswerAndRefusal(t *testing.T) {
+	note := strings.Repeat("The program changed. ", 500) // longer than what fitting an answer leaves over
+	checks := 0
+	big := func(context.Context, answer.Questions, []string, [][]string) (answer.Answer, error) {
+		a := answer.Answer{Question: answer.Report, Version: "0.1.0"}
+		for i := range 3000 {
+			path := fmt.Sprintf("src/s%04d.ts", i)
+			a.Standing = append(a.Standing, answer.Mark{ID: answer.ID("shape", "file-size", path), Change: answer.Standing,
+				Confidence: answer.Exact, Measured: answer.Measured{Value: 1600, Unit: "lines"}, Subject: answer.Subject{Kind: "file", Paths: []string{path}}})
+		}
+		return a, nil
+	}
+	s := Server{Questions: answer.Questions{Version: "0.1.0"}, ProgramChanged: func() string { checks++; return note }}
+	slots := make(chan struct{}, concurrentAnswers)
+	request := &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Name: "report", Arguments: json.RawMessage(`{"repository":"` + aRepository() + `"}`)}}
+	result, err := s.handler(question{name: "report", arguments: []string{"repository", "base"}, ask: big}, slots)(context.Background(), request)
+	if err != nil || result.IsError {
+		t.Fatalf("handler(report) = %+v, %v, want an answer", result, err)
+	}
+	encoded, _ := json.Marshal(result.StructuredContent)
+	text := textOf(result)
+	if a, _ := result.StructuredContent.(answer.Answer); a.ProgramChanged != note || len(encoded) > conventions.AnswerBytes || !strings.Contains(text, "\n"+note+"\n") {
+		t.Errorf("handler(report, program changed) = %d bytes, member %t, note in text %t; want within %d bytes, with the note in both",
+			len(encoded), a.ProgramChanged == note, strings.Contains(text, note), conventions.AnswerBytes)
+	}
+	bad := &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Name: "report", Arguments: json.RawMessage(`{"repository":"` + aRepository() + `","colour":"red"}`)}}
+	result, err = s.handler(questions()[1], slots)(context.Background(), bad)
+	if text := textOf(result); err != nil || !result.IsError || result.StructuredContent != nil || !strings.HasSuffix(text, ".\n"+note) {
+		t.Errorf("handler(an unknown argument, program changed) = %q, %v; want the refusal's sentence, then the note", text, err)
+	}
+	for range concurrentAnswers {
+		slots <- struct{}{}
+	}
+	before := checks
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	result, _ = s.handler(questions()[1], slots)(gone, request)
+	if text := textOf(result); strings.Contains(text, note) || checks != before {
+		t.Errorf("handler(ended while waiting for a slot) = %q after %d checks, want no note and no check", text, checks-before)
+	}
+}
+
+// textOf is the text of a tool result.
+func textOf(result *mcp.CallToolResult) string {
+	text, _ := result.Content[0].(*mcp.TextContent)
+	return text.Text
 }

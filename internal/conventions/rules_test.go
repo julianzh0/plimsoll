@@ -74,8 +74,8 @@ func TestLanguageOfAPath(t *testing.T) {
 }
 
 func TestRuleNamesHowTestCodeIsRecognized(t *testing.T) {
-	want := "`tests/`, `Tests/`, `test/`, `__tests__/`, `spec/`, `integration_test/`, `src/test[A-Z]*/`, `src/*Test*/`, `*.Tests/`, `*.Test/`, " +
-		"`*.test.*`, `*.spec.*`, `*_test.*`, `*-test.*`, `test_*`"
+	want := "`tests/`, `Tests/`, `test/`, `__tests__/`, `spec/`, `integration_test/`, `src/test[A-Z]*/`, `src/*Test*/`, `*Tests/`, `*.Test/`, `*.UnitTest/`, " +
+		"`*.test.*`, `*.spec.*`, `*.cy.*`, `*_test.*`, `*-test.*`, `test_*`"
 	if got := Default().TestRule(); got != want {
 		t.Errorf("TestRule() = %q, want %q", got, want)
 	}
@@ -89,7 +89,7 @@ func TestDefaultLimitsNameTheirSource(t *testing.T) {
 	if want := (Limit{2.0, 0.1, "plimsoll's rule: test code at most twice the product code"}); rules.Limits.TestRatio != want {
 		t.Errorf("Limits.TestRatio = %+v, want %+v", rules.Limits.TestRatio, want)
 	}
-	if want := (Limit{0.10, 0, "links checked against go list and dependency-cruiser, 2026-11"}); rules.Limits.ImportsNotFollowed != want {
+	if want := (Limit{0.10, 0, "plimsoll's rule"}); rules.Limits.ImportsNotFollowed != want {
 		t.Errorf("Limits.ImportsNotFollowed = %+v, want %+v", rules.Limits.ImportsNotFollowed, want)
 	}
 	if want := (Limit{25, 8, "plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric"}); rules.Limits.FunctionComplexity != want {

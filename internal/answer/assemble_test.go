@@ -66,7 +66,7 @@ func TestStatusWithMarksReadsWordForWord(t *testing.T) {
 		"2. [grown, exact] sentence of shape.test-ratio:repository\n" +
 		"   verify: the hint. id: shape.test-ratio:repository\n" +
 		"\n" +
-		"Standing (already at the base, not grown): 1 standing.\n" +
+		"Standing (already at the base, not counted as grown): 1 standing.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
 		"Not analysed: no `.env.example`, so no settings count; not verified for `.sh` (7 lines in 2 files), `.awk` (41 lines in 1 file); 3 untracked files; 1 file without content in this partial clone, so its lines, history, links and blast radius are not counted: `data/big.bin`; the parser could not read 2 files, so their imports, test code and settings reads are not counted (the parser has at most 46.8 MiB per file): `src/big.ts`, `src/huge.ts`; the parser met a syntax error in 1 changed file now or at the base, so an import after it may be missed: `src/a.py`; the parser met a syntax error in 2 changed files now or at the base, so an import after it may be missed (the pinned grammar cannot read `x`, a possible cause): `a.go`, `b.go`.\n"
@@ -89,7 +89,7 @@ func TestAnswerWithoutMarksReadsWordForWord(t *testing.T) {
 		"Footprint of the change since the base: 0 commits, 0 files; product +0 -0, test +0 -0, documentation +0 -0; no product line added.\n" +
 		"\n" +
 		"No new or grown marks since `main` (0 commits, 0 files compared).\n" +
-		"Standing (already at the base, not grown): none.\n" +
+		"Standing (already at the base, not counted as grown): none.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
 		"Not analysed: none.\n"
@@ -114,7 +114,7 @@ func TestAnswerWithoutMarksReadsWordForWord(t *testing.T) {
 		"\n" +
 		"shape\n" +
 		"\n" +
-		"Standing (already at the base, not grown): none.\n" +
+		"Standing (already at the base, not counted as grown): none.\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
 		"Not analysed: none.\n"
@@ -154,7 +154,7 @@ func TestReportListsEverythingInAFixedLayout(t *testing.T) {
 		"  runtime dependencies `package.json`: 6 (net +1); express, ioredis, pg\n" +
 		"  test code recognized by: `tests/`\n" +
 		"\n" +
-		"Standing (already at the base, not grown):\n" +
+		"Standing (already at the base, not counted as grown):\n" +
 		"- sentence of shape.file-size:src/b.ts id: shape.file-size:src/b.ts\n" +
 		"History: 12 commits read, 11 usable.\n" +
 		"Detectors run: shape.\n" +
@@ -255,7 +255,7 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		{[]string{"a.ts", "b.ts"}, "their"},
 	} {
 		s.Footprint = snapshot.Footprint{Commits: 1, Files: len(tc.files)}
-		s.Missing, s.Unparsed = tc.files, tc.files
+		s.Missing, s.Unparsed, s.Dropped = tc.files, tc.files, tc.files
 		footprint := Plural(len(tc.files), "file") + "; product +0 -0, test +0 -0, documentation +0 -0; no counted line of product, test or documentation code added or removed.\n"
 		if text := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", Findings{}}}), wording()); !strings.Contains(text, "since the base: 1 commit, "+footprint) {
 			t.Errorf("Render(%d files, no counted line) lacks %q:\n%s", len(tc.files), footprint, text)
@@ -264,6 +264,8 @@ func TestMergeBaseAndSingularsAreSaid(t *testing.T) {
 		for _, want := range []string{
 			fmt.Sprintf("%s without content in this partial clone, so %s lines, history, links and blast radius are not counted: %s", Plural(len(tc.files), "file"), tc.its, Named(tc.files)),
 			fmt.Sprintf("the parser could not read %s, so %s imports, test code and settings reads are not counted", Plural(len(tc.files), "file"), tc.its),
+			fmt.Sprintf("%s with content left out with them, as git's command line could not name each missing file, so %s lines and history are not counted: %s",
+				Plural(len(tc.files), "file"), tc.its, Named(tc.files)),
 		} {
 			if !slices.ContainsFunc(gaps, func(g NotAnalysed) bool { return strings.HasPrefix(g.What, want) }) {
 				t.Errorf("Assemble(%d files missing and unparsed).NotAnalysed = %+v, want an entry %q", len(tc.files), gaps, want)
@@ -352,7 +354,7 @@ func TestTouchedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 		t.Fatalf("Assemble(status) = counts %+v, %d marks, %d touched; want {1 1 0}, 2, 2",
 			status.Counts, len(status.Marks), len(status.Touched))
 	}
-	line := "\nTouched but not created by this change (`report` lists them): 2 standing.\nStanding (already at the base, not grown): 1 standing.\n"
+	line := "\nTouched but not created by this change (`report` lists them): 2 standing.\nStanding (already at the base, not counted as grown): 1 standing.\n"
 	if text := Render(status, wording()); !strings.Contains(text, line) {
 		t.Errorf("Render(status) =\n%s\nwant it to hold %q", text, line)
 	}
@@ -518,11 +520,11 @@ func TestAcknowledgedItemsAreCountedInStatusAndListedInReport(t *testing.T) {
 	s.OwnFile = ".plimsoll.toml"
 	s.Acknowledged = snapshot.Acknowledged{Table: "acknowledged", IDs: []string{"shape.file-size:src/b.ts"}}
 	status := Render(Assemble(Status, "0.1.0", s, []Result{{"shape", findings()}}), wording())
-	if !strings.Contains(status, "Standing (already at the base, not grown): none.\n1 standing item acknowledged in `.plimsoll.toml`; `report` lists it.\n") {
+	if !strings.Contains(status, "Standing (already at the base, not counted as grown): none.\n1 standing item acknowledged in `.plimsoll.toml`; `report` lists it.\n") {
 		t.Errorf("Render(status) =\n%s\nwant standing none and the acknowledged line after it", status)
 	}
 	report := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording())
-	if !strings.Contains(report, "Standing (already at the base, not grown): none.\nAcknowledged in `.plimsoll.toml` (standing, not listed above):\n- sentence of shape.file-size:src/b.ts id: shape.file-size:src/b.ts\n") {
+	if !strings.Contains(report, "Standing (already at the base, not counted as grown): none.\nAcknowledged in `.plimsoll.toml` (standing, not listed above):\n- sentence of shape.file-size:src/b.ts id: shape.file-size:src/b.ts\n") {
 		t.Errorf("Render(report) =\n%s\nwant the acknowledged list after the standing one", report)
 	}
 	if plain := Render(Assemble(Status, "0.1.0", sample(), []Result{{"shape", findings()}}), wording()); strings.Contains(plain, "acknowledged") {

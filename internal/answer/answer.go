@@ -36,19 +36,21 @@ const (
 
 // Answer is the result of every question. structuredContent is its JSON, and the text is rendered from it alone.
 type Answer struct {
-	Question   Question   `json:"question"`
-	Version    string     `json:"version"`
-	Base       Base       `json:"base"`
-	Head       Head       `json:"head"`
-	Footprint  *Footprint `json:"footprint,omitempty"` // status and report, the same in both
-	Counts     Counts     `json:"counts"`              // all new, grown and resolved, not only those shown
-	Marks      []Mark     `json:"marks"`               // new and grown, ordered
-	Narrowed   []string   `json:"narrowed,omitempty"`  // the folders and files report was narrowed to
-	Resolved   []Mark     `json:"resolved"`
-	Touched    []Mark     `json:"touched"`    // in no count and no numbered mark
-	Summaries  []string   `json:"summaries"`  // one sentence per list of report rows that status only counts
-	ReportOnly []Mark     `json:"reportOnly"` // new and grown marks of a kind status only counts
-	Standing   []Mark     `json:"standing"`
+	Question Question `json:"question"`
+	Version  string   `json:"version"`
+	// ProgramChanged is the note that the program file the server started from changed or is gone, absent until then.
+	ProgramChanged string     `json:"programChanged,omitempty"`
+	Base           Base       `json:"base"`
+	Head           Head       `json:"head"`
+	Footprint      *Footprint `json:"footprint,omitempty"` // status and report, the same in both
+	Counts         Counts     `json:"counts"`              // all new, grown and resolved, not only those shown
+	Marks          []Mark     `json:"marks"`               // new and grown, ordered
+	Narrowed       []string   `json:"narrowed,omitempty"`  // the folders and files report was narrowed to
+	Resolved       []Mark     `json:"resolved"`
+	Touched        []Mark     `json:"touched"`    // in no count and no numbered mark
+	Summaries      []string   `json:"summaries"`  // one sentence per list of report rows that status only counts
+	ReportOnly     []Mark     `json:"reportOnly"` // new and grown marks of a kind status only counts
+	Standing       []Mark     `json:"standing"`
 	// Acknowledged are the standing items whose identifiers the repository acknowledges in AcknowledgedIn; both are
 	// left out when there is none, so an answer without such items is unchanged.
 	Acknowledged   []Mark        `json:"acknowledged,omitempty"`

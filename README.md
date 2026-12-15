@@ -174,7 +174,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
   matched line by line. Content plimsoll does not need is never read.
 - **idempotency**: G-4. the same question about the same repository state gives the same answer, in the same process or
   a new one, whatever the user's git configuration. The history and the file readings kept between questions answer as a
-  fresh read does, also for questions answered at the same time.
+  fresh read does, also for questions answered at the same time. The one exception: once the program file the server
+  was started from has changed or is gone, every answer and refusal carries one note saying so.
 - **ordering**: G-5. new and grown marks come in one order (new before grown, exact before candidate, the farthest past
   its limit first, then by identifier, at most two of one detector before the others). `status` shows them in that
   order as far as its size allows ([answer size](docs/guarantees.md#answer-size)), and the report's sections follow

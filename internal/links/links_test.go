@@ -136,7 +136,7 @@ func TestALanguageOverTheLimitIsNotAnalysed(t *testing.T) {
 	eachLanguage(t, func(t *testing.T, name string, c languageCase) {
 		over := c.fan(8, c.nowhere)
 		sentence := "`" + name + "`: 1 of 9 own imports could not be followed now (0 ambiguous, 0 not readable, 1 not found), " +
-			"over the limit of 10% (links checked against go list and dependency-cruiser, 2026-11); no link numbers for its files"
+			"over the limit of 10% (plimsoll's rule); no link numbers for its files"
 		f := detect(t, same(over))
 		if len(linkNumbers(f)) != 0 || len(f.Marks) != 0 || !slices.Equal(f.NotAnalysed, []string{sentence}) {
 			t.Errorf("over the limit: statistics %+v, marks %+v, not analysed %q; want only %q", f.Statistics, f.Marks, f.NotAnalysed, sentence)
@@ -161,7 +161,7 @@ func TestALanguageOverTheLimitIsNotAnalysed(t *testing.T) {
 	global := cs.fan(8)
 	global["src/Acme/GlobalUsings.cs"] = "global using Acme.ta;\nglobal using System.Linq;\n"
 	wantGlobal := "`csharp`: 1 of 9 own imports could not be followed now (0 ambiguous, 1 not readable, 0 not found), " +
-		"over the limit of 10% (links checked against go list and dependency-cruiser, 2026-11); no link numbers for its files"
+		"over the limit of 10% (plimsoll's rule); no link numbers for its files"
 	if f := detect(t, same(global)); len(linkNumbers(f)) != 0 || !slices.Equal(f.NotAnalysed, []string{wantGlobal}) {
 		t.Errorf("a global using of own code: statistics %+v, not analysed %q; want only %q", f.Statistics, f.NotAnalysed, wantGlobal)
 	}
@@ -870,6 +870,15 @@ func TestTheRingRuleRunsWhereItsLanguagesLinksAreUsed(t *testing.T) {
 	if ran := ruleOf(c.fan(2)); !slices.Contains(ran, "links.cycle") {
 		t.Errorf("a counted change in a used language: ran %q, want links.cycle", ran)
 	}
+	// In every language, also one whose rings are not looked for, a change whose imports were read analyses wiring.
+	eachLanguage(t, func(t *testing.T, name string, lc languageCase) {
+		base := lc.fan(2)
+		now := clone(base)
+		now[lc.product("ta")] += codeOf(name).declare("More", 1)
+		if ran := detect(t, snapshottest.Files(base, now)).RanRules; !slices.Contains(ran, "links.cycle") {
+			t.Errorf("a counted change whose imports were read: ran %q, want links.cycle", ran)
+		}
+	})
 	if ran := ruleOf(c.fan(8, c.nowhere)); slices.Contains(ran, "links.cycle") {
 		t.Errorf("a change in a language whose links are not used: ran %q, want no links.cycle", ran)
 	}

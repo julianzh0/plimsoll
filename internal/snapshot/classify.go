@@ -12,7 +12,8 @@ import (
 
 // excluded says whether a path can never be a code file: its suffix is not code or a folder of it is skipped.
 func excluded(rules conventions.Rules, filePath string) bool {
-	if slices.Contains(rules.NotCode, conventions.Suffix(filePath)) || ignored(rules, filePath) {
+	if slices.Contains(rules.NotCode, conventions.Suffix(filePath)) || ignored(rules, filePath) ||
+		slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(pattern, filePath) }) {
 		return true
 	}
 	return inFolders(filePath, rules.SkippedFolders)

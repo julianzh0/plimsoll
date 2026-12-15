@@ -26,6 +26,9 @@ type Server struct {
 	Questions answer.Questions
 	Version   string
 	Log       *slog.Logger
+	// ProgramChanged gives the note every answer and refusal carries once the program file changed or is gone, and
+	// "" until then; nil checks nothing. It is called once per question that holds a slot, from several at once.
+	ProgramChanged func() string
 }
 
 // Serve answers requests until the input ends or ctx ends. It returns nil in both cases.
@@ -50,6 +53,14 @@ type nopCloser struct{ io.Writer }
 
 func (nopCloser) Close() error { return nil }
 
+// programChanged is the note that the program file changed or is gone, or "".
+func (s Server) programChanged() string {
+	if s.ProgramChanged == nil {
+		return ""
+	}
+	return s.ProgramChanged()
+}
+
 // handler answers one tool call when one of the slots is free; a refused question is a tool result, never a protocol
 // error.
 func (s Server) handler(q question, slots chan struct{}) mcp.ToolHandler {
@@ -58,22 +69,24 @@ func (s Server) handler(q question, slots chan struct{}) mcp.ToolHandler {
 		case slots <- struct{}{}:
 			defer func() { <-slots }()
 		case <-ctx.Done():
-			return refusal(&answer.Refusal{Sentence: "The question ended before plimsoll could start it."}), nil
+			return refusal(&answer.Refusal{Sentence: "The question ended before plimsoll could start it."}, ""), nil
 		}
+		note := s.programChanged()
 		given := map[string]json.RawMessage{}
 		if len(req.Params.Arguments) > 0 {
 			if err := json.Unmarshal(req.Params.Arguments, &given); err != nil {
-				return refusal(err), nil
+				return refusal(err, note), nil
 			}
 		}
 		values, lists, err := arguments(given, q.arguments, q.lists)
 		if err != nil {
-			return refusal(err), nil
+			return refusal(err, note), nil
 		}
 		a, err := q.ask(ctx, s.Questions, values, lists)
 		if err != nil {
-			return refusal(err), nil
+			return refusal(err, note), nil
 		}
+		a.ProgramChanged = note
 		a = answer.Fit(a, s.Questions.Wording())
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: s.Questions.Text(a)}}, StructuredContent: a}, nil
 	}
