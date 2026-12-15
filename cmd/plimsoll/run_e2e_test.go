@@ -85,7 +85,6 @@ func startSession(t *testing.T, binary string) session {
 type toolResult struct {
 	Content           []struct{ Text string } `json:"content"`
 	StructuredContent map[string]any          `json:"structuredContent"`
-	IsError           bool                    `json:"isError"`
 }
 
 // ask sends one request and reads its answer line.
@@ -115,8 +114,8 @@ func (s session) end(t *testing.T) {
 	}
 }
 
-// A running server whose program file is renamed away, then replaced, says so in every answer and refusal from then
-// on, while one whose file stays says nothing. The first comparison of identities happens only once the file was
+// A running server whose program file is renamed away, then replaced, says so in its answers from then on (refusals:
+// TestAChangedProgramIsNotedInEveryAnswerAndRefusal), while one whose file stays says nothing. The first comparison of identities happens only once the file was
 // replaced, which a start identity read lazily (Windows) would get wrong.
 func TestE2EAServerSaysWhenItsProgramFileChanged(t *testing.T) {
 	repo := gitrepotest.New(t, gitrepotest.Commit{Message: "base", Files: map[string]string{"src/a.ts": "a\n"}})
@@ -150,7 +149,6 @@ func TestE2EAServerSaysWhenItsProgramFileChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	replaced := changed.ask(t, "tools/call", status)
-	refused := changed.ask(t, "tools/call", map[string]any{"name": "status", "arguments": map[string]any{"repository": repo.Dir, "colour": "red"}, "_meta": meta})
 	changed.end(t)
 	for name, got := range map[string]toolResult{"gone": gone, "replaced": replaced} {
 		member := got.StructuredContent["programChanged"]
@@ -160,8 +158,5 @@ func TestE2EAServerSaysWhenItsProgramFileChanged(t *testing.T) {
 		if member != note || strings.Replace(got.Content[0].Text, note+"\n", "", 1) != plain.Content[0].Text || string(have) != string(want) {
 			t.Errorf("status with the program file %s = member %q, text %q; want the note in both and the answer otherwise unchanged", name, member, got.Content[0].Text)
 		}
-	}
-	if !refused.IsError || refused.StructuredContent != nil || !strings.HasSuffix(refused.Content[0].Text, ". "+note) {
-		t.Errorf("a refused status with the program file replaced = %+v, want the refusal's sentence, then the note", refused)
 	}
 }
