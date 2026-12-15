@@ -245,12 +245,12 @@ func TestBuildReadsTheImportRulesOfTheOwnFile(t *testing.T) {
 			"never = [\"src/domain -> src/migrations/v1\", \"src/domain -> src/adapters\"]\nonly = [\"src/domain -> build\", \"src/domain -> src/adapters\", \"vendor/x -> src/domain\"]\n",
 			[]snapshot.ImportRule{never("src/domain", "src/adapters"), only("src/domain", "src/adapters")},
 			[]snapshot.Declared{record(conventions.NeverImportRules, 0, "src/domain -> src/adapters"), record(conventions.OnlyImportRules, 0, "src/domain -> src/adapters")},
-			[]string{"value 1 of `never` names `src/migrations/`, a folder plimsoll skips; it is not checked",
-				"value 1 of `only` names `build/`, a folder plimsoll skips; it is not checked",
-				"value 3 of `only` names `vendor/`, a folder plimsoll skips; it is not checked"}},
+			[]string{"`[imports]` `never` rule `src/domain -> src/migrations/v1` names `src/migrations/`, a folder plimsoll skips; it is not checked",
+				"`[imports]` `only` rule `src/domain -> build` names `build/`, a folder plimsoll skips; it is not checked",
+				"`[imports]` `only` rule `vendor/x -> src/domain` names `vendor/`, a folder plimsoll skips; it is not checked"}},
 		{"an only rule whose one entry names a skipped folder still checks its folder's other imports", "", "only = [\"src/domain -> migrations\"]\n",
 			[]snapshot.ImportRule{only("src/domain")}, []snapshot.Declared{record(conventions.OnlyImportRules, 0)},
-			[]string{"value 1 of `only` names `migrations/`, a folder plimsoll skips; it is not checked"}},
+			[]string{"`[imports]` `only` rule `src/domain -> migrations` names `migrations/`, a folder plimsoll skips; it is not checked"}},
 	}
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(side(tc.base), side(tc.now)), conventions.Default(), snapshottest.Readings(t))

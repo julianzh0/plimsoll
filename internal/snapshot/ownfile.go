@@ -262,7 +262,7 @@ func (o *ownFile) readList(rules conventions.Rules, key conventions.OwnKey, valu
 				continue
 			}
 		}
-		if key.Holds.ImportRule() && !keepsImportRule(rules, key, formed, i, problem) {
+		if key.Holds.ImportRule() && !keepsImportRule(rules, key, formed, problem) {
 			continue
 		}
 		values = appendNew(values, formed)
@@ -270,16 +270,16 @@ func (o *ownFile) readList(rules conventions.Rules, key conventions.OwnKey, valu
 	o.values[key.Key] = values
 }
 
-// keepsImportRule names an import rule, value at of its key, that names a folder plimsoll skips, and says whether it
+// keepsImportRule names an import rule that names a folder plimsoll skips, and says whether it
 // is kept all the same: an only rule's entry whose importer is not skipped (readList).
-func keepsImportRule(rules conventions.Rules, key conventions.OwnKey, value string, at int, problem func(string, ...any)) bool {
+func keepsImportRule(rules conventions.Rules, key conventions.OwnKey, value string, problem func(string, ...any)) bool {
 	from, to := conventions.ImportRuleEnds(value)
 	importer := skippedFolder(rules, from)
 	skipped := cmp.Or(importer, skippedFolder(rules, to))
 	if skipped == "" {
 		return true
 	}
-	problem("value %d of `%s` names `%s/`, a folder plimsoll skips; it is not checked", at+1, key.Key, skipped)
+	problem("`[%s]` `%s` rule `%s` names `%s/`, a folder plimsoll skips; it is not checked", key.Table, key.Key, value, skipped)
 	return key.Holds == conventions.OnlyImportRules && importer == ""
 }
 

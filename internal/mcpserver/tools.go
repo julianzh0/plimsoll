@@ -153,7 +153,7 @@ func refusal(err error, note string) *mcp.CallToolResult {
 		sentence = refused.Sentence
 	}
 	if note != "" {
-		sentence += " " + note
+		sentence += "\n" + note
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: sentence}}, IsError: true}
 }

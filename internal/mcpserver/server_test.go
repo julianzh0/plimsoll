@@ -153,7 +153,7 @@ func TestAChangedProgramIsNotedInEveryAnswerAndRefusal(t *testing.T) {
 	}
 	bad := &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Name: "report", Arguments: json.RawMessage(`{"repository":"` + aRepository() + `","colour":"red"}`)}}
 	result, err = s.handler(questions()[1], slots)(context.Background(), bad)
-	if text := textOf(result); err != nil || !result.IsError || result.StructuredContent != nil || !strings.HasSuffix(text, ". "+note) {
+	if text := textOf(result); err != nil || !result.IsError || result.StructuredContent != nil || !strings.HasSuffix(text, ".\n"+note) {
 		t.Errorf("handler(an unknown argument, program changed) = %q, %v; want the refusal's sentence, then the note", text, err)
 	}
 	for range concurrentAnswers {
