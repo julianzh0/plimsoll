@@ -35,7 +35,7 @@ func copiedTestMarks(s snapshot.Snapshot) []answer.Mark {
 			Confidence: answer.Candidate,
 			Measured: answer.Measured{Value: float64(len(c.Others)), Limit: &others, Unit: "other tests alike",
 				LimitSource: s.CopiedTests.Source},
-			Hint: fmt.Sprintf("read lines %d–%d beside %s, one of the %d tests it is alike; `explain` names each.",
+			Hint: fmt.Sprintf("read lines %d–%d beside %s, one of the %d tests like it; `explain` names them all.",
 				c.Line, c.EndLine, testNamed(c.Others[0]), len(c.Others)),
 		})
 	}
@@ -83,8 +83,8 @@ func copiedTestsInStanding(items []answer.Mark) string {
 	if n == 0 {
 		return ""
 	}
-	return answer.Agree(n, fmt.Sprintf("added test nearly the same as at least %d others is listed", others),
-		fmt.Sprintf("added tests nearly the same as at least %d others are listed", others))
+	return answer.Agree(n, fmt.Sprintf("added test, nearly the same as at least %d other tests of the touched test files, is listed", others),
+		fmt.Sprintf("added tests, each nearly the same as at least %d other tests of the touched test files, are listed", others))
 }
 
 // copiedTestEvidence is what a copied test was compared with: its lines, every other test alike, and how tests are
