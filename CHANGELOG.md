@@ -2,6 +2,35 @@
 
 What changed for those who call plimsoll's tools. Versions follow the tags.
 
+## 0.14.0 (2026-12-16)
+
+### Added
+
+- `programChanged`: once the program file a running server was started from has changed or is gone (an update while
+  it runs), every answer and every refusal carries one note naming the version it runs, as the second line of the
+  text and as `programChanged` in the JSON. Restart or reconnect the server before relying on the answers
+  (`docs/agent-setup.md`).
+
+### Changed
+
+- A first `.plimsoll.toml`, or any change to it, no longer marks the process area worse: `process.declaration-change`
+  is report-only. A changed limit still makes it worse.
+- Wiring is analysed once the imports of a changed code file were read, also in a language whose import rings are not
+  looked for.
+- Test code is also recognized in folders ending in `Tests` or `.UnitTest` (Xcode's `AppTests` and `AppUITests`,
+  `Acme.UnitTest`) and in `.cy` files (Cypress); their packages stay out of the runtime dependencies.
+
+### Fixed
+
+- An import rule naming a skipped folder (such as `migrations`) is no longer reported as matching no code; that entry
+  is not checked, and the rule still checks its other folders.
+- "git could not read the repository: argument list too long" on a blob-less clone with many missing contents: the
+  pathspec is narrowed only when the system refuses it, and the files that leaves out are named under not analysed.
+- The blast radius includes files that use a C or C++ header without importing it by its path (a header in
+  `include/`).
+- Licence files and other extensions without an entry are named; older wording of the standing heading and of import
+  links corrected.
+
 ## 0.13.0 (2026-12-15)
 
 ### Added
