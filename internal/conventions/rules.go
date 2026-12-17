@@ -40,7 +40,7 @@ type Rules struct {
 	// Scripts are the tracked files without a suffix whose shebang names an interpreter of an entry, by path: the
 	// entry's name. They are its code, whatever NotCode says; the snapshot fills them from the files' content.
 	Scripts        map[string]string
-	NotCodeNames   []string // name patterns of files that are no code whatever their suffix: licences (LICENSE.MIT)
+	NotCodeNames   []string // name patterns of files that are no code whatever their suffix or shebang: licences (LICENSE.MIT)
 	SkippedFolders []string // folder names skipped at any depth
 	OtherFolders   []string // top-level folders whose code is other code
 	DocFolders     []string // top-level folders that are documentation
@@ -584,7 +584,7 @@ func Default() Rules {
 			"", ".mod", ".sum", ".example", ".crt", ".pem", ".key", ".diff", ".patch", ".sha256",
 			".resolved", ".natvis", ".csproj", ".props", ".targets", ".sln", ".slnx", ".config", ".Config", ".DotSettings", ".resx",
 		},
-		NotCodeNames:   []string{"LICENSE.*", "LICENCE.*", "COPYING.*", "NOTICE.*"},
+		NotCodeNames:   []string{"LICENSE", "LICENSE.*", "LICENCE", "LICENCE.*", "COPYING", "COPYING.*", "NOTICE", "NOTICE.*"},
 		SkippedFolders: []string{"node_modules", "dist", "build", "vendor", "migrations", ".venv", "coverage", "testdata", "__pycache__", ".dart_tool", "META-INF", "single_include"},
 		OtherFolders:   []string{"scripts", "examples", ".github", "docs"},
 		DocFolders:     []string{"docs"},
@@ -706,7 +706,10 @@ func IsBinary(head []byte) bool {
 
 // LanguageOf returns the entry that speaks for a path's suffix.
 func (r Rules) LanguageOf(filePath string) (Language, bool) {
-	suffix, script := Suffix(filePath), r.Scripts[filePath]
+	suffix, script := Suffix(filePath), ""
+	if suffix == "" {
+		script = r.Scripts[filePath]
+	}
 	for _, language := range r.Languages {
 		if slices.Contains(language.Extensions, suffix) || suffix == "" && script == language.Name {
 			return language, true

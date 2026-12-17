@@ -348,15 +348,15 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 	if len(nowIDs) > 0 || len(beforeIDs) > 0 {
 		declared = append(declared, DeclaredValues{
 			Table: rules.AcknowledgedTable, Key: rules.AcknowledgedTable, Name: rules.AcknowledgedName,
-			Now: nowIDs, Before: beforeIDs, Hidden: slices.Concat(now.ack.wideAll, before.ack.wideAll), Loosened: sorted(missingFrom(beforeIDs, nowIDs)), Loosens: rules.AcknowledgedLoosens,
+			Now: nowIDs, Before: beforeIDs, Hidden: slices.Concat(now.ack.wideAll, before.ack.wideAll), Loosened: loosened(addedLoosens, nowIDs, beforeIDs), Loosens: rules.AcknowledgedLoosens,
 			Whole: true, Compared: !now.unreadable && !before.unreadable,
 		})
 	}
-	if len(now.bans.declared) > 0 || len(before.bans.declared) > 0 {
+	if changed := changedEntries(now.bans.entries, before.bans.entries); len(now.bans.entries) > 0 || len(before.bans.entries) > 0 {
 		declared = append(declared, DeclaredValues{
-			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: slices.Sorted(maps.Keys(now.bans.declared)), Before: slices.Sorted(maps.Keys(before.bans.declared)), // a shared name counts once
-			Whole: true, Entries: true, Changed: changedEntries(now.bans.declared, before.bans.declared), UnreadAtBase: before.bans.unread,
-			Loosened: loosenedBans(now.bans, before.bans), Loosens: rules.Banned.Loosens,
+			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: slices.Sorted(maps.Keys(now.bans.entries)), Before: slices.Sorted(maps.Keys(before.bans.entries)), // a shared name counts once
+			Whole: true, Entries: true, Changed: changed, UnreadAtBase: before.bans.unread,
+			Loosened: loosenedBans(now.bans, before.bans, changed), Loosens: rules.Banned.Loosens,
 			Compared: !now.unreadable && !before.unreadable && !now.bans.unread && !before.bans.unread,
 		})
 	}
@@ -367,9 +367,9 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 			Loosens: rules.TestsLoosens,
 		}
 		if selectsByKind(rules.Banned, now.bans, before.bans) { // which kind a file has then decides what an entry reaches
-			d.Loosened = sorted(slices.Concat(missingFrom(beforePairs, nowPairs), missingFrom(nowPairs, beforePairs)))
+			d.Loosened = loosened(eitherLoosens, nowPairs, beforePairs)
 			if len(d.Loosened) == 0 && d.OrderChanged {
-				d.Loosened = sorted(slices.Clone(nowPairs))
+				d.Loosened = sortedNames(slices.Clone(nowPairs))
 			}
 		}
 		declared = append(declared, d)

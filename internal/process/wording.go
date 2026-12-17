@@ -34,7 +34,7 @@ func (Detector) Wording(m answer.Mark) string {
 	case ruleDeclarationChange:
 		now, before := int(m.Measured.Value), int(*m.Measured.Before)
 		return fmt.Sprintf("This change loosened the %s declared in `%s`: %s (%s); %d declared now, %d at the base. A declaration makes no area worse.",
-			m.Measured.Unit, m.Subject.Paths[0], loosenedNames(m.Subject), m.Measured.LimitSource, now, before)
+			m.Measured.Unit, m.Subject.Paths[0], valueNames(m.Subject), m.Measured.LimitSource, now, before)
 	case ruleDocChurn:
 		return fmt.Sprintf("Documentation churn since the base, summed over its commits, is %s, above product plus test churn of %s; the footprint counts the net change instead.",
 			answer.Plural(int(m.Measured.Value), "line"), answer.Plural(int(*m.Measured.Limit), "line"))
@@ -42,12 +42,11 @@ func (Detector) Wording(m answer.Mark) string {
 	return m.ID
 }
 
-// loosenedNames names a mark's loosened values: the first shown, then the count of the others and of those that are no
-// plain name.
-func loosenedNames(subject answer.Subject) string {
+// valueNames names declared values: the first shown, then the count of the others and of those that are no plain name.
+func valueNames(subject answer.Subject) string {
 	unnamed := ""
 	if subject.Unnamed > 0 {
-		unnamed = fmt.Sprintf("%d that %s no plain name", subject.Unnamed, map[bool]string{true: "is", false: "are"}[subject.Unnamed == 1])
+		unnamed = answer.Agree(subject.Unnamed, "that is no plain name", "that are no plain name")
 	}
 	shown := subject.Names[:min(len(subject.Names), snapshot.NamesShown)]
 	switch left := len(subject.Names) - len(shown) + subject.NamesLeft; {

@@ -242,14 +242,8 @@ func whatChanged(d snapshot.DeclaredValues) string {
 	}{{"added", answer.Added(d.Before, d.Now)}, {"removed", answer.Added(d.Now, d.Before)}, {"changed", d.Changed}} {
 		named := slices.DeleteFunc(slices.Clone(change.values), func(v string) bool { return slices.Contains(d.Hidden, v) })
 		slices.Sort(named)
-		phrase := answer.QuotedList(named[:min(len(named), snapshot.NamesShown)])
-		if left := len(change.values) - min(len(named), snapshot.NamesShown); left > 0 && len(named) > 0 {
-			phrase += fmt.Sprintf(" and %d more", left)
-		} else if left > 0 {
-			phrase = answer.Agree(left, "value that is no plain name", "values that are no plain names")
-		}
 		if len(change.values) > 0 {
-			parts = append(parts, change.verb+" "+phrase)
+			parts = append(parts, change.verb+" "+valueNames(answer.Subject{Names: named, Unnamed: len(change.values) - len(named)}))
 		}
 	}
 	if d.OrderChanged {

@@ -32,8 +32,7 @@ type Ban struct {
 type bannedTable struct {
 	unread   bool                        // the table has another shape than a list of tables
 	applied  []Ban                       // in file order
-	declared map[string][]string         // per usable name: the canonical texts of its entries
-	entries  map[string][]map[string]any // per usable name: its entries as read, for what a change loosens
+	entries  map[string][]map[string]any // per usable name: its entries as read
 	problems []string
 }
 
@@ -41,7 +40,7 @@ type bannedTable struct {
 // another, is named by its position and not applied; the others apply. A table read for the comparison alone (the
 // base's) gives its declarations and nothing applies: none of its patterns is parsed.
 func readBanned(b conventions.Bans, value any, declaredKinds []string, applying bool) bannedTable {
-	t := bannedTable{declared: map[string][]string{}, entries: map[string][]map[string]any{}}
+	t := bannedTable{entries: map[string][]map[string]any{}}
 	items, isList := value.([]any)
 	if !isList {
 		t.unread = true
@@ -59,7 +58,6 @@ func readBanned(b conventions.Bans, value any, declaredKinds []string, applying 
 		}
 		ban, fault := readBan(b, entry, declaredKinds)
 		if name := ban.Name; name != "" {
-			t.declared[name] = append(t.declared[name], canonical(entry, "reason"))
 			t.entries[name] = append(t.entries[name], entry)
 			positions[name] = append(positions[name], fmt.Sprint(at))
 		}
@@ -292,11 +290,20 @@ func canonicalValue(value any) string {
 	}
 }
 
-// changedEntries counts the names declared on both sides whose entries differ.
-func changedEntries(now, before map[string][]string) []string {
+// changedEntries are the names declared on both sides whose entries differ in any key but their reason, sorted.
+func changedEntries(now, before map[string][]map[string]any) []string {
+	texts := func(entries []map[string]any) []string {
+		return slices.Sorted(func(yield func(string) bool) {
+			for _, entry := range entries {
+				if !yield(canonical(entry, "reason")) {
+					return
+				}
+			}
+		})
+	}
 	var changed []string
-	for name, texts := range now {
-		if old, found := before[name]; found && !slices.Equal(slices.Sorted(slices.Values(texts)), slices.Sorted(slices.Values(old))) {
+	for name, entries := range now {
+		if old, found := before[name]; found && !slices.Equal(texts(entries), texts(old)) {
 			changed = append(changed, name)
 		}
 	}

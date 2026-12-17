@@ -10,35 +10,37 @@ import (
 	"github.com/julianzh0/plimsoll/internal/conventions"
 )
 
-// excluded says whether a path can never be a code file: its suffix is not code or a folder of it is skipped.
+// excluded says whether a path can never be a code file: its suffix is not code (unless it is a script), its name is
+// none (a licence), or its place leaves it out.
 func excluded(rules conventions.Rules, filePath string) bool {
-	if slices.Contains(rules.NotCode, conventions.Suffix(filePath)) && rules.Scripts[filePath] == "" || ignored(rules, filePath) ||
-		slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(pattern, filePath) }) {
-		return true
-	}
-	return inFolders(filePath, rules.SkippedFolders)
+	return slices.Contains(rules.NotCode, conventions.Suffix(filePath)) && rules.Scripts[filePath] == "" || noCodeName(rules, filePath)
 }
 
-// mayBeScript says whether a path may be a script its shebang makes code (withScripts): no suffix, no dotfile, no
-// licence (LICENSE), and nothing else leaves it out.
+// noCodeName says whether a path is no code whatever it holds: a licence by its name, or left out by its place.
+func noCodeName(rules conventions.Rules, filePath string) bool {
+	return slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(pattern, filePath) }) || leftOut(rules, filePath)
+}
+
+// mayBeScript says whether a path may be a script its shebang makes code (withScripts): no suffix, no dotfile, and
+// no code name.
 func mayBeScript(rules conventions.Rules, filePath string) bool {
-	return conventions.Suffix(filePath) == "" && !strings.HasPrefix(path.Base(filePath), ".") &&
-		!ignored(rules, filePath) && !inFolders(filePath, rules.SkippedFolders) &&
-		!slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(strings.TrimSuffix(pattern, ".*"), filePath) })
+	return conventions.Suffix(filePath) == "" && !strings.HasPrefix(path.Base(filePath), ".") && !noCodeName(rules, filePath)
 }
 
 // withScripts gives the rules the files of either side without a suffix whose shebang names an interpreter of an
 // entry; the side of now decides a path both sides hold.
 func withScripts(rules conventions.Rules, before, now []Entry) conventions.Rules {
 	scripts := map[string]string{}
-	for _, entry := range slices.Concat(before, now) {
-		if entry.Content == nil || !mayBeScript(rules, entry.Path) {
-			continue
-		}
-		if language := rules.ScriptLanguage(entry.Content); language != "" {
-			scripts[entry.Path] = language
-		} else {
-			delete(scripts, entry.Path)
+	for _, side := range [][]Entry{before, now} {
+		for _, entry := range side {
+			if entry.Content == nil || !mayBeScript(rules, entry.Path) {
+				continue
+			}
+			if language := rules.ScriptLanguage(entry.Content); language != "" {
+				scripts[entry.Path] = language
+			} else {
+				delete(scripts, entry.Path)
+			}
 		}
 	}
 	rules.Scripts = scripts

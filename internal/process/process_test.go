@@ -404,6 +404,9 @@ func TestALooseningDeclarationStaysAMarkNamingWhatItLoosens(t *testing.T) {
 		}
 	}
 	swapped, swappedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n"+byKind), files("[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n"+byKind)))
+	if !slices.ContainsFunc(swappedFindings.Marks, func(m answer.Mark) bool { return answer.RuleOf(m.ID) == ruleDeclarationChange }) {
+		t.Errorf("kinds swapped where a ban selects by kind: marks %v, want a declaration change", swappedFindings.Marks)
+	}
 	for _, mark := range swappedFindings.Marks {
 		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
 			evidence := strings.Join(Detector{}.Explain(swapped, mark), "\n")
