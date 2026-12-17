@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -91,14 +92,13 @@ func entryLoosens(now, before map[string]any) bool {
 
 // selectsByKind says whether a banned entry on either side reaches files by a declared test kind.
 func selectsByKind(b conventions.Bans, now, before bannedTable) bool {
-	for _, table := range []bannedTable{now, before} {
-		for _, entries := range table.entries {
-			for _, entry := range entries {
-				kinds, _ := tomlTexts(entry["kinds"])
-				if slices.ContainsFunc(kinds, func(kind string) bool { return kind != b.Product && kind != b.Test }) {
-					return true
-				}
-			}
+	byKind := func(entry map[string]any) bool {
+		kinds, _ := tomlTexts(entry["kinds"])
+		return slices.ContainsFunc(kinds, func(kind string) bool { return kind != b.Product && kind != b.Test })
+	}
+	for _, entries := range slices.Concat(slices.Collect(maps.Values(now.entries)), slices.Collect(maps.Values(before.entries))) {
+		if slices.ContainsFunc(entries, byKind) {
+			return true
 		}
 	}
 	return false
