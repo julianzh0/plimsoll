@@ -260,11 +260,11 @@ func TestTheSamplesShowEveryRuleAndChange(t *testing.T) {
 		"This change raised the file-size limit from 1,000 to 1,500",
 		"not seen: an include reached only through an include folder", "`*.cc`, `*.cpp` and `*.cxx` run without an import of them", "limits set by `.plimsoll.toml`", "is no limit plimsoll knows",
 		"test folders declared in `.plimsoll.toml`", "test files declared in `.plimsoll.toml`", "matches no tracked file",
-		"is no plain file-name pattern", "This change altered the test folders declared", "what it does not set keeps plimsoll's default",
-		"(declared in `.plimsoll.toml`)", "This change altered the default base declared in `.plimsoll.toml`",
+		"is no plain file-name pattern", "This change loosened the test folders declared", "what it does not set keeps plimsoll's default",
+		"(declared in `.plimsoll.toml`)", "This change loosened the default base declared in `.plimsoll.toml`",
 		"levels deep at line", "nested deeper",
 		"allows none", "so the rule checks nothing", "is no import rule of the form", "declared import rules broken by imports already at the base",
-		"This change altered the `never` import rules declared in `.plimsoll.toml`", "`never` import rules declared in `.plimsoll.toml`",
+		"Declarations changed in `.plimsoll.toml` that loosen nothing: the `never` import rules", "`never` import rules declared in `.plimsoll.toml`",
 	} {
 		if !strings.Contains(texts.String(), phrase) {
 			t.Errorf("no sample text holds %q", phrase)

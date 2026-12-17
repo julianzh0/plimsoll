@@ -68,6 +68,8 @@ type Rules struct {
 	// AcknowledgedTable is the table of the own file whose keys are mark identifiers the repository acknowledges, each
 	// with a reason; AcknowledgedName is what an answer calls its entries.
 	AcknowledgedTable, AcknowledgedName string
+	// AcknowledgedLoosens and TestsLoosens say how a change to the acknowledged and the tests table can hide a mark.
+	AcknowledgedLoosens, TestsLoosens string
 	// TestsTable is the table of the own file whose keys name kinds of test code, each with its path patterns;
 	// TestKindsName is what an answer calls them. TestKinds are the kinds now's own file declares, in file order:
 	// empty in the shared rules.
@@ -386,6 +388,21 @@ func (v OwnValue) Shape() string {
 // ImportRule says whether the values are import rules.
 func (v OwnValue) ImportRule() bool { return v == NeverImportRules || v == OnlyImportRules }
 
+// Loosens says how a change to values of this kind can hide a mark, as a mark that names such a change says it.
+func (v OwnValue) Loosens() string {
+	return map[OwnValue]string{
+		TestFolderPaths:     "a folder added takes its code out of the product checks",
+		TestFileNames:       "a pattern added takes its files out of the product checks",
+		PlanningFolderPaths: "a folder removed stops marking its files as planning records",
+		PlanningFileNames:   "a pattern removed stops marking its files as planning records",
+		BaseName:            "a question that names no base compares with another commit",
+		IgnoredFolderPaths:  "a folder added takes its files out of every check",
+		IgnoredFileNames:    "a pattern added takes its files out of every check",
+		NeverImportRules:    "a rule removed allows its imports",
+		OnlyImportRules:     "an entry added to a folder's rule, or a folder's last entry removed, allows more imports",
+	}[v]
+}
+
 // Pattern says whether the values are file-name patterns rather than folders.
 func (v OwnValue) Pattern() bool {
 	return v == TestFileNames || v == IgnoredFileNames || v == PlanningFileNames
@@ -596,7 +613,9 @@ func Default() Rules {
 		OwnFile:           ".plimsoll.toml",
 		LimitsTable:       "limits",
 		AcknowledgedTable: "acknowledged", AcknowledgedName: "acknowledged items",
-		TestsTable: "tests", TestKindsName: "test kind patterns", Banned: bans(),
+		AcknowledgedLoosens: "an item added keeps its standing mark out of the answer",
+		TestsTable:          "tests", TestKindsName: "test kind patterns", Banned: bans(),
+		TestsLoosens: "a changed test kind changes what a `[[banned]]` entry that selects by kind reaches",
 		OwnKeys: []OwnKey{
 			{Table: "layout", Key: "test_folders", Name: "test folders", Holds: TestFolderPaths},
 			{Table: "layout", Key: "test_files", Name: "test files", Holds: TestFileNames},

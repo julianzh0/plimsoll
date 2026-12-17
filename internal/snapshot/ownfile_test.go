@@ -2,6 +2,7 @@ package snapshot_test
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -79,7 +80,7 @@ func TestBuildReadsTheTextKeysOfTheOwnFile(t *testing.T) {
 	}
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(side(tc.base), side(tc.now)), conventions.Default(), snapshottest.Readings(t))
-		if fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", tc.declared) || !slices.Equal(s.OwnFileProblems, tc.problems) || s.OwnFileUnreadAtBase {
+		if read(s.Declarations) != fmt.Sprintf("%#v", tc.declared) || !slices.Equal(s.OwnFileProblems, tc.problems) || s.OwnFileUnreadAtBase {
 			t.Errorf("%s: Declarations %+v, problems %q, unread at the base %v; want %+v, %q, false",
 				tc.name, s.Declarations, s.OwnFileProblems, s.OwnFileUnreadAtBase, tc.declared, tc.problems)
 		}
@@ -87,7 +88,7 @@ func TestBuildReadsTheTextKeysOfTheOwnFile(t *testing.T) {
 
 	both := snapshot.Build(snapshottest.Files(side(""), side("[limits]\nfile_lines = 1500\n[layout]\ntest_folders = [\"a\"]\n")),
 		conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.DeclaredValues{folders([]string{"a"}, nil)}; both.Limits.FileLines.Value != 1500 || fmt.Sprintf("%#v", both.Declarations) != fmt.Sprintf("%#v", want) || len(both.OwnFileProblems) != 0 {
+	if want := []snapshot.DeclaredValues{folders([]string{"a"}, nil)}; both.Limits.FileLines.Value != 1500 || read(both.Declarations) != fmt.Sprintf("%#v", want) || len(both.OwnFileProblems) != 0 {
 		t.Errorf("limits and layout together: line limit %v, Declarations %+v, problems %q; want 1500, %+v, none",
 			both.Limits.FileLines.Value, both.Declarations, both.OwnFileProblems, want)
 	}
@@ -99,7 +100,7 @@ func TestBuildReadsTheTextKeysOfTheOwnFile(t *testing.T) {
 		}
 	}
 	s := snapshot.Build(unreadable, conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.DeclaredValues{uncompared(folders([]string{"checks"}, nil), false)}; fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", want) || !s.OwnFileUnreadAtBase {
+	if want := []snapshot.DeclaredValues{uncompared(folders([]string{"checks"}, nil), false)}; read(s.Declarations) != fmt.Sprintf("%#v", want) || !s.OwnFileUnreadAtBase {
 		t.Errorf("the file not read at the base: Declarations %+v, unread at the base %v; want %+v, true", s.Declarations, s.OwnFileUnreadAtBase, want)
 	}
 }
@@ -189,10 +190,10 @@ func TestBuildReadsTheAcknowledgedTableOfTheOwnFile(t *testing.T) {
 		map[string]string{"src/a.ts": "a\n", ".plimsoll.toml": "[acknowledged]\n\"links.cycle:a\" = \"x\"\n"},
 		map[string]string{"src/a.ts": "a\n", ".plimsoll.toml": "[limits]\nfile_lines = 1500\n"}),
 		conventions.Default(), snapshottest.Readings(t))
-	if want := []snapshot.DeclaredValues{{Table: "acknowledged", Key: "acknowledged", Name: "acknowledged items", Before: []string{"links.cycle:a"}, Whole: true, Compared: true}}; fmt.Sprintf("%#v", removed.Declarations) != fmt.Sprintf("%#v", want) {
+	if want := []snapshot.DeclaredValues{{Table: "acknowledged", Key: "acknowledged", Name: "acknowledged items", Before: []string{"links.cycle:a"}, Whole: true, Compared: true}}; read(removed.Declarations) != fmt.Sprintf("%#v", want) {
 		t.Errorf("the table removed: Declarations %+v, want %+v", removed.Declarations, want)
 	}
-	if fmt.Sprintf("%#v", declared.Declarations) != fmt.Sprintf("%#v", want) || !slices.Equal(declared.Acknowledged.IDs, []string{"links.cycle:b"}) {
+	if read(declared.Declarations) != fmt.Sprintf("%#v", want) || !slices.Equal(declared.Acknowledged.IDs, []string{"links.cycle:b"}) {
 		t.Errorf("reasons edited on both sides: Declarations %+v, applied %q; want %+v (the identifiers in their form, whatever their reason), [links.cycle:b]",
 			declared.Declarations, declared.Acknowledged.IDs, want)
 	}
@@ -265,7 +266,7 @@ func TestBuildReadsTheImportRulesOfTheOwnFile(t *testing.T) {
 		conventions.Default(), snapshottest.Readings(t))
 	want := []snapshot.DeclaredValues{{Table: "imports", Key: "never", Name: "`never` import rules", Now: []string{"src/domain -> src/web"},
 		Before: []string{"src/domain -> src/adapters"}, Compared: true}}
-	if fmt.Sprintf("%#v", changed.Declarations) != fmt.Sprintf("%#v", want) {
+	if read(changed.Declarations) != fmt.Sprintf("%#v", want) {
 		t.Errorf("a rule changed: Declarations %+v, want %+v", changed.Declarations, want)
 	}
 }
@@ -335,7 +336,7 @@ func TestBuildReadsTheTestsTableOfTheOwnFile(t *testing.T) {
 	want := []snapshot.DeclaredValues{{Table: "tests", Key: "tests", Name: "test kind patterns",
 		Now:    []string{"e2e: e2e/**", "unit: **/*_test.go", "unit: tests/**", "smoke: smoke/**"},
 		Before: []string{"unit: **/*_test.go", "unit: tests/**", "e2e: e2e/**"}, Whole: true, Ordered: true, Compared: true, OrderChanged: true}}
-	if fmt.Sprintf("%#v", ordered.Declarations) != fmt.Sprintf("%#v", want) {
+	if read(ordered.Declarations) != fmt.Sprintf("%#v", want) {
 		t.Errorf("kinds reordered and one added: Declarations %+v, want %+v", ordered.Declarations, want)
 	}
 	if only := snapshot.Build(snapshottest.Files(nil, map[string]string{"src/a.ts": "a\n", ".plimsoll.toml": "[tests]\nunit = [\"tests/**\"]\n"}),
@@ -427,4 +428,70 @@ func FuzzTheOwnFile(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestDeclaredValuesSayWhatLoosens(t *testing.T) {
+	tracked := map[string]string{"src/a/x.ts": "a\n", "src/b/x.ts": "b\n", "src/c/x.ts": "c\n", "src/d/x.ts": "d\n"}
+	side := func(content string) map[string]string {
+		files := maps.Clone(tracked)
+		if content != "" {
+			files[".plimsoll.toml"] = content
+		}
+		return files
+	}
+	ban := func(fields string) string { return "[[banned]]\nname = \"todo\"\npattern = \"TODO\"\n" + fields }
+	cases := []struct {
+		name      string
+		base, now string
+		key       string
+		loosened  []string // nil: the key changed and nothing of it loosens
+	}{
+		{"test folders added", "[layout]\ntest_folders = [\"a\"]\n", "[layout]\ntest_folders = [\"b\"]\n", "test_folders", []string{"b"}},
+		{"test files removed", "[layout]\ntest_files = [\"*.x\", \"*.y\"]\n", "[layout]\ntest_files = [\"*.x\"]\n", "test_files", nil},
+		{"planning folders removed", "[layout]\nplanning_folders = [\"a\", \"b\"]\n", "[layout]\nplanning_folders = [\"b\", \"c\"]\n", "planning_folders", []string{"a"}},
+		{"planning files added", "", "[layout]\nplanning_files = [\"*.idea.md\"]\n", "planning_files", nil},
+		{"the default base set", "", "[defaults]\nbase = \"main\"\n", "base", []string{"main"}},
+		{"the default base changed", "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n", "base", []string{"develop", "main"}},
+		{"ignored folders added", "", "[ignore]\nfolders = [\"src/a\"]\n", "folders", []string{"src/a"}},
+		{"ignored files removed", "[ignore]\nfiles = [\"*.x\"]\n", "", "files", nil},
+		{"never rules added (membership)", "[imports]\nnever = [\"src/a -> src/b\"]\n", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "never", nil},
+		{"a never rule removed", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "[imports]\nnever = [\"src/a -> src/b\"]\n", "never", []string{"src/a -> src/c"}},
+		{"a first only rule for a folder", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/c -> src/b\"]\n", "only", nil},
+		{"an only rule widened (agent US-13b)", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/d\"]\n", "only", []string{"src/a -> src/d"}},
+		{"one of two only entries removed", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "[imports]\nonly = [\"src/a -> src/b\"]\n", "only", nil},
+		{"a folder's last only entry removed", "[imports]\nonly = [\"src/a -> src/b\", \"src/c -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\"]\n", "only", []string{"src/c -> src/b"}},
+		{"an item acknowledged", "[acknowledged]\n\"links.cycle:a\" = \"x\"\n", "[acknowledged]\n\"links.cycle:b\" = \"x\"\n", "acknowledged", []string{"links.cycle:b"}},
+		{"a ban added", "", ban(""), "banned", nil},
+		{"a ban removed", ban(""), "", "banned", []string{"todo"}},
+		{"an allowed path removed (commons)", ban("allowed = [\"src/a/**\", \"src/b/**\"]\n"), ban("allowed = [\"src/a/**\"]\n"), "banned", nil},
+		{"an allowed path added", ban("allowed = [\"src/a/**\"]\n"), ban("allowed = [\"src/a/**\", \"src/b/**\"]\n"), "banned", []string{"todo"}},
+		{"a files pattern added", ban("files = [\"src/a/**\"]\n"), ban("files = [\"src/a/**\", \"src/b/**\"]\n"), "banned", nil},
+		{"a files pattern removed", ban("files = [\"src/a/**\", \"src/b/**\"]\n"), ban("files = [\"src/a/**\"]\n"), "banned", []string{"todo"}},
+		{"files set where the code files were reached", ban(""), ban("files = [\"src/a/**\"]\n"), "banned", []string{"todo"}},
+		{"the pattern changed", ban(""), "[[banned]]\nname = \"todo\"\npattern = \"TODO|FIXME\"\n", "banned", []string{"todo"}},
+		{"the kinds changed", ban("kinds = [\"product\"]\n"), ban("kinds = [\"test\"]\n"), "banned", []string{"todo"}},
+		{"tests changed, no ban selects by test kind", "[tests]\nunit = [\"a/**\"]\n", "[tests]\nunit = [\"b/**\"]\n", "tests", nil},
+		{"tests changed while a ban selects by test kind", "[tests]\nunit = [\"a/**\"]\n" + ban("kinds = [\"unit\"]\n"),
+			"[tests]\nunit = [\"b/**\"]\n" + ban("kinds = [\"unit\"]\n"), "tests", []string{"unit: a/**", "unit: b/**"}},
+	}
+	for _, tc := range cases {
+		s := snapshot.Build(snapshottest.Files(side(tc.base), side(tc.now)), conventions.Default(), snapshottest.Readings(t))
+		at := slices.IndexFunc(s.Declarations, func(d snapshot.DeclaredValues) bool { return d.Key == tc.key })
+		if at < 0 {
+			t.Errorf("%s: Declarations %+v hold no %s", tc.name, s.Declarations, tc.key)
+			continue
+		}
+		if got := s.Declarations[at].Loosened; !slices.Equal(got, tc.loosened) {
+			t.Errorf("%s: Loosened = %q, want %q", tc.name, got, tc.loosened)
+		}
+	}
+}
+
+// read is the declarations as these tests compare them: what was read, without what loosens and how, which
+// TestDeclaredValuesSayWhatLoosens shows.
+func read(declared []snapshot.DeclaredValues) string {
+	for i := range declared {
+		declared[i].Loosened, declared[i].Loosens = nil, ""
+	}
+	return fmt.Sprintf("%#v", declared)
 }

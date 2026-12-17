@@ -143,7 +143,7 @@ func TestTheBannedTableIsComparedByNameAndCanonicalText(t *testing.T) {
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(map[string]string{".plimsoll.toml": base}, map[string]string{".plimsoll.toml": tc.now}), conventions.Default(), snapshottest.Readings(t))
 		tc.want.Table, tc.want.Key, tc.want.Name, tc.want.Whole, tc.want.Entries, tc.want.Compared = "banned", "banned", "banned entries", true, true, true
-		if fmt.Sprintf("%#v", s.Declarations) != fmt.Sprintf("%#v", []snapshot.DeclaredValues{tc.want}) {
+		if read(s.Declarations) != fmt.Sprintf("%#v", []snapshot.DeclaredValues{tc.want}) {
 			t.Errorf("%s: Declarations %+v, want %+v", tc.name, s.Declarations, tc.want)
 		}
 	}

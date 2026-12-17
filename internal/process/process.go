@@ -48,6 +48,9 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 		f.Notes = append(f.Notes, "working-note words in the name of an added Markdown file: "+s.NoteRule,
 			"added files matched by name (candidates): "+named)
 	}
+	if summary, notes := tightened(s); summary != "" {
+		f.Summaries, f.Notes = append(f.Summaries, summary), append(f.Notes, notes...)
+	}
 	f.Ran(answer.Kind(name, rulePlanning))
 	if (len(s.DeclaredLimits) > 0 || len(s.Declarations) > 0) && !s.OwnFileUnreadAtBase { // its own file, read on both sides
 		f.Ran(answer.Kind(name, ruleLimitChange))
@@ -184,43 +187,75 @@ func limitMarks(s snapshot.Snapshot) []answer.Mark {
 	return marks
 }
 
-// declarationMarks are the text keys of the repository's own file whose values differ, as sets, now and at the base,
-// and the tests table when its kinds stand in another order.
-// A key not read on either side is not compared.
+// declarationMarks are the text keys of the repository's own file whose values changed so that they can hide a mark,
+// each naming only the values that loosen. A key not read on either side is not compared.
 func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 	var marks []answer.Mark
-	for _, d := range s.Declarations {
-		added, removed := answer.Added(d.Before, d.Now), answer.Added(d.Now, d.Before)
-		if !d.Compared || len(added)+len(removed) == 0 && !d.OrderChanged && len(d.Changed) == 0 {
+	for _, d := range changedDeclarations(s) {
+		if len(d.Loosened) == 0 {
 			continue
 		}
-		named := slices.DeleteFunc(slices.Clone(added), func(v string) bool { return slices.Contains(d.Hidden, v) })
-		slices.Sort(named)
+		named := slices.DeleteFunc(slices.Clone(d.Loosened), func(v string) bool { return slices.Contains(d.Hidden, v) })
 		before := float64(len(d.Before))
-		unit := d.Name
-		switch {
-		case len(added)+len(removed) == 0 && !d.OrderChanged: // the same entries, a rule changed: the set itself did not
-			unit = fmt.Sprintf("rules of %d of the %s", len(d.Changed), d.Name)
-			if len(d.Changed) == 1 {
-				unit = "rule of 1 of the " + d.Name
-			}
-		case d.OrderChanged:
-			unit += " and the order of the kinds"
-		case len(d.Changed) == 1:
-			unit += " and the rule of 1 entry"
-		case len(d.Changed) > 1:
-			unit += fmt.Sprintf(" and the rules of %d entries", len(d.Changed))
-		}
 		marks = append(marks, answer.Mark{
 			ID:         answer.ID(name, ruleDeclarationChange, d.Key),
 			Change:     answer.New,
-			Subject:    answer.Subject{Kind: "file", Paths: []string{s.OwnFile}, Names: named, Unnamed: len(added) - len(named)},
+			Subject:    answer.Subject{Kind: "file", Paths: []string{s.OwnFile}, Names: named, Unnamed: len(d.Loosened) - len(named)},
 			Confidence: answer.Exact,
-			Measured:   answer.Measured{Value: float64(len(d.Now)), Before: &before, LimitSource: "any change", Unit: unit},
+			Measured:   answer.Measured{Value: float64(len(d.Now)), Before: &before, LimitSource: d.Loosens, Unit: d.Name},
 			Hint:       declarationHint(d, s.OwnFile),
 		})
 	}
 	return marks
+}
+
+// changedDeclarations are the declarations compared on both sides whose values, order or entries changed.
+func changedDeclarations(s snapshot.Snapshot) []snapshot.DeclaredValues {
+	return slices.DeleteFunc(slices.Clone(s.Declarations), func(d snapshot.DeclaredValues) bool {
+		return !d.Compared || len(answer.Added(d.Before, d.Now))+len(answer.Added(d.Now, d.Before)) == 0 && !d.OrderChanged && len(d.Changed) == 0
+	})
+}
+
+// tightened is the status line and the report's notes for the declarations that changed and loosen nothing, or
+// nothing when there are none.
+func tightened(s snapshot.Snapshot) (summary string, notes []string) {
+	var keys []string
+	for _, d := range changedDeclarations(s) {
+		if len(d.Loosened) > 0 {
+			continue
+		}
+		keys = append(keys, "the "+d.Name)
+		notes = append(notes, fmt.Sprintf("`%s`, %s changed, loosening nothing: %s", s.OwnFile, d.Name, whatChanged(d)))
+	}
+	if len(keys) == 0 {
+		return "", nil
+	}
+	return fmt.Sprintf("Declarations changed in `%s` that loosen nothing: %s; `report` lists them.", s.OwnFile, strings.Join(keys, ", ")), notes
+}
+
+// whatChanged names the values a declaration added and removed, the entries changed, and a new order of the kinds.
+func whatChanged(d snapshot.DeclaredValues) string {
+	var parts []string
+	for _, change := range []struct {
+		verb   string
+		values []string
+	}{{"added", answer.Added(d.Before, d.Now)}, {"removed", answer.Added(d.Now, d.Before)}, {"changed", d.Changed}} {
+		named := slices.DeleteFunc(slices.Clone(change.values), func(v string) bool { return slices.Contains(d.Hidden, v) })
+		slices.Sort(named)
+		phrase := answer.QuotedList(named[:min(len(named), snapshot.NamesShown)])
+		if left := len(change.values) - min(len(named), snapshot.NamesShown); left > 0 && len(named) > 0 {
+			phrase += fmt.Sprintf(" and %d more", left)
+		} else if left > 0 {
+			phrase = answer.Agree(left, "value that is no plain name", "values that are no plain names")
+		}
+		if len(change.values) > 0 {
+			parts = append(parts, change.verb+" "+phrase)
+		}
+	}
+	if d.OrderChanged {
+		parts = append(parts, "the order of the kinds")
+	}
+	return strings.Join(parts, "; ")
 }
 
 func declarationHint(d snapshot.DeclaredValues, ownFile string) string {

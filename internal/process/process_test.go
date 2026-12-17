@@ -247,72 +247,6 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		}},
 		{"a limit unchanged", ruleLimitChange, "[limits]\nfile_lines = 1500\n", "[limits]\nfile_lines = 1500\n", nil},
 		{"no file", ruleLimitChange, "", "", nil},
-		{"folders added and removed", ruleDeclarationChange, layout("test_folders = [\"old\", \"checks\"]\n"), layout("test_folders = [\"checks\", \"e2e\"]\n"),
-			[]string{"This change altered the test folders declared in `.plimsoll.toml`: added `e2e`, removed 1; 2 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"names declared in a new file", ruleDeclarationChange, "", layout("test_files = [\"*_spec.rb\", \"*IT.java\"]\n"),
-			[]string{"This change altered the test files declared in `.plimsoll.toml`: added `*IT.java`, `*_spec.rb`; 2 declared now, 0 at the base. A declaration makes no area worse."}},
-		{"a key removed", ruleDeclarationChange, layout("test_folders = [\"checks\"]\n"), "[limits]\nfile_lines = 1500\n",
-			[]string{"This change altered the test folders declared in `.plimsoll.toml`: removed 1; 0 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"planning paths declared", ruleDeclarationChange, "", layout("planning_folders = [\"backlog\"]\nplanning_files = [\"*.idea.md\"]\n"), []string{
-			"This change altered the planning folders declared in `.plimsoll.toml`: added `backlog`; 1 declared now, 0 at the base. A declaration makes no area worse.",
-			"This change altered the planning files declared in `.plimsoll.toml`: added `*.idea.md`; 1 declared now, 0 at the base. A declaration makes no area worse.",
-		}},
-		{"reordered", ruleDeclarationChange, layout("test_folders = [\"a\", \"b\"]\n"), layout("test_folders = [\"b\", \"a\"]\n"), nil},
-		{"written another way", ruleDeclarationChange, layout("test_folders = [\"checks/\"]\n"), layout("test_folders = [\"./checks\"]\n"), nil},
-		{"a value without its form added", ruleDeclarationChange, layout("test_folders = [\"checks\"]\n"), layout("test_folders = [\"checks\", \"a`b\"]\n"), nil},
-		{"the default base changed", ruleDeclarationChange, "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n",
-			[]string{"This change altered the default base declared in `.plimsoll.toml`: added `develop`, removed 1; 1 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"not read at the base", ruleDeclarationChange, layout("test_folders = 3\n"), layout("test_folders = [\"checks\"]\n"), nil},
-		{"six ignored files, five named", ruleDeclarationChange, "", "[ignore]\nfiles = [\"a.x\", \"b.x\", \"c.x\", \"d.x\", \"e.x\", \"f.x\"]\n",
-			[]string{"This change altered the ignored files declared in `.plimsoll.toml`: added `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more; 6 declared now, 0 at the base. A declaration makes no area worse."}},
-		{"seven acknowledged items, five named", ruleDeclarationChange, "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
-			"[acknowledged]\n" + acknowledgedLines("a", "b", "c", "d", "e", "f", "g"),
-			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: added `links.cycle:a`, `links.cycle:b`, `links.cycle:c`, `links.cycle:d`, `links.cycle:e` and 2 more, removed 1; 7 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"a table added", ruleDeclarationChange, "", "[acknowledged]\n" + acknowledgedLines("a"),
-			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: added `links.cycle:a`; 1 declared now, 0 at the base. A declaration makes no area worse."}},
-		{"an import rule loosened", ruleDeclarationChange, "[imports]\nnever = [\"src/domain -> src/adapters\"]\n", "[imports]\nnever = [\"./src/domain/ -> src/web\"]\n",
-			[]string{"This change altered the `never` import rules declared in `.plimsoll.toml`: added `src/domain -> src/web`, removed 1; 1 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"an entry with a space added, never printed", ruleDeclarationChange, "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
-			"[acknowledged]\n\"links.cycle:z\" = \"x\"\n\"links.cycle:My File.ts\" = \"kept\"\n\"links.cycle:a\" = \"x\"\n",
-			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: added `links.cycle:a` and 1 that is no plain name; 3 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"only an entry with a space removed", ruleDeclarationChange, "[acknowledged]\n\"links.cycle:My File.ts\" = \"kept\"\n\"links.cycle:a\" = \"x\"\n",
-			"[acknowledged]\n\"links.cycle:a\" = \"x\"\n",
-			[]string{"This change altered the acknowledged items declared in `.plimsoll.toml`: removed 1; 1 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a reason edited", ruleDeclarationChange, "[acknowledged]\n\"links.cycle:a\" = \"x\"\n", "[acknowledged]\n\"links.cycle:a\" = \"\"\n", nil},
-		{"a pattern added to a kind", ruleDeclarationChange, "[tests]\nunit = [\"**/*_test.go\"]\n", "[tests]\nunit = [\"**/*_test.go\", \"tests/**\"]\n",
-			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: added `unit: tests/**`; 2 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"a pattern moved between kinds", ruleDeclarationChange, "[tests]\nunit = [\"a/**\", \"b/**\"]\ne2e = [\"c/**\"]\n", "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\", \"b/**\"]\n",
-			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: added `e2e: b/**`, removed 1; 3 declared now, 3 at the base. A declaration makes no area worse."}},
-		{"kinds swapped", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n", "[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n",
-			[]string{"This change altered the test kind patterns and the order of the kinds declared in `.plimsoll.toml`; 2 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a kind appended", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\n", "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n",
-			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: added `e2e: c/**`; 2 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"a kind added before a swap", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n", "[tests]\nsmoke = [\"s/**\"]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n",
-			[]string{"This change altered the test kind patterns and the order of the kinds declared in `.plimsoll.toml`: added `smoke: s/**`; 3 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a kind deleted", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n", "[tests]\nunit = [\"a/**\"]\n",
-			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: removed 1; 1 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a kind's patterns reordered", ruleDeclarationChange, "[tests]\nunit = [\"a/**\", \"b/**\"]\n", "[tests]\nunit = [\"b/**\", \"a/**\"]\n", nil},
-		{"the table removed now", ruleDeclarationChange, "[tests]\nunit = [\"a/**\"]\n", "[limits]\nfile_lines = 1500\n",
-			[]string{"This change altered the test kind patterns declared in `.plimsoll.toml`: removed 1; 0 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"a ban added, one changed in its pattern only, one removed", ruleDeclarationChange,
-			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
-			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
-			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`, removed 1; 2 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a ban's pattern changed and nothing else", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\n", "[[banned]]\nname = \"a\"\npattern = \"z\"\n",
-			[]string{"This change altered the rule of 1 of the banned entries declared in `.plimsoll.toml`; 1 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"two bans' patterns changed and nothing else", ruleDeclarationChange,
-			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"b\"\npattern = \"y\"\n",
-			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"b\"\npattern = \"w\"\n",
-			[]string{"This change altered the rules of 2 of the banned entries declared in `.plimsoll.toml`; 2 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a ban removed while another's name is doubled", ruleDeclarationChange,
-			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
-			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"a\"\npattern = \"x\"\n",
-			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: removed 1; 1 declared now, 2 at the base. A declaration makes no area worse."}},
-		{"a doubled name made one, a ban added", ruleDeclarationChange,
-			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"a\"\npattern = \"x\"\n",
-			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
-			[]string{"This change altered the banned entries and the rule of 1 entry declared in `.plimsoll.toml`: added `new`; 2 declared now, 1 at the base. A declaration makes no area worse."}},
-		{"a ban's reason edited", ruleDeclarationChange, "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"r\"\n", "[[banned]]\nname = \"a\"\npattern = \"x\"\nreason = \"s\"\n", nil},
 	}
 	for _, tc := range cases {
 		s, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))
@@ -336,69 +270,7 @@ func TestAChangeToTheRepositorysOwnFileIsMarked(t *testing.T) {
 		}
 	}
 
-	swapped, swappedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n"), files("[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n")))
-	for _, mark := range swappedFindings.Marks {
-		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
-			evidence := strings.Join(Detector{}.Explain(swapped, mark), "\n")
-			if !strings.Contains(evidence, "at the base, 1 of 2: `unit: a/**`\nat the base, 2 of 2: `e2e: c/**`") || !strings.Contains(evidence, "now, 1 of 2: `e2e: c/**`\nnow, 2 of 2: `unit: a/**`") {
-				t.Errorf("kinds swapped: evidence %q, want both sides in their order", evidence)
-			}
-		}
-	}
-
-	changed, changedFindings := detect(t, snapshottest.Files(files("[[banned]]\nname = \"a\"\npattern = \"x\"\n"), files("[[banned]]\nname = \"a\"\npattern = \"z\"\n")))
-	at := slices.IndexFunc(changedFindings.Marks, func(m answer.Mark) bool { return answer.RuleOf(m.ID) == ruleDeclarationChange })
-	if at < 0 {
-		t.Fatalf("a ban's pattern changed: marks %v, want a declaration change", changedFindings.Marks)
-	}
-	if evidence := strings.Join(Detector{}.Explain(changed, changedFindings.Marks[at]), "\n"); !strings.Contains(evidence, "`.plimsoll.toml` `[[banned]]` at the base: 1 entry") || !strings.Contains(evidence, "changed: `a`") {
-		t.Errorf("a ban's pattern changed: evidence %q, want the table as a list of tables and the entry that changed", evidence)
-	}
-
-	added, addedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\n"), files("[tests]\nunit = [\"a/**\", \"b/**\"]\n")))
-	for _, mark := range addedFindings.Marks {
-		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
-			evidence := strings.Join(Detector{}.Explain(added, mark), "\n")
-			if !strings.Contains(evidence, "at the base, 1 of 1: `unit: a/**`\nnow, 1 of 2: `unit: a/**`\nnow, 2 of 2: `unit: b/**`") {
-				t.Errorf("a pattern added: evidence %q, want both sides in their order", evidence)
-			}
-		}
-	}
-
-	s, f := detect(t, snapshottest.Files(files(layout("test_folders = [\"old\", \"checks\"]\n")), files(layout("test_folders = [\"checks\", \"e2e\"]\n"))))
-	var m answer.Mark
-	for _, mark := range f.Marks {
-		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
-			m = mark
-		}
-	}
-	two := 2.0
-	want := answer.Mark{
-		ID: "process.declaration-change:test_folders", Change: answer.New, Confidence: answer.Exact,
-		Subject:  answer.Subject{Kind: "file", Paths: []string{".plimsoll.toml"}, Names: []string{"e2e"}},
-		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "any change", Unit: "test folders"},
-		Hint:     "compare `[layout]` `test_folders` of `.plimsoll.toml` at the base and now.",
-	}
-	if snapshottest.Encoded(t, m) != snapshottest.Encoded(t, want) {
-		t.Errorf("the mark of changed test folders = %+v, want %+v", m, want)
-	}
-	evidence := []string{
-		"`.plimsoll.toml` `[layout]` `test_folders` at the base: `old`, `checks`", "`.plimsoll.toml` `[layout]` `test_folders` now: `checks`, `e2e`",
-		"added: `e2e`", "removed: `old`",
-	}
-	if got := (Detector{}).Explain(s, m); !slices.Equal(got, evidence) {
-		t.Errorf("the evidence = %q, want %q", got, evidence)
-	}
-
-	s, f = detect(t, snapshottest.Files(files("[acknowledged]\n"+acknowledgedLines("a", "z")), files("[acknowledged]\n"+acknowledgedLines("a", "b", "c"))))
-	at = slices.IndexFunc(f.Marks, func(m answer.Mark) bool { return m.ID == "process.declaration-change:acknowledged" })
-	tableEvidence := []string{"`.plimsoll.toml` `[acknowledged]` at the base: 2 entries", "`.plimsoll.toml` `[acknowledged]` now: 3 entries",
-		"added: `links.cycle:b`", "added: `links.cycle:c`", "removed: `links.cycle:z`"}
-	if at < 0 || f.Marks[at].Hint != "compare the `[acknowledged]` table of `.plimsoll.toml` at the base and now." || !slices.Equal((Detector{}).Explain(s, f.Marks[at]), tableEvidence) {
-		t.Errorf("the acknowledged table changed: marks %+v; want its own mark with the table's hint and evidence %q", f.Marks, tableEvidence)
-	}
-
-	_, f = detect(t, snapshottest.Files(files(layout("test_folders = 3\n")), files(layout("test_folders = [\"checks\"]\n"))))
+	_, f := detect(t, snapshottest.Files(files(layout("test_folders = 3\n")), files(layout("test_folders = [\"checks\"]\n"))))
 	if entry := "`.plimsoll.toml`: `test_folders` could not be read at the base, so a change to it is not marked"; !slices.Contains(f.NotAnalysed, entry) {
 		t.Errorf("a key not read at the base: not analysed %q, want %q", f.NotAnalysed, entry)
 	}
@@ -466,5 +338,183 @@ func TestTheProcessRulesThatRan(t *testing.T) {
 	}
 	if _, f := detect(t, unread); !slices.Equal(f.RanRules, []string{"process.planning-file"}) {
 		t.Errorf("an own file not read at the base: ran %q, want the planning rule alone", f.RanRules)
+	}
+}
+
+func TestALooseningDeclarationStaysAMarkNamingWhatItLoosens(t *testing.T) {
+	files := func(own string) map[string]string {
+		f := map[string]string{"src/a/x.ts": "a\n", "src/b/x.ts": "b\n", "src/d/x.ts": "d\n", "checks/h.ts": "a\n"}
+		if own != "" {
+			f[".plimsoll.toml"] = own
+		}
+		return f
+	}
+	layout := func(lines string) string { return "[layout]\n" + lines }
+	byKind := "[[banned]]\nname = \"todo\"\npattern = \"TODO\"\nkinds = [\"unit\"]\n"
+	cases := []struct {
+		name, base, now string
+		sentence        string
+	}{
+		{"folders added and removed", layout("test_folders = [\"old\", \"checks\"]\n"), layout("test_folders = [\"checks\", \"e2e\"]\n"),
+			"This change loosened the test folders declared in `.plimsoll.toml`: `e2e` (a folder added takes its code out of the product checks); 2 declared now, 2 at the base. A declaration makes no area worse."},
+		{"a planning folder removed", layout("planning_folders = [\"backlog\", \"notes\"]\n"), layout("planning_folders = [\"notes\"]\n"),
+			"This change loosened the planning folders declared in `.plimsoll.toml`: `backlog` (a folder removed stops marking its files as planning records); 1 declared now, 2 at the base. A declaration makes no area worse."},
+		{"the default base changed", "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n",
+			"This change loosened the default base declared in `.plimsoll.toml`: `develop`, `main` (a question that names no base compares with another commit); 1 declared now, 1 at the base. A declaration makes no area worse."},
+		{"six ignored files, five named", "", "[ignore]\nfiles = [\"a.x\", \"b.x\", \"c.x\", \"d.x\", \"e.x\", \"f.x\"]\n",
+			"This change loosened the ignored files declared in `.plimsoll.toml`: `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more (a pattern added takes its files out of every check); 6 declared now, 0 at the base. A declaration makes no area worse."},
+		{"seven acknowledged items, five named", "[acknowledged]\n\"links.cycle:z\" = \"x\"\n", "[acknowledged]\n" + acknowledgedLines("a", "b", "c", "d", "e", "f", "g"),
+			"This change loosened the acknowledged items declared in `.plimsoll.toml`: `links.cycle:a`, `links.cycle:b`, `links.cycle:c`, `links.cycle:d`, `links.cycle:e` and 2 more (an item added keeps its standing mark out of the answer); 7 declared now, 1 at the base. A declaration makes no area worse."},
+		{"an entry with a space added, never printed", "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
+			"[acknowledged]\n\"links.cycle:z\" = \"x\"\n\"links.cycle:My File.ts\" = \"kept\"\n\"links.cycle:a\" = \"x\"\n",
+			"This change loosened the acknowledged items declared in `.plimsoll.toml`: `links.cycle:a` and 1 that is no plain name (an item added keeps its standing mark out of the answer); 3 declared now, 1 at the base. A declaration makes no area worse."},
+		{"a never rule replaced", "[imports]\nnever = [\"src/a -> src/b\"]\n", "[imports]\nnever = [\"./src/a/ -> src/d\"]\n",
+			"This change loosened the `never` import rules declared in `.plimsoll.toml`: `src/a -> src/b` (a rule removed allows its imports); 1 declared now, 1 at the base. A declaration makes no area worse."},
+		{"an only rule widened (agent US-13b)", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/d\"]\n",
+			"This change loosened the `only` import rules declared in `.plimsoll.toml`: `src/a -> src/d` (an entry added to a folder's rule, or a folder's last entry removed, allows more imports); 2 declared now, 1 at the base. A declaration makes no area worse."},
+		{"a ban added, one changed in its pattern only, one removed",
+			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
+			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
+			"This change loosened the banned entries declared in `.plimsoll.toml`: `a`, `gone` (an entry removed, or changed so that it may reach less); 2 declared now, 2 at the base. A declaration makes no area worse."},
+		{"an allowed path added", "[[banned]]\nname = \"a\"\npattern = \"x\"\nallowed = [\"src/a/**\"]\n", "[[banned]]\nname = \"a\"\npattern = \"x\"\nallowed = [\"src/a/**\", \"src/b/**\"]\n",
+			"This change loosened the banned entries declared in `.plimsoll.toml`: `a` (an entry removed, or changed so that it may reach less); 1 declared now, 1 at the base. A declaration makes no area worse."},
+		{"a test kind changed while a ban selects by kind", "[tests]\nunit = [\"a/**\"]\n" + byKind, "[tests]\nunit = [\"a/**\", \"b/**\"]\n" + byKind,
+			"This change loosened the test kind patterns declared in `.plimsoll.toml`: `unit: b/**` (a changed test kind changes what a `[[banned]]` entry that selects by kind reaches); 2 declared now, 1 at the base. A declaration makes no area worse."},
+	}
+	for _, tc := range cases {
+		s, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))
+		var got []string
+		for _, m := range f.Marks {
+			if answer.RuleOf(m.ID) != ruleDeclarationChange {
+				continue
+			}
+			if m.Change != answer.New || m.Confidence != answer.Exact || len(Detector{}.Explain(s, m)) == 0 {
+				t.Errorf("%s: mark %+v, want a new exact mark with evidence", tc.name, m)
+			}
+			got = append(got, Detector{}.Wording(m))
+			fitted := m // as the answer's fit leaves it: the names a sentence names, the rest counted
+			fitted.Subject.Names = m.Subject.Names[:min(len(m.Subject.Names), snapshot.NamesShown)]
+			fitted.Subject.NamesLeft += len(m.Subject.Names) - len(fitted.Subject.Names)
+			if sentence := (Detector{}).Wording(fitted); sentence != got[len(got)-1] {
+				t.Errorf("%s: fitted sentence %q, want %q", tc.name, sentence, got[len(got)-1])
+			}
+		}
+		if !slices.Equal(got, []string{tc.sentence}) || len(f.Summaries) != 0 {
+			t.Errorf("%s: sentences %q, summaries %q; want %q and none", tc.name, got, f.Summaries, tc.sentence)
+		}
+	}
+	swapped, swappedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n"+byKind), files("[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n"+byKind)))
+	for _, mark := range swappedFindings.Marks {
+		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
+			evidence := strings.Join(Detector{}.Explain(swapped, mark), "\n")
+			if !strings.Contains(evidence, "at the base, 1 of 2: `unit: a/**`\nat the base, 2 of 2: `e2e: c/**`") || !strings.Contains(evidence, "now, 1 of 2: `e2e: c/**`\nnow, 2 of 2: `unit: a/**`") {
+				t.Errorf("kinds swapped: evidence %q, want both sides in their order", evidence)
+			}
+		}
+	}
+
+	changed, changedFindings := detect(t, snapshottest.Files(files("[[banned]]\nname = \"a\"\npattern = \"x\"\n"), files("[[banned]]\nname = \"a\"\npattern = \"z\"\n")))
+	at := slices.IndexFunc(changedFindings.Marks, func(m answer.Mark) bool { return answer.RuleOf(m.ID) == ruleDeclarationChange })
+	if at < 0 {
+		t.Fatalf("a ban's pattern changed: marks %v, want a declaration change", changedFindings.Marks)
+	}
+	if evidence := strings.Join(Detector{}.Explain(changed, changedFindings.Marks[at]), "\n"); !strings.Contains(evidence, "`.plimsoll.toml` `[[banned]]` at the base: 1 entry") || !strings.Contains(evidence, "changed: `a`") {
+		t.Errorf("a ban's pattern changed: evidence %q, want the table as a list of tables and the entry that changed", evidence)
+	}
+
+	added, addedFindings := detect(t, snapshottest.Files(files("[tests]\nunit = [\"a/**\"]\n"+byKind), files("[tests]\nunit = [\"a/**\", \"b/**\"]\n"+byKind)))
+	for _, mark := range addedFindings.Marks {
+		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
+			evidence := strings.Join(Detector{}.Explain(added, mark), "\n")
+			if !strings.Contains(evidence, "at the base, 1 of 1: `unit: a/**`\nnow, 1 of 2: `unit: a/**`\nnow, 2 of 2: `unit: b/**`") {
+				t.Errorf("a pattern added: evidence %q, want both sides in their order", evidence)
+			}
+		}
+	}
+
+	s, f := detect(t, snapshottest.Files(files(layout("test_folders = [\"old\", \"checks\"]\n")), files(layout("test_folders = [\"checks\", \"e2e\"]\n"))))
+	var m answer.Mark
+	for _, mark := range f.Marks {
+		if answer.RuleOf(mark.ID) == ruleDeclarationChange {
+			m = mark
+		}
+	}
+	two := 2.0
+	want := answer.Mark{
+		ID: "process.declaration-change:test_folders", Change: answer.New, Confidence: answer.Exact,
+		Subject:  answer.Subject{Kind: "file", Paths: []string{".plimsoll.toml"}, Names: []string{"e2e"}},
+		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "a folder added takes its code out of the product checks", Unit: "test folders"},
+		Hint:     "compare `[layout]` `test_folders` of `.plimsoll.toml` at the base and now.",
+	}
+	if snapshottest.Encoded(t, m) != snapshottest.Encoded(t, want) {
+		t.Errorf("the mark of changed test folders = %+v, want %+v", m, want)
+	}
+	evidence := []string{
+		"`.plimsoll.toml` `[layout]` `test_folders` at the base: `old`, `checks`", "`.plimsoll.toml` `[layout]` `test_folders` now: `checks`, `e2e`",
+		"added: `e2e`", "removed: `old`",
+	}
+	if got := (Detector{}).Explain(s, m); !slices.Equal(got, evidence) {
+		t.Errorf("the evidence = %q, want %q", got, evidence)
+	}
+
+	s, f = detect(t, snapshottest.Files(files("[acknowledged]\n"+acknowledgedLines("a", "z")), files("[acknowledged]\n"+acknowledgedLines("a", "b", "c"))))
+	at = slices.IndexFunc(f.Marks, func(m answer.Mark) bool { return m.ID == "process.declaration-change:acknowledged" })
+	tableEvidence := []string{"`.plimsoll.toml` `[acknowledged]` at the base: 2 entries", "`.plimsoll.toml` `[acknowledged]` now: 3 entries",
+		"added: `links.cycle:b`", "added: `links.cycle:c`", "removed: `links.cycle:z`"}
+	if at < 0 || f.Marks[at].Hint != "compare the `[acknowledged]` table of `.plimsoll.toml` at the base and now." || !slices.Equal((Detector{}).Explain(s, f.Marks[at]), tableEvidence) {
+		t.Errorf("the acknowledged table changed: marks %+v; want its own mark with the table's hint and evidence %q", f.Marks, tableEvidence)
+	}
+}
+
+func TestADeclarationThatOnlyTightensIsALineNotAMark(t *testing.T) {
+	files := func(own string) map[string]string {
+		f := map[string]string{"src/a/x.ts": "a\n", "src/b/x.ts": "b\n", "src/c/x.ts": "c\n"}
+		if own != "" {
+			f[".plimsoll.toml"] = own
+		}
+		return f
+	}
+	ban := func(fields string) string { return "[[banned]]\nname = \"todo\"\npattern = \"TODO\"\n" + fields }
+	cases := []struct {
+		name, base, now string
+		summary         string
+		notes           []string
+	}{
+		{"never rules added (membership-studio-app)", "[imports]\nnever = [\"src/a -> src/b\"]\n", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\", \"src/b -> src/c\"]\n",
+			"Declarations changed in `.plimsoll.toml` that loosen nothing: the `never` import rules; `report` lists them.",
+			[]string{"`.plimsoll.toml`, `never` import rules changed, loosening nothing: added `src/a -> src/c`, `src/b -> src/c`"}},
+		{"an allowed path removed (commons)", ban("allowed = [\"src/a/**\", \"src/b/**\"]\n"), ban("allowed = [\"src/a/**\"]\n"),
+			"Declarations changed in `.plimsoll.toml` that loosen nothing: the banned entries; `report` lists them.",
+			[]string{"`.plimsoll.toml`, banned entries changed, loosening nothing: changed `todo`"}},
+		{"planning paths declared, a ban added and a test kind reordered", "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n",
+			"[layout]\nplanning_folders = [\"backlog\"]\nplanning_files = [\"*.idea.md\"]\n[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n" + ban(""),
+			"Declarations changed in `.plimsoll.toml` that loosen nothing: the planning folders, the planning files, the banned entries, the test kind patterns; `report` lists them.",
+			[]string{"`.plimsoll.toml`, planning folders changed, loosening nothing: added `backlog`",
+				"`.plimsoll.toml`, planning files changed, loosening nothing: added `*.idea.md`",
+				"`.plimsoll.toml`, banned entries changed, loosening nothing: added `todo`",
+				"`.plimsoll.toml`, test kind patterns changed, loosening nothing: the order of the kinds"}},
+		{"a test folder removed and an only entry of two removed", "[layout]\ntest_folders = [\"src/c\"]\n[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/c\"]\n",
+			"[imports]\nonly = [\"src/a -> src/b\"]\n",
+			"Declarations changed in `.plimsoll.toml` that loosen nothing: the test folders, the `only` import rules; `report` lists them.",
+			[]string{"`.plimsoll.toml`, test folders changed, loosening nothing: removed `src/c`",
+				"`.plimsoll.toml`, `only` import rules changed, loosening nothing: removed `src/a -> src/c`"}},
+	}
+	for _, tc := range cases {
+		_, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))
+		if marks := marksOf(f, ruleDeclarationChange); len(marks) != 0 {
+			t.Errorf("%s: marks %+v, want none", tc.name, marks)
+		}
+		if !slices.Equal(f.Summaries, []string{tc.summary}) {
+			t.Errorf("%s: Summaries = %q, want %q", tc.name, f.Summaries, tc.summary)
+		}
+		for _, note := range tc.notes {
+			if !slices.Contains(f.Notes, note) {
+				t.Errorf("%s: Notes = %q, want %q among them", tc.name, f.Notes, note)
+			}
+		}
+	}
+	_, same := detect(t, snapshottest.Files(files(ban("reason = \"r\"\n")), files(ban("reason = \"s\"\n"))))
+	if len(same.Summaries)+len(marksOf(same, ruleDeclarationChange)) != 0 {
+		t.Errorf("a reason edited: summaries %q, marks %+v; want neither", same.Summaries, same.Marks)
 	}
 }

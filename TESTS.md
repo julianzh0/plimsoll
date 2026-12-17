@@ -272,6 +272,8 @@ runs: scan
 | `TestProcessRunsWithoutALanguageEntry` | `internal/process/process_test.go` | unit | — | — |
 | `TestProcessWordingStandingAndEvidence` | `internal/process/process_test.go` | unit | — | — |
 | `TestAChangeToTheRepositorysOwnFileIsMarked` | `internal/process/process_test.go` | unit | — | G-2 |
+| `TestALooseningDeclarationStaysAMarkNamingWhatItLoosens` | `internal/process/process_test.go` | unit | — | G-2 |
+| `TestADeclarationThatOnlyTightensIsALineNotAMark` | `internal/process/process_test.go` | unit | — | — |
 | `TestTheProcessRulesThatRan` | `internal/process/process_test.go` | unit | — | — |
 | `TestDefinedTwiceCountsLinesThatAreNotCommentedOut` | `internal/settings/settings_test.go` | unit | — | — |
 | `TestComposeOnlyMarks` | `internal/settings/settings_test.go` | unit | — | — |
@@ -398,6 +400,7 @@ runs: scan
 | `TestRewriteMacrosKeepsOffsetsAndRewritesWholeNames` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestRewriteMacrosTakesTimeThatGrowsWithTheFile` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestBuildReadsTheTextKeysOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
+| `TestDeclaredValuesSayWhatLoosens` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestTheOwnFileIgnoresFoldersAndFiles` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestBuildReadsTheAcknowledgedTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestBuildReadsTheImportRulesOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |

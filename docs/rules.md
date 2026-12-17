@@ -57,7 +57,7 @@ What it could not see is always named under "not analysed".
 | `process.planning-file:<path>` | a file under a planning or review path (below, and those `.plimsoll.toml` declares) is tracked now and was not at the base; or a Markdown file the change added has a working-note name (below; candidate) | repositories hold no planning records; for a name, notes about one change do not belong in the merged repository |
 | `process.doc-churn:repository` | over the commits since the base, documentation churn is above product plus test churn | documentation above code |
 | `process.limit-change:<key>` | `.plimsoll.toml` sets a limit to another value now than at the base, so a change that raised a limit to clear a mark says so | any change |
-| `process.declaration-change:<key>` | `.plimsoll.toml` declares other values under a key of `[layout]`, `[ignore]`, `[imports]` or `[defaults]`, other entries in `[acknowledged]` (the key is then `acknowledged`), or other kinds, patterns or an other order of kinds in `[tests]` (the key is then `tests`), or other entries in `[[banned]]`, by name or by any key but `reason` (the key is then `banned`), now than at the base; editing only a reason, or the order of one kind's patterns, is no change | any change |
+| `process.declaration-change:<key>` | `.plimsoll.toml` changed a key of `[layout]`, `[ignore]`, `[imports]` or `[defaults]`, the `[acknowledged]` table (the key is then `acknowledged`), the `[tests]` table (`tests`) or the `[[banned]]` entries (`banned`) since the base so that it can hide a mark ([loosening declarations](#loosening-declarations)); the mark names only the values that loosen. A change that loosens nothing is one `status` line naming its keys, and `report`'s process notes say what changed; editing only a reason, or the order of one kind's patterns, is no change | the key's way to hide a mark |
 | `banned.occurrence:<entry>:<path>` | a line of a file a `[[banned]]` entry of `.plimsoll.toml` reaches matches the entry's pattern, in the code or the comments as the entry says (below); new when the base had no such line in the file, grown when the head has more lines of one text than the base, standing when none is new, resolved when none is left (candidate) | the `[[banned]]` table of `.plimsoll.toml` |
 | `settings.defined-twice:<NAME>` | a name on two or more lines of `.env.example` that are not commented out (candidate) | plimsoll's rule: one name, one setting |
 | `settings.compose-only:<NAME>` | a compose `environment` key that takes its value from the host (no value, or `$`) and that `.env.example` does not name (candidate) | the three lists agree |
@@ -90,6 +90,22 @@ to stay within its size ([answer size](guarantees.md#answer-size)).
 | functions | `shape.function-complexity` | `shape.function-nesting`, `shape.copied-test` |
 | settings | `settings.defined-twice` | `settings.compose-only`, `shape.settings` |
 | process | `process.planning-file`, `process.limit-change` | `process.declaration-change`, `process.doc-churn`, `banned.occurrence` |
+
+### Loosening declarations
+
+A change to `.plimsoll.toml` is a `process.declaration-change` mark only for the values that can hide a mark:
+
+| Key | Loosens |
+|---|---|
+| `[layout]` `test_folders`, `test_files` | a value added: its code leaves the product checks |
+| `[layout]` `planning_folders`, `planning_files` | a value removed: its files are no longer planning records |
+| `[defaults]` `base` | any change: a question that names no base compares with another commit |
+| `[ignore]` `folders`, `files` | a value added: its files leave every check |
+| `[imports]` `never` | a rule removed |
+| `[imports]` `only` | an entry added to a folder that had an `only` rule at the base, or a folder's last entry removed; a first rule for a folder, or one of several entries removed, tightens |
+| `[acknowledged]` | an identifier added, the widened form included |
+| `[[banned]]` | an entry removed; or changed in any key but `reason`, except removing `allowed` paths and adding `files` patterns to an entry that had `files`. A changed `pattern` loosens whatever its text, since a narrowed regular expression cannot be told from a wider one by its text; setting or dropping `files` changes what the entry reaches, so it loosens too. A name shared by several entries, none of which applies, loosens when its entries change at all |
+| `[tests]` | any change, only while a `[[banned]]` entry on either side selects files by a declared test kind |
 
 ### Planning and review paths
 
@@ -317,4 +333,4 @@ reason = "logging goes through src/log"
 - Not seen: a TypeScript or JavaScript regex literal that holds a backtick makes the rest of the file read as a
   string, so neither view sees anything after it; regex literal bodies, JSX text and preprocessor lines read as code;
   string contents, Python docstrings included, are in neither view.
-- A change to an entry's name or to any key but `reason` is a `process.declaration-change:banned` mark.
+- A change that makes an entry reach less ([loosening declarations](#loosening-declarations)) is a `process.declaration-change:banned` mark.

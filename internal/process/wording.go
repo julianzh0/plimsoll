@@ -33,34 +33,32 @@ func (Detector) Wording(m answer.Mark) string {
 			bare(*m.Measured.Before, unit), withUnit(m.Measured.Value, unit), m.Subject.Paths[0], bare(*m.Measured.Limit, unit))
 	case ruleDeclarationChange:
 		now, before := int(m.Measured.Value), int(*m.Measured.Before)
-		var parts []string
-		var unnamed string
-		if m.Subject.Unnamed > 0 {
-			unnamed = fmt.Sprintf(" and %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1])
-		}
-		added, named := m.Subject.Names, len(m.Subject.Names)+m.Subject.NamesLeft
-		switch shown := added[:min(len(added), snapshot.NamesShown)]; {
-		case named > len(shown):
-			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(shown), named-len(shown)+m.Subject.Unnamed))
-		case len(added) > 0:
-			parts = append(parts, "added "+answer.QuotedList(added)+unnamed)
-		case m.Subject.Unnamed > 0:
-			parts = append(parts, fmt.Sprintf("added %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1]))
-		}
-		if removed := before + named + m.Subject.Unnamed - now; removed > 0 {
-			parts = append(parts, fmt.Sprintf("removed %d", removed))
-		}
-		what := ""
-		if len(parts) > 0 {
-			what = ": " + strings.Join(parts, ", ")
-		}
-		return fmt.Sprintf("This change altered the %s declared in `%s`%s; %d declared now, %d at the base. A declaration makes no area worse.",
-			m.Measured.Unit, m.Subject.Paths[0], what, now, before)
+		return fmt.Sprintf("This change loosened the %s declared in `%s`: %s (%s); %d declared now, %d at the base. A declaration makes no area worse.",
+			m.Measured.Unit, m.Subject.Paths[0], loosenedNames(m.Subject), m.Measured.LimitSource, now, before)
 	case ruleDocChurn:
 		return fmt.Sprintf("Documentation churn since the base, summed over its commits, is %s, above product plus test churn of %s; the footprint counts the net change instead.",
 			answer.Plural(int(m.Measured.Value), "line"), answer.Plural(int(*m.Measured.Limit), "line"))
 	}
 	return m.ID
+}
+
+// loosenedNames names a mark's loosened values: the first shown, then the count of the others and of those that are no
+// plain name.
+func loosenedNames(subject answer.Subject) string {
+	unnamed := ""
+	if subject.Unnamed > 0 {
+		unnamed = fmt.Sprintf("%d that %s no plain name", subject.Unnamed, map[bool]string{true: "is", false: "are"}[subject.Unnamed == 1])
+	}
+	shown := subject.Names[:min(len(subject.Names), snapshot.NamesShown)]
+	switch left := len(subject.Names) - len(shown) + subject.NamesLeft; {
+	case len(shown) == 0:
+		return unnamed
+	case left > 0:
+		return fmt.Sprintf("%s and %d more", answer.QuotedList(shown), left+subject.Unnamed)
+	case unnamed != "":
+		return answer.QuotedList(shown) + " and " + unnamed
+	}
+	return answer.QuotedList(shown)
 }
 
 // Standing is the detector's part of the standing line.
