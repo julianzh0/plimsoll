@@ -129,15 +129,9 @@ given first. Any other file without a suffix stays outside the code, as before.
 | `c` |  | none: no common interpreter runs a C file by a shebang |
 | `cpp` |  | none: no common interpreter runs a C++ file by a shebang |
 
-### Import roots set at run time
-
-A Python file that adds a folder to its import path at the top level, by `sys.path.insert(<n>, <path>)` or
-`sys.path.append(<path>)`, resolves its own imports under that folder too, when the path is built from `__file__` and
-literal parts alone: `Path(__file__)` (or `pathlib.Path`) with `.resolve()`, `.absolute()`, `.parent`, `.parents[n]` and
-`/ "part"`, inside `str()` or not; `os.path.dirname`, `abspath`, `realpath` and `join` with `".."` and other literal
-parts. Any other argument (a variable, an environment value, a folder outside the repository), and a call inside a
-function, adds nothing and is not named. Not read: a build file's environment (a Makefile's `PYTHONPATH`) in any
-language, and Node's `module.paths` or `NODE_PATH`, which no code read so far uses (a recorded gap in language parity).
+A script's imports are resolved like any file's of its language, under the roots its language reads and those the
+repository declares. A folder a file adds to its import path at run time (Python's `sys.path`, Node's `module.paths`
+or `NODE_PATH`, a Makefile's `PYTHONPATH`) is not followed: declare it, for Python as pytest's `pythonpath`.
 
 ### Planning and review paths
 
