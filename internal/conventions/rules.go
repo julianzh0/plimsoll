@@ -489,6 +489,7 @@ type Language struct {
 	//   @type     the statement imports types only
 	//   @everywhere  the statement is written once for every file of its project
 	//   @computed an import whose target is built at run time; counts unless a @spec lies inside it
+	//   @root     the expression of a folder the file adds to its import path at run time, at the top level
 	//   @pass     a top-level node a file that only passes imports on may hold; a file all of whose top-level nodes
 	//             are marked only passes imports on, and an entry whose query marks none never does
 	//   @name     one name a statement imports out of its target, inside the statement's @import

@@ -2,6 +2,7 @@ package snapshot
 
 import (
 	"bytes"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -61,7 +62,7 @@ func readPrefix(rules conventions.Rules, language conventions.Language, content 
 	case conventions.TSConfigPaths:
 		return typescriptImports(rules, language, content, tracked)
 	case conventions.OwnPackages:
-		return ownPackages(imports, tracked)
+		return ownPackages(imports, tracked, fileRoots(readings, tracked))
 	case conventions.SourceRoots:
 		return sourcePackages(rules, language, content, tracked, readings)
 	case conventions.PubspecName:
@@ -180,33 +181,17 @@ func NamedPaths(paths []string) (named []string, ok bool) {
 // name is a folder that directly holds a package file, or a module file; a loose name is any other folder that holds
 // a module file at some depth. An import whose first name is the project's own may mean that path under each root
 // that holds the name; failing that, a file beside the importing one, when its folder is no package.
-func ownPackages(imports conventions.Imports, tracked map[string]bool) prefix {
-	const loose, regular = 1, 2
-	isModule := func(p string) bool { return slices.Contains(imports.Candidates.Add, conventions.Suffix(p)) }
+// A file that adds a folder of the repository to its import path at run time (added) also finds its names there.
+func ownPackages(imports conventions.Imports, tracked map[string]bool, added map[string][]string) prefix {
 	names := map[string]map[string]int{}
 	found := false
-	for _, root := range imports.Prefix.Roots {
-		names[root] = map[string]int{}
-		for p := range tracked {
-			rel, under := p, root == "."
-			if !under {
-				rel, under = strings.CutPrefix(p, root+"/")
-			}
-			if !under || !isModule(rel) {
-				continue
-			}
-			first, rest, nested := strings.Cut(rel, "/")
-			switch {
-			case !nested:
-				names[root][strings.TrimSuffix(rel, conventions.Suffix(rel))], found = regular, true
-			case slices.Contains(imports.Candidates.InFolder, rest):
-				names[root][first], found = regular, true
-			case names[root][first] == 0:
-				names[root][first] = loose
-			}
+	for _, root := range slices.Concat(imports.Prefix.Roots, slices.Concat(slices.Collect(maps.Values(added))...)) {
+		if names[root] == nil {
+			names[root] = namesUnder(imports, tracked, root)
+			found = found || slices.Contains(slices.Collect(maps.Values(names[root])), regularName)
 		}
 	}
-	if !found {
+	if !found && len(added) == 0 {
 		return prefix{state: PrefixAbsent}
 	}
 	isPackage := func(folder string) bool {
@@ -217,12 +202,12 @@ func ownPackages(imports conventions.Imports, tracked map[string]bool) prefix {
 		asPath := dottedPath(spec)
 		var bases []string
 		isRegular := false
-		for _, root := range imports.Prefix.Roots {
+		for _, root := range slices.Concat(imports.Prefix.Roots, added[from]) {
 			kind := names[root][first]
 			if kind == 0 {
 				continue
 			}
-			isRegular = isRegular || kind == regular
+			isRegular = isRegular || kind == regularName
 			bases = append(bases, path.Join(root, asPath))
 		}
 		if len(bases) > 0 {
@@ -233,6 +218,34 @@ func ownPackages(imports conventions.Imports, tracked map[string]bool) prefix {
 		}
 		return nil, false
 	}}
+}
+
+// The kinds of a name under a root: loose (a folder holding a module at some depth) or regular (a module, or a folder
+// that directly holds a package file).
+const looseName, regularName = 1, 2
+
+// namesUnder are the project's own names under one root, by kind.
+func namesUnder(imports conventions.Imports, tracked map[string]bool, root string) map[string]int {
+	names := map[string]int{}
+	for p := range tracked {
+		rel, under := p, root == "."
+		if !under {
+			rel, under = strings.CutPrefix(p, root+"/")
+		}
+		if !under || !slices.Contains(imports.Candidates.Add, conventions.Suffix(rel)) {
+			continue
+		}
+		first, rest, nested := strings.Cut(rel, "/")
+		switch {
+		case !nested:
+			names[strings.TrimSuffix(rel, conventions.Suffix(rel))] = regularName
+		case slices.Contains(imports.Candidates.InFolder, rest):
+			names[first] = regularName
+		case names[first] == 0:
+			names[first] = looseName
+		}
+	}
+	return names
 }
 
 // dottedPath is a dotted module name as a path: every "." a "/".

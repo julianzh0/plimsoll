@@ -129,6 +129,16 @@ given first. Any other file without a suffix stays outside the code, as before.
 | `c` |  | none: no common interpreter runs a C file by a shebang |
 | `cpp` |  | none: no common interpreter runs a C++ file by a shebang |
 
+### Import roots set at run time
+
+A Python file that adds a folder to its import path at the top level, by `sys.path.insert(<n>, <path>)` or
+`sys.path.append(<path>)`, resolves its own imports under that folder too, when the path is built from `__file__` and
+literal parts alone: `Path(__file__)` (or `pathlib.Path`) with `.resolve()`, `.absolute()`, `.parent`, `.parents[n]` and
+`/ "part"`, inside `str()` or not; `os.path.dirname`, `abspath`, `realpath` and `join` with `".."` and other literal
+parts. Any other argument (a variable, an environment value, a folder outside the repository), and a call inside a
+function, adds nothing and is not named. Not read: a build file's environment (a Makefile's `PYTHONPATH`) in any
+language, and Node's `module.paths` or `NODE_PATH`, which no code read so far uses (a recorded gap in language parity).
+
 ### Planning and review paths
 
 A file is a planning or review record when it lies under one of these paths or bears one of these names. A folder

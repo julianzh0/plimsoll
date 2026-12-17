@@ -15,7 +15,8 @@ func pythonLanguage() Language {
 
 // pythonQuery reads `import` and `from` statements with the names they import, `import_module()` and `__import__()`
 // with a plain string first (any other first argument is an import built at run time), the imports under a top-level
-// `if TYPE_CHECKING:`, and what a file that only passes imports on may hold.
+// `if TYPE_CHECKING:`, the folder a top-level `sys.path.insert` or `sys.path.append` adds to the import path, and what
+// a file that only passes imports on may hold.
 const pythonQuery = `
 (import_from_statement module_name: (_) @spec) @import
 (import_from_statement name: [(dotted_name) @name (aliased_import name: (dotted_name) @name)])
@@ -30,6 +31,8 @@ const pythonQuery = `
   (#match? @f "^(import_module|__import__)$"))
 ((module (if_statement condition: [(identifier) (attribute)] @c consequence: (block) @type_block))
   (#match? @c "^([A-Za-z0-9_]+[.])?TYPE_CHECKING$"))
+((module (expression_statement (call function: (attribute) @f arguments: (argument_list (_) @root .))))
+  (#match? @f "^sys[.]path[.](insert|append)$"))
 (module [(comment) (import_from_statement) (future_import_statement)] @pass)
 (module (expression_statement (string)) @pass)
 ((module (expression_statement (assignment left: (identifier) @n)) @pass) (#eq? @n "__all__"))

@@ -66,6 +66,8 @@ func decode(language conventions.Language, result parse.Result, content []byte) 
 				typeBlocks = append(typeBlocks, c)
 			case "computed":
 				computed = append(computed, c)
+			case "root":
+				r.roots = append(r.roots, string(content[c.Start:c.End]))
 			case "pass":
 				passes[parse.Span{Start: c.Start, End: c.End}] = true
 			case "module":

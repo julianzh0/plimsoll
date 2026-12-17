@@ -407,6 +407,8 @@ runs: scan
 | `TestDeclaredValuesSayWhatLoosens` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestAShebangScriptIsCodeOfItsLanguage` | `internal/snapshot/scripts_test.go` | unit | — | — |
 | `TestAScriptIsAUseOfAnAddedName` | `internal/snapshot/scripts_test.go` | unit | — | — |
+| `TestASysPathRootFromTheFileResolvesItsImports` | `internal/snapshot/syspath_test.go` | unit | — | — |
+| `FuzzRootOf` | `internal/snapshot/syspath_internal_test.go` | unit | — | — |
 | `TestTheOwnFileIgnoresFoldersAndFiles` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestBuildReadsTheAcknowledgedTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestBuildReadsTheImportRulesOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
