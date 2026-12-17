@@ -12,11 +12,38 @@ import (
 
 // excluded says whether a path can never be a code file: its suffix is not code or a folder of it is skipped.
 func excluded(rules conventions.Rules, filePath string) bool {
-	if slices.Contains(rules.NotCode, conventions.Suffix(filePath)) || ignored(rules, filePath) ||
+	if slices.Contains(rules.NotCode, conventions.Suffix(filePath)) && rules.Scripts[filePath] == "" || ignored(rules, filePath) ||
 		slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(pattern, filePath) }) {
 		return true
 	}
 	return inFolders(filePath, rules.SkippedFolders)
+}
+
+// mayBeScript says whether a path may be a script its shebang makes code (withScripts): no suffix, no dotfile, no
+// licence (LICENSE), and nothing else leaves it out.
+func mayBeScript(rules conventions.Rules, filePath string) bool {
+	return conventions.Suffix(filePath) == "" && !strings.HasPrefix(path.Base(filePath), ".") &&
+		!ignored(rules, filePath) && !inFolders(filePath, rules.SkippedFolders) &&
+		!slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(strings.TrimSuffix(pattern, ".*"), filePath) })
+}
+
+// withScripts gives the rules the files of either side without a suffix whose shebang names an interpreter of an
+// entry; the side of now decides a path both sides hold.
+func withScripts(rules conventions.Rules, sides ...[]Entry) conventions.Rules {
+	scripts := map[string]string{}
+	for i := len(sides) - 1; i >= 0; i-- {
+		for _, entry := range sides[i] {
+			if entry.Content != nil && mayBeScript(rules, entry.Path) {
+				if language := rules.ScriptLanguage(entry.Content); language != "" {
+					scripts[entry.Path] = language
+				} else {
+					delete(scripts, entry.Path)
+				}
+			}
+		}
+	}
+	rules.Scripts = scripts
+	return rules
 }
 
 // ignored says whether the repository's own file leaves a path out: under an ignored folder, or of an ignored name.

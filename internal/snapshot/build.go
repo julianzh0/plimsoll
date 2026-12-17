@@ -33,6 +33,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	rules = withLayout(rules, layout)
 	rules.TestKinds = ownNow.tests.used()
 	rules = withSharedSuffixes(rules, source.Now)
+	rules = withScripts(rules, source.Now, beforeEntries)
 	limits, declaredLimits := declaredLimits(rules, ownNow, ownBefore)
 	rules.Limits = limits
 	question := readings.begin()
@@ -305,6 +306,7 @@ func codeFile(rules conventions.Rules, entry Entry) (File, bool) {
 	if language, found := rules.LanguageOf(entry.Path); found {
 		file.Language = language.Name
 	}
+	file.Script = rules.Scripts[entry.Path] != ""
 	return file, true
 }
 

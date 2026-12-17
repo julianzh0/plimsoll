@@ -107,6 +107,28 @@ A change to `.plimsoll.toml` is a `process.declaration-change` mark only for the
 | `[[banned]]` | an entry removed; or changed in any key but `reason`, except removing `allowed` paths and adding `files` patterns to an entry that had `files`. A changed `pattern` loosens whatever its text, since a narrowed regular expression cannot be told from a wider one by its text; setting or dropping `files` changes what the entry reaches, so it loosens too. A name shared by several entries, none of which applies, loosens when its entries change at all |
 | `[tests]` | any change, only while a `[[banned]]` entry on either side selects files by a declared test kind |
 
+### Scripts without a suffix
+
+A tracked file without a suffix (and not a dotfile) whose first line is a shebang naming an interpreter below is code
+of that language entry: read, parsed, counted in the footprint, its imports and uses seen, and run without an import of
+it, so it is never a file without an importer. The shebang names the interpreter by its path or through `env` (its
+options and variables are skipped); an entry's interpreter is the program's name, a pattern, then the words it must be
+given first. Any other file without a suffix stays outside the code, as before.
+
+| Entry | Interpreters | Source, or why none |
+|---|---|---|
+| `typescript` | `node`, `nodejs`, `deno`, `bun`, `tsx`, `ts-node` | each tool's own documentation of a `#!` line (Node.js CLI, Deno "hashbang", Bun, tsx, ts-node README) |
+| `go` |  | none: `go run` takes `.go` files only (`go help run`) |
+| `python` | `python`, `python[0-9]*`, `pypy`, `pypy[0-9]*`, `uv run` | Python's tutorial, "Executable Python Scripts"; PyPy; uv, "Running scripts" (`#!/usr/bin/env -S uv run --script`) |
+| `dart` | `dart` | Dart's language tour, a script's `#!` line |
+| `java` | `java --source` | JEP 330: a source file run by a shebang must not end in `.java` |
+| `kotlin` |  | none: `kotlin` runs a script by its `.main.kts` suffix |
+| `rust` | `cargo`, `rust-script` | RFC 3502 (cargo script): a file that lacks an extension is a single-file package, `#!/usr/bin/env cargo`; rust-script's documentation: scripts need not end in `.rs` |
+| `csharp` | `dotnet` | Microsoft Learn, file-based apps: `#!/usr/bin/env dotnet`, and the extension may be dropped |
+| `swift` | `swift` | the Swift interpreter, `#!/usr/bin/swift` |
+| `c` |  | none: no common interpreter runs a C file by a shebang |
+| `cpp` |  | none: no common interpreter runs a C++ file by a shebang |
+
 ### Planning and review paths
 
 A file is a planning or review record when it lies under one of these paths or bears one of these names. A folder

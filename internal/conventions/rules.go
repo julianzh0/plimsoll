@@ -37,13 +37,16 @@ type Rules struct {
 	// CopiedTestRules are the numbers and forms of the copied-test mark.
 	CopiedTestRules CopiedTestRules
 	NotCode         []string // suffixes of documentation, data and lockfiles; "" stands for no suffix
-	NotCodeNames    []string // name patterns of files that are no code whatever their suffix: licences (LICENSE.MIT)
-	SkippedFolders  []string // folder names skipped at any depth
-	OtherFolders    []string // top-level folders whose code is other code
-	DocFolders      []string // top-level folders that are documentation
-	DocSuffixes     []string // suffixes that are documentation
-	TestFolders     []string // folder names, at any depth, that hold test code
-	TestSourceSets  []string // name patterns of a folder directly in a folder src that holds test code, beside TestFolders
+	// Scripts are the tracked files without a suffix whose shebang names an interpreter of an entry, by path: the
+	// entry's name. They are its code, whatever NotCode says; the snapshot fills them from the files' content.
+	Scripts        map[string]string
+	NotCodeNames   []string // name patterns of files that are no code whatever their suffix: licences (LICENSE.MIT)
+	SkippedFolders []string // folder names skipped at any depth
+	OtherFolders   []string // top-level folders whose code is other code
+	DocFolders     []string // top-level folders that are documentation
+	DocSuffixes    []string // suffixes that are documentation
+	TestFolders    []string // folder names, at any depth, that hold test code
+	TestSourceSets []string // name patterns of a folder directly in a folder src that holds test code, beside TestFolders
 	// TestFolderPatterns are name patterns of a folder, at any depth, that make it hold test code.
 	TestFolderPatterns []string
 	TestPaths          []string // folders, as paths from the repository root, that hold test code; empty in the shared rules
@@ -445,9 +448,12 @@ type Limit struct {
 // Language is a language's entry: only what the shared rules cannot know for that language.
 type Language struct {
 	Name       string
-	Extensions []string      // the suffixes the entry speaks for
-	Imports    Imports       // how its imports are written and what they name
-	Layout     []Declaration // the standard files and keys in which a project declares its layout; nil for none
+	Extensions []string // the suffixes the entry speaks for
+	// Interpreters are the programs a shebang names to run a file of the entry that has no suffix (ScriptLanguage);
+	// docs/rules.md gives each its source, or the reason an entry has none.
+	Interpreters []string
+	Imports      Imports       // how its imports are written and what they name
+	Layout       []Declaration // the standard files and keys in which a project declares its layout; nil for none
 	// Grammar is the tree-sitter grammar that reads the entry's files; "" reads them by the text patterns above.
 	Grammar string
 	// SyntaxNote names a construct the pinned grammar cannot read, said beside the entry's files that met a syntax
@@ -700,9 +706,9 @@ func IsBinary(head []byte) bool {
 
 // LanguageOf returns the entry that speaks for a path's suffix.
 func (r Rules) LanguageOf(filePath string) (Language, bool) {
-	suffix := Suffix(filePath)
+	suffix, script := Suffix(filePath), r.Scripts[filePath]
 	for _, language := range r.Languages {
-		if slices.Contains(language.Extensions, suffix) {
+		if slices.Contains(language.Extensions, suffix) || suffix == "" && script == language.Name {
 			return language, true
 		}
 	}

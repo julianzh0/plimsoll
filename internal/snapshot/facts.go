@@ -45,7 +45,7 @@ func WantsOf(rules conventions.Rules) Wants {
 			}) {
 				return true
 			}
-			return !excluded(rules, path)
+			return !excluded(rules, path) || mayBeScript(rules, path) // a script is known by its first line
 		},
 		// Documentation and configuration files are read with every question, also when no added name needs them: a
 		// second read step would cost a second pass over the tree on every question that needs them.
