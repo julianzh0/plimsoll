@@ -29,17 +29,16 @@ func mayBeScript(rules conventions.Rules, filePath string) bool {
 
 // withScripts gives the rules the files of either side without a suffix whose shebang names an interpreter of an
 // entry; the side of now decides a path both sides hold.
-func withScripts(rules conventions.Rules, sides ...[]Entry) conventions.Rules {
+func withScripts(rules conventions.Rules, before, now []Entry) conventions.Rules {
 	scripts := map[string]string{}
-	for i := len(sides) - 1; i >= 0; i-- {
-		for _, entry := range sides[i] {
-			if entry.Content != nil && mayBeScript(rules, entry.Path) {
-				if language := rules.ScriptLanguage(entry.Content); language != "" {
-					scripts[entry.Path] = language
-				} else {
-					delete(scripts, entry.Path)
-				}
-			}
+	for _, entry := range slices.Concat(before, now) {
+		if entry.Content == nil || !mayBeScript(rules, entry.Path) {
+			continue
+		}
+		if language := rules.ScriptLanguage(entry.Content); language != "" {
+			scripts[entry.Path] = language
+		} else {
+			delete(scripts, entry.Path)
 		}
 	}
 	rules.Scripts = scripts

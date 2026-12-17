@@ -33,7 +33,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	rules = withLayout(rules, layout)
 	rules.TestKinds = ownNow.tests.used()
 	rules = withSharedSuffixes(rules, source.Now)
-	rules = withScripts(rules, source.Now, beforeEntries)
+	rules = withScripts(rules, beforeEntries, source.Now)
 	limits, declaredLimits := declaredLimits(rules, ownNow, ownBefore)
 	rules.Limits = limits
 	question := readings.begin()
