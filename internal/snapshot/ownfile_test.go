@@ -473,6 +473,11 @@ func TestDeclaredValuesSayWhatLoosens(t *testing.T) {
 		{"tests changed, no ban selects by test kind", "[tests]\nunit = [\"a/**\"]\n", "[tests]\nunit = [\"b/**\"]\n", "tests", nil},
 		{"tests changed while a ban selects by test kind", "[tests]\nunit = [\"a/**\"]\n" + ban("kinds = [\"unit\"]\n"),
 			"[tests]\nunit = [\"b/**\"]\n" + ban("kinds = [\"unit\"]\n"), "tests", []string{"unit: a/**", "unit: b/**"}},
+		{"tests changed, a ban selects only by the built-in kinds", "[tests]\nunit = [\"a/**\"]\n" + ban("kinds = [\"product\", \"test\"]\n"),
+			"[tests]\nunit = [\"b/**\"]\n" + ban("kinds = [\"product\", \"test\"]\n"), "tests", nil},
+		{"kinds reordered while a ban selects by test kind", "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n" + ban("kinds = [\"unit\"]\n"),
+			"[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n" + ban("kinds = [\"unit\"]\n"), "tests", []string{"e2e: c/**", "unit: a/**"}},
+		{"a second entry under a ban's name, so none applies", ban(""), ban("") + ban(""), "banned", []string{"todo"}},
 	}
 	for _, tc := range cases {
 		s := snapshot.Build(snapshottest.Files(side(tc.base), side(tc.now)), conventions.Default(), snapshottest.Readings(t))

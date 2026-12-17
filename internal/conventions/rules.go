@@ -711,7 +711,7 @@ func (r Rules) LanguageOf(filePath string) (Language, bool) {
 		script = r.Scripts[filePath]
 	}
 	for _, language := range r.Languages {
-		if slices.Contains(language.Extensions, suffix) || suffix == "" && script == language.Name {
+		if slices.Contains(language.Extensions, suffix) || script == language.Name {
 			return language, true
 		}
 	}
