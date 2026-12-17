@@ -33,9 +33,10 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	rules = withLayout(rules, layout)
 	rules.TestKinds = ownNow.tests.used()
 	rules = withSharedSuffixes(rules, source.Now)
-	rules = withScripts(rules, beforeEntries, source.Now)
 	limits, declaredLimits := declaredLimits(rules, ownNow, ownBefore)
 	rules.Limits = limits
+	baseRules := withScripts(rules, beforeEntries) // a script may have had another interpreter, or none, at the base
+	rules = withScripts(rules, source.Now)
 	question := readings.begin()
 	defer readings.end(question)
 	now := tree(rules, source.Now, nil)
@@ -48,9 +49,9 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 			unchanged[file.Path] = file
 		}
 	}
-	before := tree(rules, beforeEntries, unchanged)
+	before := tree(baseRules, beforeEntries, unchanged)
 	measured := measuredFiles(rules, source.Changes, now, before, nowContent, beforeContent)
-	beforeReadings := readings.side(rules, beforeContent, before.Files, question, changed, measured.base)
+	beforeReadings := readings.side(baseRules, beforeContent, before.Files, question, changed, measured.base)
 	withTestLines(before.Files, beforeReadings)
 	unreadable := slices.Clone(source.Unreadable)
 	now.Settings, before.Settings = settings(source.Now), settings(beforeEntries)
@@ -69,7 +70,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	notes := noteFiles(rules, now.Paths, baseNames(beforeEntries, source.BaseOther), renamedFrom)
 	now.Planning = slices.Sorted(slices.Values(append(now.Planning, slices.Collect(maps.Keys(notes))...)))
 	now.Compose, before.Compose = composeFiles(rules, source.Now), composeFiles(rules, beforeEntries)
-	before.Links = links(rules, beforeContent, before, beforeReadings, nil)
+	before.Links = links(baseRules, beforeContent, before, beforeReadings, nil)
 	atBase := map[string]bool{}
 	for _, p := range before.Paths {
 		atBase[p] = true

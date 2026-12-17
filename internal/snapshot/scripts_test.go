@@ -49,6 +49,23 @@ func TestAShebangScriptIsCodeOfItsLanguage(t *testing.T) {
 			t.Errorf("%q: footprint %+v, want the script's lines in the product", tc.shebang, s.Footprint)
 		}
 	}
+	python, shell := map[string]string{"bin/tool": "#!/usr/bin/env python3\nimport os\nprint(os.name)\n"}, map[string]string{"bin/tool": "#!/bin/sh\necho x\n"}
+	for _, side := range []struct {
+		name         string
+		base, now    map[string]string
+		baseLanguage string
+	}{{"python rewritten as shell", python, shell, "python"}, {"shell rewritten as python", shell, python, ""}} {
+		s := snapshot.Build(snapshottest.Files(side.base, side.now), conventions.Default(), snapshottest.Readings(t))
+		language := ""
+		for _, f := range s.Before.Files {
+			if f.Path == "bin/tool" {
+				language = f.Language
+			}
+		}
+		if language != side.baseLanguage || len(s.SyntaxErrors) != 0 {
+			t.Errorf("%s: base language %q, syntax errors %q; want %q and none", side.name, language, s.SyntaxErrors, side.baseLanguage)
+		}
+	}
 }
 
 func TestAScriptIsAUseOfAnAddedName(t *testing.T) {

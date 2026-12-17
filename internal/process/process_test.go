@@ -356,13 +356,13 @@ func TestALooseningDeclarationStaysAMarkNamingWhatItLoosens(t *testing.T) {
 		sentence        string
 	}{
 		{"folders added and removed", layout("test_folders = [\"old\", \"checks\"]\n"), layout("test_folders = [\"checks\", \"e2e\"]\n"),
-			"This change loosened the test folders declared in `.plimsoll.toml`: `e2e` (a folder added takes its code out of the product checks); 2 declared now, 2 at the base. A declaration makes no area worse."},
+			"This change loosened the test folders declared in `.plimsoll.toml`: `e2e`, `old` (a folder added or removed moves its code between the product and the test checks); 2 declared now, 2 at the base. A declaration makes no area worse."},
 		{"a planning folder removed", layout("planning_folders = [\"backlog\", \"notes\"]\n"), layout("planning_folders = [\"notes\"]\n"),
-			"This change loosened the planning folders declared in `.plimsoll.toml`: `backlog` (a folder removed stops marking its files as planning records); 1 declared now, 2 at the base. A declaration makes no area worse."},
+			"This change loosened the planning folders declared in `.plimsoll.toml`: `backlog` (a folder added or removed changes which files are planning records); 1 declared now, 2 at the base. A declaration makes no area worse."},
 		{"the default base changed", "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n",
 			"This change loosened the default base declared in `.plimsoll.toml`: `develop`, `main` (a question that names no base compares with another commit); 1 declared now, 1 at the base. A declaration makes no area worse."},
 		{"six ignored files, five named", "", "[ignore]\nfiles = [\"a.x\", \"b.x\", \"c.x\", \"d.x\", \"e.x\", \"f.x\"]\n",
-			"This change loosened the ignored files declared in `.plimsoll.toml`: `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more (a pattern added takes its files out of every check); 6 declared now, 0 at the base. A declaration makes no area worse."},
+			"This change loosened the ignored files declared in `.plimsoll.toml`: `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more (a pattern added or removed changes which files every check sees); 6 declared now, 0 at the base. A declaration makes no area worse."},
 		{"seven acknowledged items, five named", "[acknowledged]\n\"links.cycle:z\" = \"x\"\n", "[acknowledged]\n" + acknowledgedLines("a", "b", "c", "d", "e", "f", "g"),
 			"This change loosened the acknowledged items declared in `.plimsoll.toml`: `links.cycle:a`, `links.cycle:b`, `links.cycle:c`, `links.cycle:d`, `links.cycle:e` and 2 more (an item added keeps its standing mark out of the answer); 7 declared now, 1 at the base. A declaration makes no area worse."},
 		{"an entry with a space added, never printed", "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
@@ -445,8 +445,8 @@ func TestALooseningDeclarationStaysAMarkNamingWhatItLoosens(t *testing.T) {
 	two := 2.0
 	want := answer.Mark{
 		ID: "process.declaration-change:test_folders", Change: answer.New, Confidence: answer.Exact,
-		Subject:  answer.Subject{Kind: "file", Paths: []string{".plimsoll.toml"}, Names: []string{"e2e"}},
-		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "a folder added takes its code out of the product checks", Unit: "test folders"},
+		Subject:  answer.Subject{Kind: "file", Paths: []string{".plimsoll.toml"}, Names: []string{"e2e", "old"}},
+		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "a folder added or removed moves its code between the product and the test checks", Unit: "test folders"},
 		Hint:     "compare `[layout]` `test_folders` of `.plimsoll.toml` at the base and now.",
 	}
 	if snapshottest.Encoded(t, m) != snapshottest.Encoded(t, want) {
@@ -489,18 +489,15 @@ func TestADeclarationThatOnlyTightensIsALineNotAMark(t *testing.T) {
 		{"an allowed path removed (commons)", ban("allowed = [\"src/a/**\", \"src/b/**\"]\n"), ban("allowed = [\"src/a/**\"]\n"),
 			"Declarations changed in `.plimsoll.toml` that loosen nothing: the banned entries; `report` lists them.",
 			[]string{"`.plimsoll.toml`, banned entries changed, loosening nothing: changed `todo`"}},
-		{"planning paths declared, a ban added and a test kind reordered", "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n",
-			"[layout]\nplanning_folders = [\"backlog\"]\nplanning_files = [\"*.idea.md\"]\n[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n" + ban(""),
-			"Declarations changed in `.plimsoll.toml` that loosen nothing: the planning folders, the planning files, the banned entries, the test kind patterns; `report` lists them.",
-			[]string{"`.plimsoll.toml`, planning folders changed, loosening nothing: added `backlog`",
-				"`.plimsoll.toml`, planning files changed, loosening nothing: added `*.idea.md`",
-				"`.plimsoll.toml`, banned entries changed, loosening nothing: added `todo`",
+		{"a ban added and a test kind reordered", "[tests]\nunit = [\"a/**\"]\ne2e = [\"c/**\"]\n",
+			"[tests]\ne2e = [\"c/**\"]\nunit = [\"a/**\"]\n" + ban(""),
+			"Declarations changed in `.plimsoll.toml` that loosen nothing: the banned entries, the test kind patterns; `report` lists them.",
+			[]string{"`.plimsoll.toml`, banned entries changed, loosening nothing: added `todo`",
 				"`.plimsoll.toml`, test kind patterns changed, loosening nothing: the order of the kinds"}},
-		{"a test folder removed and an only entry of two removed", "[layout]\ntest_folders = [\"src/c\"]\n[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/c\"]\n",
+		{"an only entry of two removed", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/c\"]\n",
 			"[imports]\nonly = [\"src/a -> src/b\"]\n",
-			"Declarations changed in `.plimsoll.toml` that loosen nothing: the test folders, the `only` import rules; `report` lists them.",
-			[]string{"`.plimsoll.toml`, test folders changed, loosening nothing: removed `src/c`",
-				"`.plimsoll.toml`, `only` import rules changed, loosening nothing: removed `src/a -> src/c`"}},
+			"Declarations changed in `.plimsoll.toml` that loosen nothing: the `only` import rules; `report` lists them.",
+			[]string{"`.plimsoll.toml`, `only` import rules changed, loosening nothing: removed `src/a -> src/c`"}},
 	}
 	for _, tc := range cases {
 		_, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))

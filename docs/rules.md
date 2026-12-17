@@ -97,10 +97,10 @@ A change to `.plimsoll.toml` is a `process.declaration-change` mark only for the
 
 | Key | Loosens |
 |---|---|
-| `[layout]` `test_folders`, `test_files` | a value added: its code leaves the product checks |
-| `[layout]` `planning_folders`, `planning_files` | a value removed: its files are no longer planning records |
+| `[layout]` `test_folders`, `test_files` | any change: its code moves between the product and the test checks |
+| `[layout]` `planning_folders`, `planning_files` | any change: its files become planning records or stop being them |
 | `[defaults]` `base` | any change: a question that names no base compares with another commit |
-| `[ignore]` `folders`, `files` | a value added: its files leave every check |
+| `[ignore]` `folders`, `files` | any change: its files leave every check or come back into them |
 | `[imports]` `never` | a rule removed |
 | `[imports]` `only` | an entry added to a folder that had an `only` rule at the base, or a folder's last entry removed; a first rule for a folder, or one of several entries removed, tightens |
 | `[acknowledged]` | an identifier added, the widened form included |

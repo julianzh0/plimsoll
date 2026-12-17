@@ -12,7 +12,7 @@ import (
 type loosening int
 
 const (
-	addedLoosens   loosening = iota + 1 // the values leave code out of a check: one added loosens
+	addedLoosens   loosening = iota + 1 // the values are exceptions: one added loosens
 	removedLoosens                      // the values are rules: one removed loosens
 	eitherLoosens                       // any value added or removed loosens
 )
@@ -29,17 +29,17 @@ func loosened(how loosening, now, before []string) []string {
 	return sortedNames(values)
 }
 
-// loosenedValues are the values of a text key whose change can hide a mark: added test, ignored and acknowledged
-// values (code leaves the checks), removed planning values and never rules, a changed default base, an only rule
-// added to a folder that had one (it allows more) or a folder's last only rule removed (the folder is free).
+// loosenedValues are the values of a text key whose change can hide a mark: any change to test, ignored and
+// planning values (they move code between the product, the tests and outside the checks) and to the default base,
+// removed never rules, an only rule added to a folder that had one (it allows more) or a folder's last only rule
+// removed (the folder is free).
 func loosenedValues(holds conventions.OwnValue, now, before []string) []string {
 	switch holds {
-	case conventions.TestFolderPaths, conventions.TestFileNames, conventions.IgnoredFolderPaths, conventions.IgnoredFileNames:
-		return loosened(addedLoosens, now, before)
-	case conventions.PlanningFolderPaths, conventions.PlanningFileNames, conventions.NeverImportRules:
-		return loosened(removedLoosens, now, before)
-	case conventions.BaseName:
+	case conventions.TestFolderPaths, conventions.TestFileNames, conventions.IgnoredFolderPaths, conventions.IgnoredFileNames,
+		conventions.PlanningFolderPaths, conventions.PlanningFileNames, conventions.BaseName:
 		return loosened(eitherLoosens, now, before)
+	case conventions.NeverImportRules:
+		return loosened(removedLoosens, now, before)
 	case conventions.OnlyImportRules:
 		ruled := func(rules []string, folder string) bool {
 			return slices.ContainsFunc(rules, func(rule string) bool { from, _ := conventions.ImportRuleEnds(rule); return from == folder })

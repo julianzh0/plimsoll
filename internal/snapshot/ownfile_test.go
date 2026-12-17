@@ -446,14 +446,14 @@ func TestDeclaredValuesSayWhatLoosens(t *testing.T) {
 		key       string
 		loosened  []string // nil: the key changed and nothing of it loosens
 	}{
-		{"test folders added", "[layout]\ntest_folders = [\"a\"]\n", "[layout]\ntest_folders = [\"b\"]\n", "test_folders", []string{"b"}},
-		{"test files removed", "[layout]\ntest_files = [\"*.x\", \"*.y\"]\n", "[layout]\ntest_files = [\"*.x\"]\n", "test_files", nil},
-		{"planning folders removed", "[layout]\nplanning_folders = [\"a\", \"b\"]\n", "[layout]\nplanning_folders = [\"b\", \"c\"]\n", "planning_folders", []string{"a"}},
-		{"planning files added", "", "[layout]\nplanning_files = [\"*.idea.md\"]\n", "planning_files", nil},
+		{"a test folder replaced", "[layout]\ntest_folders = [\"a\"]\n", "[layout]\ntest_folders = [\"b\"]\n", "test_folders", []string{"a", "b"}},
+		{"test files removed", "[layout]\ntest_files = [\"*.x\", \"*.y\"]\n", "[layout]\ntest_files = [\"*.x\"]\n", "test_files", []string{"*.y"}},
+		{"a planning folder replaced", "[layout]\nplanning_folders = [\"a\", \"b\"]\n", "[layout]\nplanning_folders = [\"b\", \"c\"]\n", "planning_folders", []string{"a", "c"}},
+		{"planning files added", "", "[layout]\nplanning_files = [\"*.idea.md\"]\n", "planning_files", []string{"*.idea.md"}},
 		{"the default base set", "", "[defaults]\nbase = \"main\"\n", "base", []string{"main"}},
 		{"the default base changed", "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n", "base", []string{"develop", "main"}},
 		{"ignored folders added", "", "[ignore]\nfolders = [\"src/a\"]\n", "folders", []string{"src/a"}},
-		{"ignored files removed", "[ignore]\nfiles = [\"*.x\"]\n", "", "files", nil},
+		{"ignored files removed", "[ignore]\nfiles = [\"*.x\"]\n", "", "files", []string{"*.x"}},
 		{"never rules added (membership)", "[imports]\nnever = [\"src/a -> src/b\"]\n", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "never", nil},
 		{"a never rule removed", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "[imports]\nnever = [\"src/a -> src/b\"]\n", "never", []string{"src/a -> src/c"}},
 		{"a first only rule for a folder", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/c -> src/b\"]\n", "only", nil},

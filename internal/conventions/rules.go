@@ -394,13 +394,13 @@ func (v OwnValue) ImportRule() bool { return v == NeverImportRules || v == OnlyI
 // Loosens says how a change to values of this kind can hide a mark, as a mark that names such a change says it.
 func (v OwnValue) Loosens() string {
 	return map[OwnValue]string{
-		TestFolderPaths:     "a folder added takes its code out of the product checks",
-		TestFileNames:       "a pattern added takes its files out of the product checks",
-		PlanningFolderPaths: "a folder removed stops marking its files as planning records",
-		PlanningFileNames:   "a pattern removed stops marking its files as planning records",
+		TestFolderPaths:     "a folder added or removed moves its code between the product and the test checks",
+		TestFileNames:       "a pattern added or removed moves its files between the product and the test checks",
+		PlanningFolderPaths: "a folder added or removed changes which files are planning records",
+		PlanningFileNames:   "a pattern added or removed changes which files are planning records",
 		BaseName:            "a question that names no base compares with another commit",
-		IgnoredFolderPaths:  "a folder added takes its files out of every check",
-		IgnoredFileNames:    "a pattern added takes its files out of every check",
+		IgnoredFolderPaths:  "a folder added or removed changes which files every check sees",
+		IgnoredFileNames:    "a pattern added or removed changes which files every check sees",
 		NeverImportRules:    "a rule removed allows its imports",
 		OnlyImportRules:     "an entry added to a folder's rule, or a folder's last entry removed, allows more imports",
 	}[v]
