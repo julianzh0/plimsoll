@@ -196,13 +196,13 @@ func declarationMarks(s snapshot.Snapshot) []answer.Mark {
 			continue
 		}
 		named := slices.DeleteFunc(slices.Clone(d.Loosened), func(v string) bool { return slices.Contains(d.Hidden, v) })
-		before := float64(len(d.Before))
+		changed := float64(max(len(answer.Added(d.Before, d.Now))+len(answer.Added(d.Now, d.Before))+len(d.Changed), len(d.Loosened)))
 		marks = append(marks, answer.Mark{
 			ID:         answer.ID(name, ruleDeclarationChange, d.Key),
 			Change:     answer.New,
 			Subject:    answer.Subject{Kind: "file", Paths: []string{s.OwnFile}, Names: named, Unnamed: len(d.Loosened) - len(named)},
 			Confidence: answer.Exact,
-			Measured:   answer.Measured{Value: float64(len(d.Now)), Before: &before, LimitSource: d.Loosens, Unit: d.Name},
+			Measured:   answer.Measured{Value: float64(len(d.Loosened)), Total: &changed, LimitSource: d.Loosens, Unit: d.Name},
 			Hint:       declarationHint(d, s.OwnFile),
 		})
 	}

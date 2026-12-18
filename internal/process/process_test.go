@@ -356,30 +356,33 @@ func TestALooseningDeclarationStaysAMarkNamingWhatItLoosens(t *testing.T) {
 		sentence        string
 	}{
 		{"folders added and removed", layout("test_folders = [\"old\", \"checks\"]\n"), layout("test_folders = [\"checks\", \"e2e\"]\n"),
-			"This change loosened the test folders declared in `.plimsoll.toml`: `e2e`, `old` (a folder added or removed moves its code between the product and the test checks); 2 declared now, 2 at the base. A declaration makes no area worse."},
+			"This change loosened the test folders declared in `.plimsoll.toml`, the 2 values it added, removed or changed: `e2e`, `old` (a folder added or removed moves its code between the product and the test checks). A declaration makes no area worse."},
 		{"a planning folder removed", layout("planning_folders = [\"backlog\", \"notes\"]\n"), layout("planning_folders = [\"notes\"]\n"),
-			"This change loosened the planning folders declared in `.plimsoll.toml`: `backlog` (a folder added or removed changes which files are planning records); 1 declared now, 2 at the base. A declaration makes no area worse."},
+			"This change loosened the planning folders declared in `.plimsoll.toml`, the 1 value it added, removed or changed: `backlog` (a folder added or removed changes which files are planning records). A declaration makes no area worse."},
 		{"the default base changed", "[defaults]\nbase = \"main\"\n", "[defaults]\nbase = \"develop\"\n",
-			"This change loosened the default base declared in `.plimsoll.toml`: `develop`, `main` (a question that names no base compares with another commit); 1 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the default base declared in `.plimsoll.toml`, the 2 values it added, removed or changed: `develop`, `main` (a question that names no base compares with another commit). A declaration makes no area worse."},
 		{"six ignored files, five named", "", "[ignore]\nfiles = [\"a.x\", \"b.x\", \"c.x\", \"d.x\", \"e.x\", \"f.x\"]\n",
-			"This change loosened the ignored files declared in `.plimsoll.toml`: `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more (a pattern added or removed changes which files every check sees); 6 declared now, 0 at the base. A declaration makes no area worse."},
+			"This change loosened the ignored files declared in `.plimsoll.toml`, the 6 values it added, removed or changed: `a.x`, `b.x`, `c.x`, `d.x`, `e.x` and 1 more (a pattern added or removed changes which files every check sees). A declaration makes no area worse."},
 		{"seven acknowledged items, five named", "[acknowledged]\n\"links.cycle:z\" = \"x\"\n", "[acknowledged]\n" + acknowledgedLines("a", "b", "c", "d", "e", "f", "g"),
-			"This change loosened the acknowledged items declared in `.plimsoll.toml`: `links.cycle:a`, `links.cycle:b`, `links.cycle:c`, `links.cycle:d`, `links.cycle:e` and 2 more (an item added keeps its standing mark out of the answer); 7 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the acknowledged items declared in `.plimsoll.toml`, 7 of the 8 values it added, removed or changed: `links.cycle:a`, `links.cycle:b`, `links.cycle:c`, `links.cycle:d`, `links.cycle:e` and 2 more (an item added keeps its standing mark out of the answer). A declaration makes no area worse."},
 		{"an entry with a space added, never printed", "[acknowledged]\n\"links.cycle:z\" = \"x\"\n",
 			"[acknowledged]\n\"links.cycle:z\" = \"x\"\n\"links.cycle:My File.ts\" = \"kept\"\n\"links.cycle:a\" = \"x\"\n",
-			"This change loosened the acknowledged items declared in `.plimsoll.toml`: `links.cycle:a` and 1 that is no plain name (an item added keeps its standing mark out of the answer); 3 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the acknowledged items declared in `.plimsoll.toml`, the 2 values it added, removed or changed: `links.cycle:a` and 1 that is no plain name (an item added keeps its standing mark out of the answer). A declaration makes no area worse."},
 		{"a never rule replaced", "[imports]\nnever = [\"src/a -> src/b\"]\n", "[imports]\nnever = [\"./src/a/ -> src/d\"]\n",
-			"This change loosened the `never` import rules declared in `.plimsoll.toml`: `src/a -> src/b` (a rule removed allows its imports); 1 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the `never` import rules declared in `.plimsoll.toml`, 1 of the 2 values it added, removed or changed: `src/a -> src/b` (a rule removed allows its imports). A declaration makes no area worse."},
 		{"an only rule widened (agent US-13b)", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/d\"]\n",
-			"This change loosened the `only` import rules declared in `.plimsoll.toml`: `src/a -> src/d` (an entry added to a folder's rule, or a folder's last entry removed, allows more imports); 2 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the `only` import rules declared in `.plimsoll.toml`, the 1 value it added, removed or changed: `src/a -> src/d` (an entry added to a folder's rule, or a folder's last entry removed, allows more imports). A declaration makes no area worse."},
+		{"an only rule widened beside a first rule for another folder (agent US-13b's shape)", "[imports]\nonly = [\"src/a -> src/b\"]\n",
+			"[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/d\", \"src/d -> src/b\"]\n",
+			"This change loosened the `only` import rules declared in `.plimsoll.toml`, 1 of the 2 values it added, removed or changed: `src/a -> src/d` (an entry added to a folder's rule, or a folder's last entry removed, allows more imports). A declaration makes no area worse."},
 		{"a ban added, one changed in its pattern only, one removed",
 			"[[banned]]\nname = \"a\"\npattern = \"x\"\n[[banned]]\nname = \"gone\"\npattern = \"y\"\n",
 			"[[banned]]\nname = \"a\"\npattern = \"z\"\n[[banned]]\nname = \"new\"\npattern = \"w\"\n",
-			"This change loosened the banned entries declared in `.plimsoll.toml`: `a`, `gone` (an entry removed, or changed so that it may reach less); 2 declared now, 2 at the base. A declaration makes no area worse."},
+			"This change loosened the banned entries declared in `.plimsoll.toml`, 2 of the 3 values it added, removed or changed: `a`, `gone` (an entry removed, or changed so that it may reach less). A declaration makes no area worse."},
 		{"an allowed path added", "[[banned]]\nname = \"a\"\npattern = \"x\"\nallowed = [\"src/a/**\"]\n", "[[banned]]\nname = \"a\"\npattern = \"x\"\nallowed = [\"src/a/**\", \"src/b/**\"]\n",
-			"This change loosened the banned entries declared in `.plimsoll.toml`: `a` (an entry removed, or changed so that it may reach less); 1 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the banned entries declared in `.plimsoll.toml`, the 1 value it added, removed or changed: `a` (an entry removed, or changed so that it may reach less). A declaration makes no area worse."},
 		{"a test kind changed while a ban selects by kind", "[tests]\nunit = [\"a/**\"]\n" + byKind, "[tests]\nunit = [\"a/**\", \"b/**\"]\n" + byKind,
-			"This change loosened the test kind patterns declared in `.plimsoll.toml`: `unit: b/**` (a changed test kind changes what a `[[banned]]` entry that selects by kind reaches); 2 declared now, 1 at the base. A declaration makes no area worse."},
+			"This change loosened the test kind patterns declared in `.plimsoll.toml`, the 1 value it added, removed or changed: `unit: b/**` (a changed test kind changes what a `[[banned]]` entry that selects by kind reaches). A declaration makes no area worse."},
 	}
 	for _, tc := range cases {
 		s, f := detect(t, snapshottest.Files(files(tc.base), files(tc.now)))
@@ -446,7 +449,7 @@ func TestALooseningDeclarationStaysAMarkNamingWhatItLoosens(t *testing.T) {
 	want := answer.Mark{
 		ID: "process.declaration-change:test_folders", Change: answer.New, Confidence: answer.Exact,
 		Subject:  answer.Subject{Kind: "file", Paths: []string{".plimsoll.toml"}, Names: []string{"e2e", "old"}},
-		Measured: answer.Measured{Value: 2, Before: &two, LimitSource: "a folder added or removed moves its code between the product and the test checks", Unit: "test folders"},
+		Measured: answer.Measured{Value: 2, Total: &two, LimitSource: "a folder added or removed moves its code between the product and the test checks", Unit: "test folders"},
 		Hint:     "compare `[layout]` `test_folders` of `.plimsoll.toml` at the base and now.",
 	}
 	if snapshottest.Encoded(t, m) != snapshottest.Encoded(t, want) {

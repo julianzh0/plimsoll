@@ -32,9 +32,12 @@ func (Detector) Wording(m answer.Mark) string {
 		return fmt.Sprintf("This change %s the %s from %s to %s in `%s` (plimsoll's default: %s).", direction, m.Subject.Names[0],
 			bare(*m.Measured.Before, unit), withUnit(m.Measured.Value, unit), m.Subject.Paths[0], bare(*m.Measured.Limit, unit))
 	case ruleDeclarationChange:
-		now, before := int(m.Measured.Value), int(*m.Measured.Before)
-		return fmt.Sprintf("This change loosened the %s declared in `%s`: %s (%s); %d declared now, %d at the base. A declaration makes no area worse.",
-			m.Measured.Unit, m.Subject.Paths[0], valueNames(m.Subject), m.Measured.LimitSource, now, before)
+		share := "the " + answer.Plural(int(*m.Measured.Total), "value")
+		if loosened := int(m.Measured.Value); loosened < int(*m.Measured.Total) {
+			share = fmt.Sprintf("%d of %s", loosened, share)
+		}
+		return fmt.Sprintf("This change loosened the %s declared in `%s`, %s it added, removed or changed: %s (%s). A declaration makes no area worse.",
+			m.Measured.Unit, m.Subject.Paths[0], share, valueNames(m.Subject), m.Measured.LimitSource)
 	case ruleDocChurn:
 		return fmt.Sprintf("Documentation churn since the base, summed over its commits, is %s, above product plus test churn of %s; the footprint counts the net change instead.",
 			answer.Plural(int(m.Measured.Value), "line"), answer.Plural(int(*m.Measured.Limit), "line"))
