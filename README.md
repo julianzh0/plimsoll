@@ -23,7 +23,7 @@ After a change, your agent asks plimsoll and gets back the areas the change made
 what it altered, and a few findings, each measured, each with its limit and a way to check it. Here is a real answer for the last 30 commits of [Obtainium](https://github.com/ImranR98/Obtainium):
 
 ```text
-plimsoll 0.14.0 status: base `HEAD~30` e9087ce099, head 35c3e7fea4
+plimsoll 0.15.0 status: base `HEAD~30` e9087ce099, head 35c3e7fea4
 Areas: 3 worse (dependencies 1, wiring 1, functions 2); not analysed: settings
 Blast radius: 50 files outside the change use or import what it altered or removed (25 product, 25 test)
 3 new, 1 grown, 0 resolved; 14 more in `report` only

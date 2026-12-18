@@ -2,6 +2,30 @@
 
 What changed for those who call plimsoll's tools. Versions follow the tags.
 
+## 0.15.0 (2026-12-18)
+
+### Changed
+
+- A change to `.plimsoll.toml` is a `process.declaration-change:<key>` mark only for the values that can hide a mark,
+  and the mark names only those values and the key's way to hide one (`docs/rules.md`, "Loosening declarations"). A
+  change that only adds rules or removes exceptions, such as a new `never` rule, is one `status` line naming its keys;
+  `report`'s process notes say what changed. Any change to the test, planning and ignored values and to the default
+  base still loosens, since it moves code between the product, the tests and outside the checks.
+
+### Added
+
+- A tracked file without a suffix whose shebang names a known interpreter (`python3`, `node`, `uv run`, `dotnet`,
+  `cargo` and others, listed per language in `docs/rules.md`) is code of that language: read, counted, its uses of
+  added names seen, and never reported as a file without an importer. Any other file without a suffix stays outside
+  the code.
+- `docs/rules.md` says that import roots added at run time (Python's `sys.path`, Node's `module.paths` or `NODE_PATH`,
+  a Makefile's `PYTHONPATH`) are not followed: declare them, for Python as pytest's `pythonpath`.
+
+### Fixed
+
+- A script whose shebang changed its language is read at the base in its language there, so no false syntax-error
+  caveat and no lost removed lines.
+
 ## 0.14.0 (2026-12-16)
 
 ### Added

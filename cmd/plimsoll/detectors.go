@@ -12,7 +12,7 @@ import (
 )
 
 // version is plimsoll's version, changed by a release.
-const version = "0.14.0"
+const version = "0.15.0"
 
 // detectors are the detectors of the program, in the order of the report.
 func detectors() []answer.Detector {
