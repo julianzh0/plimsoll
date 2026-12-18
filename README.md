@@ -129,8 +129,9 @@ reason = "logging goes through src/log"
 
 A declaration adds to the defaults and takes none away. The file switches no rule off: an acknowledged item is still
 measured and counted, only listed apart, and `[ignore]` is the one way to leave files out. Every mark names its
-limit's source, for example "1,500 lines, set by `.plimsoll.toml`", and a limit or declaration changed since the base
-is itself a mark, so raising a limit to silence a finding shows in the answer.
+limit's source, for example "1,500 lines, set by `.plimsoll.toml`", and a limit changed since the base, or a
+declaration changed so that it can hide a mark, is itself a mark, so raising a limit or widening a rule to silence a
+finding shows in the answer; a change that only adds rules is one line.
 
 **Import rules** turn your architecture into marks. Each is one text `"<folder> -> <folder>"`, two folders from the
 root:

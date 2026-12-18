@@ -3,6 +3,7 @@ package conventions
 // Bans names the own file's table of banned text: each entry a pattern that may not occur in the files it reaches.
 type Bans struct {
 	Table, Name    string // the table, and what an answer calls its entries
+	Loosens        string // how a change to an entry can hide a mark
 	Product, Test  string // the words of an entry's kinds for the built-in roles, which no declared kind can take
 	Code, Comments string // the values of an entry's matches
 	// Memory and PathPatterns bound what a table holds: the bytes its patterns compiled and their search take, and its
@@ -17,7 +18,7 @@ type Bans struct {
 }
 
 func bans() Bans {
-	return Bans{Table: "banned", Name: "banned entries", Product: "product", Test: "test", Code: "code", Comments: "comments",
+	return Bans{Table: "banned", Name: "banned entries", Loosens: "an entry removed, or changed so that it may reach less", Product: "product", Test: "test", Code: "code", Comments: "comments",
 		Memory: BanMemory, PathPatterns: TestPatterns, Budget: BanBudget, Lines: AnswerBytes / 12}
 }
 

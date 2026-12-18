@@ -123,6 +123,9 @@ runs: scan
 | `TestPathPatternsMatchTheirOwnPaths` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestPathPatternMatchingStaysBoundedOnDeepMisses` | `internal/conventions/rules_test.go` | unit | — | — |
 | `FuzzPathPattern` | `internal/conventions/rules_test.go` | unit | — | — |
+| `TestEveryLanguageNamesItsInterpretersOrWhyNone` | `internal/conventions/scripts_test.go` | unit | — | — |
+| `TestAShebangNamesTheLanguageOfItsInterpreter` | `internal/conventions/scripts_test.go` | unit | — | — |
+| `FuzzScriptLanguage` | `internal/conventions/scripts_test.go` | unit | — | — |
 | `TestOnlyALanguageWhoseQueryCapturesTestHoldsTestCode` | `internal/conventions/rules_test.go` | unit | — | — |
 | `TestExcludingNamesAFolderWithoutContentOnce` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
 | `TestExcludingStaysWithinItsBudgetAndNamesWhatWideningDrops` | `internal/gitrepo/excluding_internal_test.go` | unit | — | — |
@@ -187,6 +190,7 @@ runs: scan
 | `TestImportersOfTheChangeCountDirectAndAtAnyDistance` | `internal/links/links_test.go` | unit | — | — |
 | `TestMostImportsRanksByDistinctOwnTargets` | `internal/links/links_test.go` | unit | — | — |
 | `TestNewProductFilesWithoutAnImporterAreListed` | `internal/links/links_test.go` | unit | — | — |
+| `TestAShebangScriptRunsWithoutAnImporter` | `internal/links/scripts_test.go` | unit | — | — |
 | `TestNamedFilesGetTheirImporters` | `internal/links/links_test.go` | unit | — | — |
 | `TestNoLinksLineHoldsImportText` | `internal/links/links_test.go` | unit | — | G-2 |
 | `TestMostDirectImportersIsOneRowPerGoPackage` | `internal/links/links_test.go` | unit | — | — |
@@ -272,6 +276,8 @@ runs: scan
 | `TestProcessRunsWithoutALanguageEntry` | `internal/process/process_test.go` | unit | — | — |
 | `TestProcessWordingStandingAndEvidence` | `internal/process/process_test.go` | unit | — | — |
 | `TestAChangeToTheRepositorysOwnFileIsMarked` | `internal/process/process_test.go` | unit | — | G-2 |
+| `TestALooseningDeclarationStaysAMarkNamingWhatItLoosens` | `internal/process/process_test.go` | unit | — | G-2 |
+| `TestADeclarationThatOnlyTightensIsALineNotAMark` | `internal/process/process_test.go` | unit | — | — |
 | `TestTheProcessRulesThatRan` | `internal/process/process_test.go` | unit | — | — |
 | `TestDefinedTwiceCountsLinesThatAreNotCommentedOut` | `internal/settings/settings_test.go` | unit | — | — |
 | `TestComposeOnlyMarks` | `internal/settings/settings_test.go` | unit | — | — |
@@ -398,6 +404,9 @@ runs: scan
 | `TestRewriteMacrosKeepsOffsetsAndRewritesWholeNames` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestRewriteMacrosTakesTimeThatGrowsWithTheFile` | `internal/snapshot/macros_internal_test.go` | unit | — | — |
 | `TestBuildReadsTheTextKeysOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
+| `TestDeclaredValuesSayWhatLoosens` | `internal/snapshot/ownfile_test.go` | unit | — | — |
+| `TestAShebangScriptIsCodeOfItsLanguage` | `internal/snapshot/scripts_test.go` | unit | — | — |
+| `TestAScriptIsAUseOfAnAddedName` | `internal/snapshot/scripts_test.go` | unit | — | — |
 | `TestTheOwnFileIgnoresFoldersAndFiles` | `internal/snapshot/ownfile_test.go` | unit | — | — |
 | `TestBuildReadsTheAcknowledgedTableOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |
 | `TestBuildReadsTheImportRulesOfTheOwnFile` | `internal/snapshot/ownfile_test.go` | unit | — | G-2 |

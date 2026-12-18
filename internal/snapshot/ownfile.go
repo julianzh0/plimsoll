@@ -25,8 +25,12 @@ type DeclaredValues struct {
 	Ordered, OrderChanged bool
 	// Entries says the values are the distinct names of a list of tables, written [[Table]]; Changed is the names
 	// declared on both sides whose entries differ, sorted.
-	Entries      bool
-	Changed      []string
+	Entries bool
+	Changed []string
+	// Loosened are the changes that can hide a mark, sorted: the values added or removed that loosen what the key
+	// checks, or for [[Table]] the names of the entries removed or changed so that they reach less.
+	Loosened     []string
+	Loosens      string // how a change to the key can hide a mark
 	Compared     bool
 	UnreadAtBase bool
 }
@@ -335,7 +339,7 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 			continue
 		}
 		declared = append(declared, DeclaredValues{
-			Table: k.Table, Key: k.Key, Name: k.Name, Now: nowValues, Before: beforeValues,
+			Table: k.Table, Key: k.Key, Name: k.Name, Now: nowValues, Before: beforeValues, Loosened: loosenedValues(k.Holds, nowValues, beforeValues), Loosens: k.Holds.Loosens(),
 			Compared:     !now.unreadable && !before.unreadable && !now.unread[k.Key] && !before.unread[k.Key],
 			UnreadAtBase: before.unread[k.Key],
 		})
@@ -344,22 +348,31 @@ func declaredValues(rules conventions.Rules, now, before ownFile) []DeclaredValu
 	if len(nowIDs) > 0 || len(beforeIDs) > 0 {
 		declared = append(declared, DeclaredValues{
 			Table: rules.AcknowledgedTable, Key: rules.AcknowledgedTable, Name: rules.AcknowledgedName,
-			Now: nowIDs, Before: beforeIDs, Hidden: slices.Concat(now.ack.wideAll, before.ack.wideAll),
+			Now: nowIDs, Before: beforeIDs, Hidden: slices.Concat(now.ack.wideAll, before.ack.wideAll), Loosened: loosened(addedLoosens, nowIDs, beforeIDs), Loosens: rules.AcknowledgedLoosens,
 			Whole: true, Compared: !now.unreadable && !before.unreadable,
 		})
 	}
-	if len(now.bans.declared) > 0 || len(before.bans.declared) > 0 {
+	if changed := changedEntries(now.bans.entries, before.bans.entries); len(now.bans.entries) > 0 || len(before.bans.entries) > 0 {
 		declared = append(declared, DeclaredValues{
-			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: slices.Sorted(maps.Keys(now.bans.declared)), Before: slices.Sorted(maps.Keys(before.bans.declared)), // a shared name counts once
-			Whole: true, Entries: true, Changed: changedEntries(now.bans.declared, before.bans.declared), UnreadAtBase: before.bans.unread,
+			Table: rules.Banned.Table, Key: rules.Banned.Table, Name: rules.Banned.Name, Now: slices.Sorted(maps.Keys(now.bans.entries)), Before: slices.Sorted(maps.Keys(before.bans.entries)), // a shared name counts once
+			Whole: true, Entries: true, Changed: changed, UnreadAtBase: before.bans.unread,
+			Loosened: loosenedBans(now.bans, before.bans, changed), Loosens: rules.Banned.Loosens,
 			Compared: !now.unreadable && !before.unreadable && !now.bans.unread && !before.bans.unread,
 		})
 	}
 	if nowPairs, beforePairs := now.tests.pairs(), before.tests.pairs(); len(nowPairs) > 0 || len(beforePairs) > 0 {
-		declared = append(declared, DeclaredValues{
+		d := DeclaredValues{
 			Table: rules.TestsTable, Key: rules.TestsTable, Name: rules.TestKindsName, Now: nowPairs, Before: beforePairs,
 			Whole: true, Ordered: true, Compared: !now.unreadable && !before.unreadable, OrderChanged: orderChanged(now.tests.names(), before.tests.names()),
-		})
+			Loosens: rules.TestsLoosens,
+		}
+		if selectsByKind(rules.Banned, now.bans, before.bans) { // which kind a file has then decides what an entry reaches
+			d.Loosened = loosened(eitherLoosens, nowPairs, beforePairs)
+			if len(d.Loosened) == 0 && d.OrderChanged {
+				d.Loosened = sortedNames(slices.Clone(nowPairs))
+			}
+		}
+		declared = append(declared, d)
 	}
 	return declared
 }

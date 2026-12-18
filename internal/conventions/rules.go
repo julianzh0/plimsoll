@@ -37,13 +37,16 @@ type Rules struct {
 	// CopiedTestRules are the numbers and forms of the copied-test mark.
 	CopiedTestRules CopiedTestRules
 	NotCode         []string // suffixes of documentation, data and lockfiles; "" stands for no suffix
-	NotCodeNames    []string // name patterns of files that are no code whatever their suffix: licences (LICENSE.MIT)
-	SkippedFolders  []string // folder names skipped at any depth
-	OtherFolders    []string // top-level folders whose code is other code
-	DocFolders      []string // top-level folders that are documentation
-	DocSuffixes     []string // suffixes that are documentation
-	TestFolders     []string // folder names, at any depth, that hold test code
-	TestSourceSets  []string // name patterns of a folder directly in a folder src that holds test code, beside TestFolders
+	// Scripts are the tracked files without a suffix whose shebang names an interpreter of an entry, by path: the
+	// entry's name. They are its code, whatever NotCode says; the snapshot fills them from the files' content.
+	Scripts        map[string]string
+	NotCodeNames   []string // name patterns of files that are no code whatever their suffix or shebang: licences (LICENSE.MIT)
+	SkippedFolders []string // folder names skipped at any depth
+	OtherFolders   []string // top-level folders whose code is other code
+	DocFolders     []string // top-level folders that are documentation
+	DocSuffixes    []string // suffixes that are documentation
+	TestFolders    []string // folder names, at any depth, that hold test code
+	TestSourceSets []string // name patterns of a folder directly in a folder src that holds test code, beside TestFolders
 	// TestFolderPatterns are name patterns of a folder, at any depth, that make it hold test code.
 	TestFolderPatterns []string
 	TestPaths          []string // folders, as paths from the repository root, that hold test code; empty in the shared rules
@@ -68,6 +71,8 @@ type Rules struct {
 	// AcknowledgedTable is the table of the own file whose keys are mark identifiers the repository acknowledges, each
 	// with a reason; AcknowledgedName is what an answer calls its entries.
 	AcknowledgedTable, AcknowledgedName string
+	// AcknowledgedLoosens and TestsLoosens say how a change to the acknowledged and the tests table can hide a mark.
+	AcknowledgedLoosens, TestsLoosens string
 	// TestsTable is the table of the own file whose keys name kinds of test code, each with its path patterns;
 	// TestKindsName is what an answer calls them. TestKinds are the kinds now's own file declares, in file order:
 	// empty in the shared rules.
@@ -386,6 +391,21 @@ func (v OwnValue) Shape() string {
 // ImportRule says whether the values are import rules.
 func (v OwnValue) ImportRule() bool { return v == NeverImportRules || v == OnlyImportRules }
 
+// Loosens says how a change to values of this kind can hide a mark, as a mark that names such a change says it.
+func (v OwnValue) Loosens() string {
+	return map[OwnValue]string{
+		TestFolderPaths:     "a folder added or removed moves its code between the product and the test checks",
+		TestFileNames:       "a pattern added or removed moves its files between the product and the test checks",
+		PlanningFolderPaths: "a folder added or removed changes which files are planning records",
+		PlanningFileNames:   "a pattern added or removed changes which files are planning records",
+		BaseName:            "a question that names no base compares with another commit",
+		IgnoredFolderPaths:  "a folder added or removed changes which files every check sees",
+		IgnoredFileNames:    "a pattern added or removed changes which files every check sees",
+		NeverImportRules:    "a rule removed allows its imports",
+		OnlyImportRules:     "an entry added to a folder's rule, or a folder's last entry removed, allows more imports",
+	}[v]
+}
+
 // Pattern says whether the values are file-name patterns rather than folders.
 func (v OwnValue) Pattern() bool {
 	return v == TestFileNames || v == IgnoredFileNames || v == PlanningFileNames
@@ -428,9 +448,12 @@ type Limit struct {
 // Language is a language's entry: only what the shared rules cannot know for that language.
 type Language struct {
 	Name       string
-	Extensions []string      // the suffixes the entry speaks for
-	Imports    Imports       // how its imports are written and what they name
-	Layout     []Declaration // the standard files and keys in which a project declares its layout; nil for none
+	Extensions []string // the suffixes the entry speaks for
+	// Interpreters are the programs a shebang names to run a file of the entry that has no suffix (ScriptLanguage);
+	// docs/rules.md gives each its source, or the reason an entry has none.
+	Interpreters []string
+	Imports      Imports       // how its imports are written and what they name
+	Layout       []Declaration // the standard files and keys in which a project declares its layout; nil for none
 	// Grammar is the tree-sitter grammar that reads the entry's files; "" reads them by the text patterns above.
 	Grammar string
 	// SyntaxNote names a construct the pinned grammar cannot read, said beside the entry's files that met a syntax
@@ -561,7 +584,7 @@ func Default() Rules {
 			"", ".mod", ".sum", ".example", ".crt", ".pem", ".key", ".diff", ".patch", ".sha256",
 			".resolved", ".natvis", ".csproj", ".props", ".targets", ".sln", ".slnx", ".config", ".Config", ".DotSettings", ".resx",
 		},
-		NotCodeNames:   []string{"LICENSE.*", "LICENCE.*", "COPYING.*", "NOTICE.*"},
+		NotCodeNames:   []string{"LICENSE", "LICENSE.*", "LICENCE", "LICENCE.*", "COPYING", "COPYING.*", "NOTICE", "NOTICE.*"},
 		SkippedFolders: []string{"node_modules", "dist", "build", "vendor", "migrations", ".venv", "coverage", "testdata", "__pycache__", ".dart_tool", "META-INF", "single_include"},
 		OtherFolders:   []string{"scripts", "examples", ".github", "docs"},
 		DocFolders:     []string{"docs"},
@@ -596,7 +619,9 @@ func Default() Rules {
 		OwnFile:           ".plimsoll.toml",
 		LimitsTable:       "limits",
 		AcknowledgedTable: "acknowledged", AcknowledgedName: "acknowledged items",
-		TestsTable: "tests", TestKindsName: "test kind patterns", Banned: bans(),
+		AcknowledgedLoosens: "an item added keeps its standing mark out of the answer",
+		TestsTable:          "tests", TestKindsName: "test kind patterns", Banned: bans(),
+		TestsLoosens: "a changed test kind changes what a `[[banned]]` entry that selects by kind reaches",
 		OwnKeys: []OwnKey{
 			{Table: "layout", Key: "test_folders", Name: "test folders", Holds: TestFolderPaths},
 			{Table: "layout", Key: "test_files", Name: "test files", Holds: TestFileNames},
@@ -681,9 +706,12 @@ func IsBinary(head []byte) bool {
 
 // LanguageOf returns the entry that speaks for a path's suffix.
 func (r Rules) LanguageOf(filePath string) (Language, bool) {
-	suffix := Suffix(filePath)
+	suffix, script := Suffix(filePath), ""
+	if suffix == "" {
+		script = r.Scripts[filePath]
+	}
 	for _, language := range r.Languages {
-		if slices.Contains(language.Extensions, suffix) {
+		if slices.Contains(language.Extensions, suffix) || script == language.Name {
 			return language, true
 		}
 	}

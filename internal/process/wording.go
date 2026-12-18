@@ -32,35 +32,36 @@ func (Detector) Wording(m answer.Mark) string {
 		return fmt.Sprintf("This change %s the %s from %s to %s in `%s` (plimsoll's default: %s).", direction, m.Subject.Names[0],
 			bare(*m.Measured.Before, unit), withUnit(m.Measured.Value, unit), m.Subject.Paths[0], bare(*m.Measured.Limit, unit))
 	case ruleDeclarationChange:
-		now, before := int(m.Measured.Value), int(*m.Measured.Before)
-		var parts []string
-		var unnamed string
-		if m.Subject.Unnamed > 0 {
-			unnamed = fmt.Sprintf(" and %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1])
+		total, loosened := int(*m.Measured.Total), int(m.Measured.Value)
+		share := "the " + answer.Plural(total, "value") + " it added, removed or changed"
+		if rest := total - loosened; rest > 0 {
+			share = fmt.Sprintf("%d of %s (%s)", loosened, share, answer.Agree(rest, "other loosens nothing", "others loosen nothing"))
 		}
-		added, named := m.Subject.Names, len(m.Subject.Names)+m.Subject.NamesLeft
-		switch shown := added[:min(len(added), snapshot.NamesShown)]; {
-		case named > len(shown):
-			parts = append(parts, fmt.Sprintf("added %s and %d more", answer.QuotedList(shown), named-len(shown)+m.Subject.Unnamed))
-		case len(added) > 0:
-			parts = append(parts, "added "+answer.QuotedList(added)+unnamed)
-		case m.Subject.Unnamed > 0:
-			parts = append(parts, fmt.Sprintf("added %d that %s no plain name", m.Subject.Unnamed, map[bool]string{true: "is", false: "are"}[m.Subject.Unnamed == 1]))
-		}
-		if removed := before + named + m.Subject.Unnamed - now; removed > 0 {
-			parts = append(parts, fmt.Sprintf("removed %d", removed))
-		}
-		what := ""
-		if len(parts) > 0 {
-			what = ": " + strings.Join(parts, ", ")
-		}
-		return fmt.Sprintf("This change altered the %s declared in `%s`%s; %d declared now, %d at the base. A declaration makes no area worse.",
-			m.Measured.Unit, m.Subject.Paths[0], what, now, before)
+		return fmt.Sprintf("This change loosened the %s declared in `%s` with %s: %s (%s). A declaration makes no area worse.",
+			m.Measured.Unit, m.Subject.Paths[0], share, valueNames(m.Subject), m.Measured.LimitSource)
 	case ruleDocChurn:
 		return fmt.Sprintf("Documentation churn since the base, summed over its commits, is %s, above product plus test churn of %s; the footprint counts the net change instead.",
 			answer.Plural(int(m.Measured.Value), "line"), answer.Plural(int(*m.Measured.Limit), "line"))
 	}
 	return m.ID
+}
+
+// valueNames names declared values: the first shown, then the count of the others and of those that are no plain name.
+func valueNames(subject answer.Subject) string {
+	unnamed := ""
+	if subject.Unnamed > 0 {
+		unnamed = answer.Agree(subject.Unnamed, "that is no plain name", "that are no plain name")
+	}
+	shown := subject.Names[:min(len(subject.Names), snapshot.NamesShown)]
+	switch left := len(subject.Names) - len(shown) + subject.NamesLeft; {
+	case len(shown) == 0:
+		return unnamed
+	case left > 0:
+		return fmt.Sprintf("%s and %d more", answer.QuotedList(shown), left+subject.Unnamed)
+	case unnamed != "":
+		return answer.QuotedList(shown) + " and " + unnamed
+	}
+	return answer.QuotedList(shown)
 }
 
 // Standing is the detector's part of the standing line.

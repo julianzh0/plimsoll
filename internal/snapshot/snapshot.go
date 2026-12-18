@@ -112,6 +112,7 @@ type File struct {
 	Kind      string            // the declared kind of test code that owns a test-code file, or ""
 	Limit     conventions.Limit // the line limit that applies: plimsoll's, or the one the repository's limits file sets
 	Record    bool              // lies under a planning, review or measurement path; the history detectors leave it out
+	Script    bool              // has no suffix and its shebang names its interpreter: it runs without an import of it
 }
 
 // Role is what a code file is.

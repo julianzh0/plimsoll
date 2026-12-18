@@ -11,7 +11,7 @@ func SwiftTokens() Tokens {
 // file of it, at any depth.
 func swiftLanguage() Language {
 	return Language{
-		Name: "swift", Functions: swiftFunctions(), Tokens: SwiftTokens(), Extensions: []string{".swift"}, Grammar: "swift", Query: swiftQuery, Declarations: swiftDeclarations,
+		Name: "swift", Functions: swiftFunctions(), Tokens: SwiftTokens(), Extensions: []string{".swift"}, Interpreters: []string{"swift"}, Grammar: "swift", Query: swiftQuery, Declarations: swiftDeclarations,
 		Units: swiftUnits, LayoutCode: LayoutCode{LineBreaks: true}, Peers: TargetPeers,
 		Library: &Library{Manifest: "Package.swift", Is: regexp.MustCompile(`\.library\(`)},
 		Imports: Imports{
