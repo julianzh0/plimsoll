@@ -226,9 +226,8 @@ secrets-staged: allowlists
 	@sh scripts/scan-secrets.sh staged
 
 # The root commit, which the scan's range SCAN_SINCE..HEAD leaves out. Its content was scanned in full when the scans
-# began (2026-12-07) and holds one finding, a test value of internal/shape/explain_test.go, triaged in the closure record
-# of the story that set it. Moving it forward would skip history without an allow-list entry, so the scan refuses any
-# other value.
+# began and holds one finding, a test value of internal/shape/explain_test.go. Moving it forward would skip history
+# without an allow-list entry, so the scan refuses any other value.
 SCAN_SINCE := 8a867c59dc028aba6cd1555b286d6afb719fa6be
 
 # Scans every commit since SCAN_SINCE that HEAD reaches; it needs the whole history (CI checks out at full depth).

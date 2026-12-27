@@ -410,7 +410,7 @@ func testOrder(a, b *aTest) int {
 }
 
 // copiedTests finds the tests a change added that are nearly the same as at least two other tests of the test files it
-// touched (US-100, rule R4): files in path order up to the bound, each added test compared with every test of the same
+// touched: files in path order up to the bound, each added test compared with every test of the same
 // language entry there, until the bound on comparisons.
 func copiedTests(rules conventions.Rules, readings *Readings, question uint64, changes []Change, missing []string,
 	nowContent, beforeContent map[string][]byte, nowFiles map[string]File, nowReadings map[string]reading) TestCopies {

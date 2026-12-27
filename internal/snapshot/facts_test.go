@@ -480,7 +480,7 @@ func TestBuildGivesEachHistoryPathItsArea(t *testing.T) {
 		"Acme.Testing/A.cs": snapshot.AreaProduct, "Tests/NotesTests/StoreTests.swift": snapshot.AreaTests,
 		"Sources/Notes/Tests.swift": snapshot.AreaProduct,
 		"nlohmann_json.natvis":      snapshot.AreaOther, "src/a.cc": snapshot.AreaProduct, "tests/a-test.cc": snapshot.AreaTests, "CMakeLists.txt": snapshot.AreaOther, "src/Contests/A.cs": snapshot.AreaProduct, "UnitTests/A.cs": snapshot.AreaTests,
-		// Three tools' defaults (US-69): Xcode's test targets, .NET's UnitTest projects, Cypress specs; a product folder
+		// Three tools' defaults: Xcode's test targets, .NET's UnitTest projects, Cypress specs; a product folder
 		// ending in the singular Test stays product, as the corpus has many (GoogleTest, HitTest, ABTest).
 		"MoblinTests/A.swift": snapshot.AreaTests, "Moblin/MoblinUITests/A.swift": snapshot.AreaTests, "Stryker.Core.UnitTest/A.cs": snapshot.AreaTests,
 		"src/Acme.UnitTests/A.cs": snapshot.AreaTests, "web/cypress/e2e/login.cy.ts": snapshot.AreaTests, "src/Button.cy.tsx": snapshot.AreaTests,

@@ -592,7 +592,7 @@ func Default() Rules {
 		TestFolders:    []string{"tests", "Tests", "test", "__tests__", "spec", "integration_test"},
 		TestSourceSets: []string{"test[A-Z]*", "*Test*"},
 		// *Tests also holds Xcode's <App>Tests and <App>UITests and .NET's X.UnitTests; of the singular Test only these:
-		// product folders end in it (GoogleTest, HitTest in the corpus, 2026-12-15).
+		// product folders end in it (GoogleTest, HitTest in the corpus).
 		TestFolderPatterns: []string{"*Tests", "*.Test", "*.UnitTest"},
 		GeneratedNames:     []string{"*.g.cs", "*.Designer.cs"},
 		TestEndings:        []string{".test", ".spec", ".cy", "_test", "-test"}, // .cy: Cypress's specs and component tests
@@ -653,13 +653,12 @@ func Default() Rules {
 		// A commit that touches more files says little about which files belong together (requirements, R-16).
 		CommitPaths: 20,
 		Additions:   defaultAdditions(),
-		// Seven outside reviewers judged real answers per kind of mark (2026-11-17); these they judged too noisy for
-		// status and worth keeping in report. A file crossing its line limit was worth acting on in 45 of 150 agent pull
-		// requests read blind (2026-11-18), under the bar of one in two.
+		// Too noisy for status and worth keeping in report, judged on real answers per kind of mark. A file crossing its
+		// line limit was worth acting on in 45 of 150 agent pull requests read blind, under the bar of one in two.
 		ReportOnly: []string{
 			"shape.file-size", "shape.settings", "process.doc-churn", "settings.compose-only",
 			"co-change.pair", "links.test-import", "links.folder-cycle", "shape.function-nesting", "banned.occurrence",
-			// Worth acting on in 26 of 40 read blind, under the bar by the per-change lower bound (0.49; US-100).
+			// Worth acting on in 26 of 40 read blind, under the bar by the per-change lower bound (0.49).
 			"shape.copied-test",
 		},
 		Areas: []Area{
@@ -668,7 +667,7 @@ func Default() Rules {
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
 			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting", "shape.copied-test"}},
 			{Name: "settings", Kinds: []string{"settings.defined-twice", "settings.compose-only", "shape.settings"}},
-			// Declaring rules, in a first .plimsoll.toml or later, makes no process worse (owner, 2026-11-21); a raised limit does.
+			// Declaring rules, in a first .plimsoll.toml or later, makes no process worse; a raised limit does.
 			{Name: "process", Kinds: []string{"process.planning-file", "process.limit-change", "process.declaration-change", "process.doc-churn", "banned.occurrence"},
 				NotDeciding: []string{"process.declaration-change"}},
 		},

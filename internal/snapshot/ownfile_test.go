@@ -457,7 +457,7 @@ func TestDeclaredValuesSayWhatLoosens(t *testing.T) {
 		{"never rules added (membership)", "[imports]\nnever = [\"src/a -> src/b\"]\n", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "never", nil},
 		{"a never rule removed", "[imports]\nnever = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "[imports]\nnever = [\"src/a -> src/b\"]\n", "never", []string{"src/a -> src/c"}},
 		{"a first only rule for a folder", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/c -> src/b\"]\n", "only", nil},
-		{"an only rule widened (agent US-13b)", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/d\"]\n", "only", []string{"src/a -> src/d"}},
+		{"an only rule widened", "[imports]\nonly = [\"src/a -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/d\"]\n", "only", []string{"src/a -> src/d"}},
 		{"one of two only entries removed", "[imports]\nonly = [\"src/a -> src/b\", \"src/a -> src/c\"]\n", "[imports]\nonly = [\"src/a -> src/b\"]\n", "only", nil},
 		{"a folder's last only entry removed", "[imports]\nonly = [\"src/a -> src/b\", \"src/c -> src/b\"]\n", "[imports]\nonly = [\"src/a -> src/b\"]\n", "only", []string{"src/c -> src/b"}},
 		{"an item acknowledged", "[acknowledged]\n\"links.cycle:a\" = \"x\"\n", "[acknowledged]\n\"links.cycle:b\" = \"x\"\n", "acknowledged", []string{"links.cycle:b"}},
