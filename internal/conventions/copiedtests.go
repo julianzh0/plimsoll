@@ -3,8 +3,8 @@ package conventions
 import "regexp"
 
 // CopiedTestRules are the numbers and forms of the copied-test mark: a test a change adds that is nearly the same as at
-// least two other tests of the test files the change touched. They are the rule measured blind on agent pull requests
-// (US-100, rule R4); a change to them is a new measurement.
+// least two other tests of the test files the change touched. They are the rule measured blind on agent pull
+// requests; a change to them is a new measurement.
 type CopiedTestRules struct {
 	Lines, Tokens, Statements int // a test counts from this many lines (an added one), tokens and statements of its body
 	Window                    int // tokens in one compared window
@@ -45,7 +45,7 @@ func defaultCopiedTestRules() CopiedTestRules {
 //
 // The literal words are the words that are values in a test's body (true, null, ...), as the rule was measured: one
 // list that each entry carries. The case lists open the cases a parametrized test declares in its head, so a test that
-// gains a case keeps its key (US-100, rule R4); an opener holding "[" stands for its whole bracket.
+// gains a case keeps its key; an opener holding "[" stands for its whole bracket.
 func withTestWords(languages []Language) []Language {
 	literalWords := []string{"true", "false", "nil", "null", "None", "True", "False", "undefined", "nullptr", "NULL", "YES", "NO"}
 	caseLists := map[string][]string{
