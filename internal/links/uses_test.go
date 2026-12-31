@@ -60,17 +60,17 @@ func TestFolderUseCountsOnlyWhatTheListSays(t *testing.T) {
 		want  []string
 	}{
 		{"a parent, its child and the top folder", map[string]string{"main.ts": "import \"./src/a.ts\";\n", "src/a.ts": "import \"./in/b.ts\";\nimport \"./c.ts\";\n", "src/in/b.ts": "import \"../a.ts\";\nimport \"../c.ts\";\n", "src/c.ts": code},
-			[]string{"src/: used by 2 folders, uses 1; 3 code lines", "src/in/: used by 1 folder, uses 1; 2 code lines", "./: used by 0 folders, uses 1; 1 code line"}},
+			[]string{"src/: used by 2 folders, uses 1; 3 code lines directly in it", "src/in/: used by 1 folder, uses 1; 2 code lines directly in it", "./: used by 0 folders, uses 1; 1 code line directly in it"}},
 		{"a type-only import counts", map[string]string{"a/x.ts": "import type { V } from \"../b/y.ts\";\n", "b/y.ts": code},
-			[]string{"b/: used by 1 folder, uses 0; 1 code line", "a/: used by 0 folders, uses 1; 1 code line"}},
+			[]string{"b/: used by 1 folder, uses 0; 1 code line directly in it", "a/: used by 0 folders, uses 1; 1 code line directly in it"}},
 		{"test code neither uses nor is used", map[string]string{"a/x.ts": code, "a/x.test.ts": "import \"../b/y.ts\";\ntest(\"x\", () => {});\n", "b/y.ts": "import \"../a/x.test.ts\";\n"},
-			[]string{"a/: used by 0 folders, uses 0; 1 code line", "b/: used by 0 folders, uses 0; 1 code line"}},
+			[]string{"a/: used by 0 folders, uses 0; 1 code line directly in it", "b/: used by 0 folders, uses 0; 1 code line directly in it"}},
 		{"a declaration file stands for a folder with code, and makes none", map[string]string{"a/x.ts": "import \"../b/y\";\nimport \"../types/z\";\n", "b/y.d.ts": code, "b/w.ts": code, "types/z.d.ts": "import \"../b/w\";\n" + code},
-			[]string{"b/: used by 1 folder, uses 0; 1 code line", "a/: used by 0 folders, uses 1; 2 code lines"}},
+			[]string{"b/: used by 1 folder, uses 0; 1 code line directly in it", "a/: used by 0 folders, uses 1; 2 code lines directly in it"}},
 		{"a module's declaration is no use, nor is an import in test code", map[string]string{"Cargo.toml": cargo, "src/lib.rs": "mod a;\nmod b;\n", "src/a/mod.rs": "pub fn f() {}\n#[cfg(test)]\nmod tests {\n    use crate::b::g;\n}\n", "src/b/mod.rs": "use crate::a::f;\npub fn g() {}\n"},
-			[]string{"src/a/: used by 1 folder, uses 0; 1 code line", "src/b/: used by 0 folders, uses 1; 2 code lines", "src/: used by 0 folders, uses 0; 2 code lines"}},
-		{"a language over the limit has no row", overLimit, []string{"src/: used by 0 folders, uses 0; 1 code line"}},
-		{"the lines are of every language", map[string]string{"py/app/__init__.py": "", "src/a.py": "import app.gone\n", "src/a.ts": code}, []string{"src/: used by 0 folders, uses 0; 2 code lines"}},
+			[]string{"src/a/: used by 1 folder, uses 0; 1 code line directly in it", "src/b/: used by 0 folders, uses 1; 2 code lines directly in it", "src/: used by 0 folders, uses 0; 2 code lines directly in it"}},
+		{"a language over the limit has no row", overLimit, []string{"src/: used by 0 folders, uses 0; 1 code line directly in it"}},
+		{"the lines are of every language", map[string]string{"py/app/__init__.py": "", "src/a.py": "import app.gone\n", "src/a.ts": code}, []string{"src/: used by 0 folders, uses 0; 2 code lines directly in it"}},
 	}
 	for _, tc := range cases {
 		if got := useRows(t, same(tc.files)); !slices.Equal(got, tc.want) {
@@ -88,8 +88,8 @@ func TestFolderUseNamesWhereAGoProgramIsPutTogether(t *testing.T) {
 		"main/print.go": "package printing\n\nfunc Print() {}\n",
 	}
 	want := []string{
-		"c/: used by 2 folders, uses 0; 2 code lines", "b/: used by 1 folder, uses 1; 3 code lines",
-		"cmd/run/: used by 0 folders, uses 2; 6 code lines; composition: a program that puts other folders together", "main/: used by 0 folders, uses 0; 2 code lines",
+		"c/: used by 2 folders, uses 0; 2 code lines directly in it", "b/: used by 1 folder, uses 1; 3 code lines directly in it",
+		"cmd/run/: used by 0 folders, uses 2; 6 code lines directly in it; composition: a program that puts other folders together", "main/: used by 0 folders, uses 0; 2 code lines directly in it",
 	}
 	// Built now, with nothing at the base: the list is of now alone.
 	if got := useRows(t, snapshottest.Files(nil, files)); !slices.Equal(got, want) {

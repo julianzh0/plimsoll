@@ -71,6 +71,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	applied, compileProblems := compiledBans(rules.Banned, ownNow.bans.applied)
 	bans := bannedFiles(rules, applied, source.Changes, renamedFrom, now, before, source.Now, beforeEntries, source.Missing, readings,
 		question, int64(rules.Banned.Budget)*(contentBytes(source.Now)+contentBytes(source.Before)))
+	earlier := earlierSide(rules, source.Earlier, now, source.Now, readings, question)
 	return Snapshot{
 		AskedBase:           source.AskedBase,
 		Base:                source.Base,
@@ -115,8 +116,8 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
 		Folders: foldersOf(folderSide{rules, now.Files, source.Now, nil}, folderSide{baseRules, before.Files, beforeEntries, renamedFrom},
-			earlierSide(rules, source.Earlier, now, source.Now, readings, question)),
-		GrowthStart:  growthStart(source.Earlier),
+			earlier),
+		GrowthStart:  growthStart(source.Earlier, earlier.files),
 		Additions:    additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
 		SyntaxErrors: syntaxErrors(rules, changed, nowReadings, beforeReadings),
 		CopiedTests:  copiedTests(rules, readings, question, source.Changes, source.Missing, nowContent, beforeContent, filesByPath(now.Files), nowReadings),

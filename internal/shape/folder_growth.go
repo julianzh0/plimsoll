@@ -40,8 +40,8 @@ func folderGrowthMarks(s snapshot.Snapshot) []answer.Mark {
 			Subject:    answer.Subject{Kind: "folder", Paths: []string{f.Name}},
 			Confidence: answer.Exact,
 			Measured:   answer.Measured{Value: total - then, Limit: &lines.Value, LimitSource: lines.Source, Total: &total, Unit: sinceUnit + s.GrowthStart.Day},
-			Hint: fmt.Sprintf("count the lines of the folder's own files that are neither blank, comment nor test code, on that day and now; limits: over %s now, a gain of %s and of %s %%.",
-				answer.Count(s.Limits.FolderLines.Value), answer.Count(lines.Value), answer.Count(share.Value)),
+			Hint: fmt.Sprintf("count the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files, now and at the first commit at least %s older than HEAD, which is of that day; limits: over %s now, a gain of %s and of %s %%.",
+				answer.Plural(int(s.Limits.GrowthDays.Value), "day"), answer.Count(s.Limits.FolderLines.Value), answer.Count(lines.Value), answer.Count(share.Value)),
 		})
 	}
 	return marks
@@ -115,10 +115,10 @@ func folderGrowthEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 		fmt.Sprintf("%s: the day (UTC) of the first commit back from HEAD, along first parents, that is at least %s older than HEAD (%s)",
 			day, answer.Plural(int(l.GrowthDays.Value), "day"), l.GrowthDays.Source))
 	if s.GrowthStart.HoldsBase {
-		lines = append(lines, "the base is that commit or an older one, so all of this growth is since the base and counts as new")
+		lines = append(lines, "the base is older than that commit or the same, so the whole gain since "+day+" is part of this change and the item is new")
 	}
 	lines = append(lines,
 		fmt.Sprintf("limits: over %s code lines now (%s), a gain of at least %s (%s) and of at least %s %% (%s)",
 			answer.Count(l.FolderLines.Value), l.FolderLines.Source, answer.Count(l.GrowthLines.Value), l.GrowthLines.Source, answer.Count(l.GrowthShare.Value), l.GrowthShare.Source))
-	return append(lines, countedFiles(s, f)...)
+	return append(lines, countedFiles(s, f, f.Earlier, s.GrowthStart.Files, "on "+day)...)
 }

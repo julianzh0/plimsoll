@@ -208,9 +208,9 @@ func TestAnImportOfAModuleOfSeveralFoldersIsOneBetweenSiblings(t *testing.T) {
 		t.Errorf("folder-cycles row = %+v, want one import", row)
 	}
 	want := []string{
-		"Sources/B/: used by 1 folder, uses 0; 1 code line", "Sources/B/In/: used by 1 folder, uses 0; 1 code line",
-		"Sources/B/Out/: used by 1 folder, uses 0; 1 code line", "Sources/A/: used by 0 folders, uses 3; 1 code line",
-		"./: used by 0 folders, uses 0; 2 code lines",
+		"Sources/B/: used by 1 folder, uses 0; 1 code line directly in it", "Sources/B/In/: used by 1 folder, uses 0; 1 code line directly in it",
+		"Sources/B/Out/: used by 1 folder, uses 0; 1 code line directly in it", "Sources/A/: used by 0 folders, uses 3; 1 code line directly in it",
+		"./: used by 0 folders, uses 0; 2 code lines directly in it",
 	}
 	if got := useRows(t, same(files)); !slices.Equal(got, want) {
 		t.Errorf("folder-use rows = %q, want %q", got, want)

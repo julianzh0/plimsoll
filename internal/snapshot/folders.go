@@ -34,6 +34,7 @@ type GrowthStart struct {
 	Day       string // the day of its committer date in UTC; "" when there is no such commit
 	HoldsBase bool   // the base is this commit or an ancestor of it
 	Unread    bool   // git could not read it
+	Files     []File // its files with their code lines
 }
 
 // FolderOf is the folder a path lies in, as an answer names it: with a trailing slash, "./" for the top folder.
@@ -118,9 +119,9 @@ func earlierSide(rules conventions.Rules, earlier Earlier, now Tree, nowEntries 
 	return folderSide{rules, files, entries, renames(earlier.Changes)}
 }
 
-// growthStart says which commit growth is measured from.
-func growthStart(earlier Earlier) GrowthStart {
-	start := GrowthStart{HoldsBase: earlier.HoldsBase, Unread: earlier.Unread}
+// growthStart says which commit growth is measured from, and what files it held.
+func growthStart(earlier Earlier, files []File) GrowthStart {
+	start := GrowthStart{HoldsBase: earlier.HoldsBase, Unread: earlier.Unread, Files: files}
 	if earlier.Time > 0 {
 		start.Day = time.Unix(earlier.Time, 0).UTC().Format(time.DateOnly)
 	}

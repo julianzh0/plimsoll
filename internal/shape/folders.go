@@ -33,7 +33,7 @@ func folderSizeMarks(s snapshot.Snapshot) []answer.Mark {
 			Subject:    answer.Subject{Kind: "folder", Paths: []string{f.Name}},
 			Confidence: answer.Exact,
 			Measured:   answer.Measured{Value: now, Limit: &limit.Value, LimitSource: limit.Source, Unit: "code lines"},
-			Hint:       "count the lines of the folder's own files that are neither blank, comment nor test code, at the base and now.",
+			Hint:       "count the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files, at the base and now.",
 		}
 		if before > 0 {
 			m.Measured.Before = &before
@@ -131,11 +131,12 @@ func folderSizeEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 	if !found {
 		return nil
 	}
-	return append([]string{
-		"code lines now: " + answer.Count(float64(f.Now.Lines)), olderSizeLine("at the base", f, f.Base),
-		fmt.Sprintf("limit: %s code lines (%s); a folder already over it counts as grown from a rise of %s",
-			answer.Count(*m.Measured.Limit), m.Measured.LimitSource, answer.Count(s.Limits.FolderLines.Step)),
-	}, countedFiles(s, f)...)
+	limit := fmt.Sprintf("limit: %s code lines (%s)", answer.Count(*m.Measured.Limit), m.Measured.LimitSource)
+	if m.Change == answer.Grown {
+		limit += "; a folder already over it counts as grown from a rise of " + answer.Count(s.Limits.FolderLines.Step)
+	}
+	return append([]string{"code lines now: " + answer.Count(float64(f.Now.Lines)), olderSizeLine("at the base", f, f.Base), limit},
+		countedFiles(s, f, f.Base, s.Before.Files, "at the base")...)
 }
 
 func folderNamed(s snapshot.Snapshot, folder string) (snapshot.Folder, bool) {
@@ -159,9 +160,9 @@ func olderSizeLine(when string, f snapshot.Folder, size snapshot.FolderSize) str
 	return line
 }
 
-// countedFiles says what counts toward a folder's size and lists its files now, the largest first, each with its size at
-// the base when the folder held code there too.
-func countedFiles(s snapshot.Snapshot, folder snapshot.Folder) []string {
+// countedFiles says what counts toward a folder's size and lists its files now, the largest first, each with its size on
+// the older side, whose files are given, when the folder held code there too.
+func countedFiles(s snapshot.Snapshot, folder snapshot.Folder, older snapshot.FolderSize, olderFiles []snapshot.File, when string) []string {
 	lines := []string{"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files"}
 	var files []snapshot.File
 	for _, file := range s.Now.Files {
@@ -170,17 +171,17 @@ func countedFiles(s snapshot.Snapshot, folder snapshot.Folder) []string {
 		}
 	}
 	slices.SortStableFunc(files, func(a, b snapshot.File) int { return cmp.Compare(b.CodeLines, a.CodeLines) })
-	atBase := map[string]int{}
-	for _, file := range s.Before.Files {
-		atBase[file.Path] = file.CodeLines
+	then := map[string]int{}
+	for _, file := range olderFiles {
+		then[file.Path] = file.CodeLines
 	}
 	for _, file := range files {
 		line := fmt.Sprintf("`%s`: %s", file.Path, answer.Plural(file.CodeLines, "code line"))
-		if folder.Base.Name == folder.Name && !folder.Base.Unknown {
-			if before := atBase[file.Path]; before > 0 {
-				line += ", " + answer.Count(float64(before)) + " at the base"
+		if older.Name == folder.Name && !older.Unknown {
+			if before := then[file.Path]; before > 0 {
+				line += ", " + answer.Count(float64(before)) + " " + when
 			} else {
-				line += ", not at the base under this name"
+				line += ", not there " + when + " under this name"
 			}
 		}
 		lines = append(lines, line)

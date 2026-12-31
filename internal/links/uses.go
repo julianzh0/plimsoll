@@ -59,7 +59,7 @@ func useRowsOf(s snapshot.Snapshot, now graph) []answer.Statistic {
 	})
 	rows := make([]answer.Statistic, 0, len(folders))
 	for _, f := range folders {
-		note := fmt.Sprintf("used by %s, uses %s; %s", answer.Plural(usedBy[f.Name], "folder"), count(len(uses[f.Name])), answer.Plural(f.Now.Lines, "code line"))
+		note := fmt.Sprintf("used by %s, uses %s; %s directly in it", answer.Plural(usedBy[f.Name], "folder"), count(len(uses[f.Name])), answer.Plural(f.Now.Lines, "code line"))
 		if f.Composition {
 			note += "; composition: a program that puts other folders together"
 		}
