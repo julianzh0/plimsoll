@@ -2,6 +2,22 @@
 
 What changed for those who call plimsoll's tools. Versions follow the tags.
 
+## 0.16.0 (2026-12-31)
+
+### Added
+
+- `shape.folder-size:<folder>/`, in `report` only: the code lines of the files directly in a folder are over `folder_lines` (default
+  1,500) now and were not at the base, or grew by 300 or more while over it. Code lines are neither blank nor only
+  comment, outside test code and generated files; a folder split into subfolders on paper also shows with its
+  subfolders together (`docs/rules.md`, "Folders").
+- `shape.growth:<folder>/`, in `report` only: a folder over its limit that gained at least `growth_lines` (300) code
+  lines and `growth_share` (30 %) of its size since the first commit `growth_days` (14) days before HEAD's date. No
+  clock is read: the same commits give the same answer on any day, and the answer names the day it measured from.
+- `report` has a `folder use` row for each folder with code in a language whose imports are followed: how many folders
+  use it and how many it uses, the most used first. A folder that holds only a program's code, in Go the package
+  `main`, is marked `composition`. Numbers only, no limit and no mark.
+- Settings `folder_lines`, `growth_lines`, `growth_share` and `growth_days`.
+
 ## 0.15.0 (2026-12-18)
 
 ### Changed
