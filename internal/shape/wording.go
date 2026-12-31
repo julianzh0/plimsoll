@@ -16,6 +16,8 @@ func (Detector) Wording(m answer.Mark) string {
 		return ratioSentence(m.Change, m.Measured)
 	case ruleSize:
 		return sizeSentence(m.Change, m.Subject.Paths[0], m.Measured)
+	case ruleFolderSize:
+		return folderSizeSentence(m.Change, m.Subject.Paths[0], m.Measured)
 	case ruleDependencies:
 		return additionSentence(m, "runtime dependency", "runtime dependencies")
 	case ruleSettings:

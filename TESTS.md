@@ -296,6 +296,10 @@ runs: scan
 | `TestRatioMarks` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestFileSizeMarks` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestAdditionMarks` | `internal/shape/shape_test.go` | unit | — | — |
+| `TestFolderSizeMarks` | `internal/shape/folders_test.go` | unit | — | — |
+| `TestARepositorysOwnFolderLimitApplies` | `internal/shape/folders_test.go` | unit | — | — |
+| `TestAFolderWithContentPlimsollLacksGetsNoFolderSizeItem` | `internal/shape/folders_test.go` | unit | — | — |
+| `TestFolderRowsShowAFolderWithItsSubfolders` | `internal/shape/folders_test.go` | unit | — | G-5 |
 | `TestARepositorysOwnLineLimitAppliesToEveryFile` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestSplitShowsWhenTheRatioIsOverItsLimit` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestUnchangedOverLimitsGivesOnlyStanding` | `internal/shape/shape_test.go` | unit | — | — |
@@ -446,6 +450,8 @@ runs: scan
 | `TestPrintsAreKeptPerGrammar` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestWhatAnUnfinishedReadingGaveIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `FuzzKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
+| `TestBuildCountsTheCodeLinesOfAFile` | `internal/snapshot/folders_test.go` | unit | — | — |
+| `TestAKeptCountOfCodeLinesBelongsToItsLanguage` | `internal/snapshot/folders_test.go` | unit | — | G-4 |
 | `TestKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_test.go` | unit | — | G-4 |
 | `TestTouchesFollowRenamesAlongTheGraph` | `internal/snapshot/renames_test.go` | unit | — | — |
 | `TestARunPastedTwiceIsOneRepeat` | `internal/snapshot/repeats_internal_test.go` | unit | — | — |

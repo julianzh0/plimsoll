@@ -113,7 +113,7 @@ func TestPrintsAreKeptPerGrammar(t *testing.T) {
 	}
 }
 
-// A reading the parser could not finish (a failure of the moment) leaves no prints or identifiers behind: a later
+// A reading the parser could not finish (a failure of the moment) leaves no prints, identifiers or code-line count behind: a later
 // question that reads the same content gives what a fresh read gives.
 func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 	readings := NewReadings(parsetest.Parser(t))
@@ -122,8 +122,10 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 	question := readings.begin()
 	readings.printsOfReading(language, "go", content, reading{unread: true}, question)
 	readings.identifiersOf(language, "go", content, reading{unread: true}, question, func() bool { return true })
-	if len(readings.prints.kept)+len(readings.identifiers.kept) != 0 {
-		t.Fatalf("kept %d prints and %d identifiers of an unfinished reading, want none", len(readings.prints.kept), len(readings.identifiers.kept))
+	readings.codeLinesOf(language, "go", content, reading{unread: true}, question)
+	if len(readings.prints.kept)+len(readings.identifiers.kept)+len(readings.codeLines.kept) != 0 {
+		t.Fatalf("kept %d prints, %d identifiers and %d code-line counts of an unfinished reading, want none",
+			len(readings.prints.kept), len(readings.identifiers.kept), len(readings.codeLines.kept))
 	}
 	r := readings.of(language, "go", content, question, wanted{declarations: true})
 	if got := readings.printsOfReading(language, "go", content, r, question); len(got.units) != len(r.units) || len(r.units) == 0 {

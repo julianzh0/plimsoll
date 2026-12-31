@@ -419,8 +419,8 @@ func TestBuildGivesASharedSuffixToTheEntryWithMoreFilesOfItsOwn(t *testing.T) {
 	// Two entries that both list .both: first also .one, second also .two and .too.
 	rules := conventions.Default()
 	rules.Languages = append(rules.Languages,
-		conventions.Language{Name: "first", Extensions: []string{".one", ".both"}},
-		conventions.Language{Name: "second", Extensions: []string{".two", ".too", ".both"}})
+		conventions.Language{Name: "first", Tokens: rules.Languages[0].Tokens, Extensions: []string{".one", ".both"}},
+		conventions.Language{Name: "second", Tokens: rules.Languages[0].Tokens, Extensions: []string{".two", ".too", ".both"}})
 	cases := []struct {
 		name  string
 		files []string

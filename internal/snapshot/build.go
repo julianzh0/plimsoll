@@ -43,6 +43,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	nowMeasured := measuredFiles(rules, source.Changes, now, Tree{}, nowContent, nil)
 	nowReadings := readings.side(rules, nowContent, now.Files, question, changed, nowMeasured.now)
 	withTestLines(now.Files, nowReadings)
+	withCodeLines(rules, now.Files, nowContent, nowReadings, readings, question)
 	unchanged := map[string]File{}
 	for _, file := range now.Files {
 		if !changed[file.Path] {
@@ -53,6 +54,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	measured := measuredFiles(rules, source.Changes, now, before, nowContent, beforeContent)
 	beforeReadings := readings.side(baseRules, beforeContent, before.Files, question, changed, measured.base)
 	withTestLines(before.Files, beforeReadings)
+	withCodeLines(baseRules, before.Files, beforeContent, beforeReadings, readings, question)
 	unreadable := slices.Clone(source.Unreadable)
 	now.Settings, before.Settings = settings(source.Now), settings(beforeEntries)
 	var unreadableNow []string
@@ -124,6 +126,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Dropped:             source.Dropped,
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
+		Folders:             foldersOf(baseRules, now, before, source.Now, beforeEntries, renamedFrom),
 		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
 		SyntaxErrors:        syntaxErrors(rules, changed, nowReadings, beforeReadings),
 		CopiedTests:         copiedTests(rules, readings, question, source.Changes, source.Missing, nowContent, beforeContent, filesByPath(now.Files), nowReadings),

@@ -75,6 +75,7 @@ limits, tells plimsoll how your repository is laid out, and declares your archit
 ```toml
 [limits]
 file_lines = 1500                           # a code file's line limit (default 1,000)
+folder_lines = 2000                         # the code lines of the files directly in one folder (default 1,500)
 test_ratio = 3.0                            # test lines per product line (default 2.0)
 shared_commits = 8                          # commits two files share before they are a pair (default 5)
 hotspot_files = 5                           # files the report lists as hotspots (default 3)
@@ -113,7 +114,7 @@ reason = "logging goes through src/log"
 
 | Key | What it declares |
 |---|---|
-| `file_lines`, `test_ratio`, `shared_commits` | The limits of the file-size, test-ratio and co-change rules |
+| `file_lines`, `folder_lines`, `test_ratio`, `shared_commits` | The limits of the file-size, folder-size, test-ratio and co-change rules |
 | `hotspot_files` | How many files the report lists as hotspots |
 | `test_folders` | Folders, as paths from the root, whose code files count as test code, beside the defaults |
 | `test_files` | File names of code files that count as test code wherever they lie: `*` is any run of characters, `?` one |

@@ -166,6 +166,7 @@ const (
 // Limits are every number a mark compares with. No detector holds one.
 type Limits struct {
 	FileLines     Limit // per code file
+	FolderLines   Limit // code lines of the files directly in one folder
 	TestRatio     Limit // over the repository
 	SharedCommits Limit // per pair of files
 	// PairShareRise is how much a pair's share of the commits that touched either file must rise for the pair to
@@ -428,6 +429,8 @@ func (l *Limits) ByKey(key string) *Limit {
 	switch key {
 	case "file_lines":
 		return &l.FileLines
+	case "folder_lines":
+		return &l.FolderLines
 	case "test_ratio":
 		return &l.TestRatio
 	case "shared_commits":
@@ -514,6 +517,8 @@ type Language struct {
 	Units string
 	// LayoutCode says which of a file's layout is code, for comparing a changed file's units.
 	LayoutCode LayoutCode
+	// DeclarationFiles are the name patterns of files that only declare what other files hold: no code of their folder.
+	DeclarationFiles []string
 	// Peers says which files use the file's declarations without an import of it.
 	Peers Peers
 	// Loaded are the files a framework of the language loads by convention: their declarations are no added code.
@@ -635,6 +640,7 @@ func Default() Rules {
 		},
 		LimitKeys: []LimitKey{
 			{Key: "file_lines", Name: "file-size limit", Unit: "lines"},
+			{Key: "folder_lines", Name: "folder-size limit", Unit: "code lines"},
 			{Key: "test_ratio", Name: "test-ratio limit"},
 			{Key: "shared_commits", Name: "co-change limit", Unit: "shared commits"},
 			{Key: "hotspot_files", Name: "hotspot count", Unit: "files"},
@@ -656,13 +662,13 @@ func Default() Rules {
 		// Too noisy for status and worth keeping in report, judged on real answers per kind of mark. A file crossing its
 		// line limit was worth acting on in 45 of 150 agent pull requests read blind, under the bar of one in two.
 		ReportOnly: []string{
-			"shape.file-size", "shape.settings", "process.doc-churn", "settings.compose-only",
+			"shape.file-size", "shape.folder-size", "shape.settings", "process.doc-churn", "settings.compose-only",
 			"co-change.pair", "links.test-import", "links.folder-cycle", "shape.function-nesting", "banned.occurrence",
 			// Worth acting on in 26 of 40 read blind, under the bar by the per-change lower bound (0.49).
 			"shape.copied-test",
 		},
 		Areas: []Area{
-			{Name: "size", Kinds: []string{"shape.test-ratio", "shape.file-size"}},
+			{Name: "size", Kinds: []string{"shape.test-ratio", "shape.file-size", "shape.folder-size"}},
 			{Name: "dependencies", Kinds: []string{"shape.dependencies"}},
 			{Name: "wiring", Kinds: []string{"links.cycle", "links.never", "links.only", "links.test-import", "links.folder-cycle", "co-change.pair"}},
 			{Name: "functions", Kinds: []string{"shape.function-complexity", "shape.function-nesting", "shape.copied-test"}},
@@ -675,6 +681,7 @@ func Default() Rules {
 		CopiedTestRules: defaultCopiedTestRules(),
 		Limits: Limits{
 			FileLines:          Limit{Value: 1000, Step: 1, Source: "plimsoll's default, the same limit as Pylint's and SonarQube's"},
+			FolderLines:        Limit{Value: 1500, Step: 300, Source: "plimsoll's default"},
 			FunctionComplexity: Limit{Value: 25, Step: 8, Source: "plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric"},
 			FunctionNesting:    Limit{Value: 4, Step: 1, Source: "CodeScene's threshold for deep nesting"},
 			TestRatio:          Limit{Value: 2.0, Step: 0.1, Source: "plimsoll's rule: test code at most twice the product code"},

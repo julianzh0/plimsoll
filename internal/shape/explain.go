@@ -17,6 +17,8 @@ func (Detector) Explain(s snapshot.Snapshot, m answer.Mark) []string {
 	switch answer.RuleOf(m.ID) {
 	case ruleSize:
 		return sizeEvidence(s, m)
+	case ruleFolderSize:
+		return folderSizeEvidence(s, m)
 	case ruleRatio:
 		return ratioEvidence(s, m)
 	case ruleDependencies:

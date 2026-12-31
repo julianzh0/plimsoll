@@ -90,6 +90,19 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			"limit: 1,000 lines (plimsoll's default, the same limit as Pylint's and SonarQube's)",
 			"a code file by the shared rules: not documentation or data by suffix, not in a skipped folder, not binary, not generated",
 		}},
+		{"folder size", snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(550)},
+			map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(950), "src/b.test.ts": snapshottest.Lines(5)}), "folder-size", []string{
+			"code lines now: 1,850", "code lines at the base: 1,450",
+			"limit: 1,500 code lines (plimsoll's default); a folder already over it counts as grown from a rise of 300",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/b.ts`: 950 code lines", "`src/a.ts`: 900 code lines",
+		}},
+		{"a moved folder", renamed, "folder-size", []string{
+			"code lines now: 1,600", "code lines at the base: 1,600, as `old/`: more than half of its code lines were moved here, as far as git sees the renames",
+			"limit: 1,500 code lines (plimsoll's default); a folder already over it counts as grown from a rise of 300",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/a.ts`: 1,600 code lines",
+		}},
 		{"test ratio with a declared folder", declaredRatioSource(), "test-ratio", []string{
 			"test lines now: 30 in 1 file; at the base: 30 in 1 file", "product lines now: 10 in 1 file; at the base: 10 in 1 file",
 			"other code, outside the ratio: 0 lines in 0 files", "test code recognized by: " + conventions.Default().TestRule(),
