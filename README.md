@@ -58,10 +58,11 @@ did to the repository since `main`."* To install and connect by hand instead, se
 - **Functions the change made hard to read:** deep nesting or pasted blocks, in 12 languages.
 - **Copied tests:** a test the change added that is nearly the same as two other tests, values aside, and could be
   one more case of one of them.
-- **Size:** code files past their line limit, test code growing past twice the product code, and the test lines of
-  each kind of test your repository declares.
+- **Size:** code files and folders past their line limit, a big folder that keeps growing, test code growing past
+  twice the product code, and the test lines of each kind of test your repository declares.
 - **Wiring:** an import ring the change closed or grew, folders depending on each other in a circle, product code
-  importing test code, and imports that break the rules your repository declares.
+  importing test code, and imports that break the rules your repository declares. `report` also lists, for each folder,
+  how many folders use it and how many it uses.
 - **Hidden coupling:** files that keep changing together in the same commits.
 - **Process leftovers:** a plan or review file committed, a setting defined twice or never read, and added code that
   nothing uses.
@@ -75,6 +76,10 @@ limits, tells plimsoll how your repository is laid out, and declares your archit
 ```toml
 [limits]
 file_lines = 1500                           # a code file's line limit (default 1,000)
+folder_lines = 2000                         # the code lines of the files directly in one folder (default 1,500)
+growth_lines = 500                          # the code lines a folder over that limit gains to count as still growing (default 300)
+growth_share = 50                           # and the percent of its size it gains (default 30)
+growth_days = 30                            # in this many days before HEAD's date (default 14)
 test_ratio = 3.0                            # test lines per product line (default 2.0)
 shared_commits = 8                          # commits two files share before they are a pair (default 5)
 hotspot_files = 5                           # files the report lists as hotspots (default 3)
@@ -113,7 +118,8 @@ reason = "logging goes through src/log"
 
 | Key | What it declares |
 |---|---|
-| `file_lines`, `test_ratio`, `shared_commits` | The limits of the file-size, test-ratio and co-change rules |
+| `file_lines`, `folder_lines`, `test_ratio`, `shared_commits` | The limits of the file-size, folder-size, test-ratio and co-change rules |
+| `growth_lines`, `growth_share`, `growth_days` | What a folder over its limit gains, in lines and in percent of its size, and in how many days, to be marked as still growing |
 | `hotspot_files` | How many files the report lists as hotspots |
 | `test_folders` | Folders, as paths from the root, whose code files count as test code, beside the defaults |
 | `test_files` | File names of code files that count as test code wherever they lie: `*` is any run of characters, `?` one |
@@ -157,8 +163,8 @@ Each promise below is pinned by the tests that [TESTS.md](TESTS.md) lists for it
 
 - **trust**: G-1. plimsoll never changes a repository it reads. It runs only read-only git commands, takes no lock,
   starts no file monitor, runs no filter and fetches nothing from a remote.
-- **trust**: G-2. no answer shows the content of a file or the value of a setting: only names, paths, line numbers and
-  counts, and, from the repository's own `.plimsoll.toml`, its limits, the declared values that are plain paths,
+- **trust**: G-2. no answer shows the content of a file or the value of a setting: only names, paths, line numbers,
+  counts and the day of the commit a folder's growth is measured from, and, from the repository's own `.plimsoll.toml`, its limits, the declared values that are plain paths,
   file-name patterns or branch names, import rules rebuilt from their two plain paths, key and table names and
   `[[banned]]` entry names that are plain names, test-kind names that are plain names and their path patterns in their strict form, and acknowledged mark
   identifiers in their strict form (letters, digits and the punctuation of paths, functions, pairs and import rules;

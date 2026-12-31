@@ -19,6 +19,7 @@ type Commit struct {
 	Message string
 	Files   map[string]string // path -> content
 	Remove  []string
+	At      time.Time // the committer date; the zero value is a second after the commit before
 }
 
 // Repo is a temporary repository in a test's temporary folder.
@@ -26,6 +27,7 @@ type Repo struct {
 	Dir     string
 	t       testing.TB
 	commits int
+	at      time.Time // the last commit's At; zero when it named none
 }
 
 // New initializes a repository on branch main and makes each commit with a fixed author and date.
@@ -51,6 +53,7 @@ func (r *Repo) Commit(c Commit) string {
 		}
 	}
 	r.commits++
+	r.at = c.At
 	r.Git("add", "-A")
 	r.Git("commit", "-q", "--allow-empty", "-m", c.Message)
 	return r.Git("rev-parse", "HEAD")
@@ -89,10 +92,14 @@ func (r *Repo) TryGit(args ...string) error {
 func (r *Repo) run(args []string) ([]byte, error) {
 	command := exec.CommandContext(r.t.Context(), "git", append([]string{"-C", r.Dir}, args...)...) //nolint:gosec // GS-5: G204, a test helper whose arguments the tests write; expires=2027-12-07
 	date := time.Date(2026, 1, 1, 0, 0, r.commits, 0, time.UTC).Format(time.RFC3339)
+	committed := date
+	if !r.at.IsZero() {
+		committed = r.at.UTC().Format(time.RFC3339)
+	}
 	command.Env = append(command.Environ(),
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=Sample", "GIT_AUTHOR_EMAIL=sample@example.test", "GIT_AUTHOR_DATE="+date,
-		"GIT_COMMITTER_NAME=Sample", "GIT_COMMITTER_EMAIL=sample@example.test", "GIT_COMMITTER_DATE="+date,
+		"GIT_COMMITTER_NAME=Sample", "GIT_COMMITTER_EMAIL=sample@example.test", "GIT_COMMITTER_DATE="+committed,
 	)
 	return command.CombinedOutput()
 }

@@ -364,8 +364,8 @@ func TestSplitShowsWhenTheRatioIsOverItsLimit(t *testing.T) {
 func TestUnchangedOverLimitsGivesOnlyStanding(t *testing.T) {
 	files := map[string]string{"src/a.ts": snapshottest.Lines(1600), "tests/a.ts": snapshottest.Lines(1000), "tests/b.ts": snapshottest.Lines(1000), "tests/c.ts": snapshottest.Lines(1000), "tests/d.ts": snapshottest.Lines(1000)}
 	marks := detect(t, snapshottest.Files(files, files), conventions.Default()).Marks
-	if len(marks) != 2 || marks[0].Change != answer.Standing || marks[1].Change != answer.Standing {
-		t.Errorf("unchanged over the limits: marks %+v, want two standing", marks)
+	if len(marks) != 3 || slices.ContainsFunc(marks, func(m answer.Mark) bool { return m.Change != answer.Standing }) {
+		t.Errorf("unchanged over the limits: marks %+v, want the ratio, the file and its folder standing", marks)
 	}
 }
 

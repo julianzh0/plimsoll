@@ -395,9 +395,21 @@ func TestReportOnlyMarksAreCountedInStatusAndListedInReport(t *testing.T) {
 	if text := Render(Assemble(Report, "0.1.0", s, []Result{{"shape", findings()}}), wording()); !strings.Contains(text, block) {
 		t.Errorf("Render(report) =\n%s\nwant it to hold %q", text, block)
 	}
+	// in the order of every new and grown mark, whatever order the detector gave
+	unordered := []Mark{fileMark("src/b.ts", New), fileMark("src/a.ts", New), fileMark("src/c.ts", Grown), fileMark("src/d.ts", New)}
+	for i, value := range []float64{1100, 1100, 9000, 5000} {
+		unordered[i].Measured = Measured{Value: value, Limit: new(float64(1000))}
+	}
+	s.ReportOnly = []string{"shape.file-size"}
+	var order []string
+	for _, m := range Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{Marks: unordered}}}).ReportOnly {
+		order = append(order, m.Subject.Paths[0])
+	}
+	if want := []string{"src/d.ts", "src/a.ts", "src/b.ts", "src/c.ts"}; !slices.Equal(order, want) {
+		t.Errorf("Assemble(report) lists the report-only marks as %q, want %q: new before grown, the farthest first, then by identifier", order, want)
+	}
 	// narrowed: the marks listed and the report-only count are of the asked places, and the header says which counts
 	// are the whole change's
-	s.ReportOnly = []string{"shape.file-size"}
 	whole := Assemble(Report, "0.1.0", s, []Result{{"shape", Findings{Marks: []Mark{fileMark("src/in/a.ts", New), fileMark("src/out/b.ts", New)}}}})
 	footprint := "\nFootprint of the change since the base: 5 commits, 5 files;"
 	for places, want := range map[string]string{

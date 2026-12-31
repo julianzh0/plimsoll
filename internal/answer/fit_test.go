@@ -314,6 +314,42 @@ func reachEveryItemTheWayAReaderGoes(t *testing.T, whole Answer) {
 	}
 }
 
+// A folder mark and its row lie in the folder they name, beside every folder below it. Asked for that folder, an answer
+// too long for all of them keeps the folder's own first; and a long run of rows gives way before the marks do.
+func TestAnAnswerOfHundredsOfFoldersKeepsTheirMarksAndTheAskedFolder(t *testing.T) {
+	folderMark := func(folder string, change Change) Mark {
+		m := fileMark(folder, change)
+		m.Subject.Kind = "folder"
+		return m
+	}
+	f := Findings{Radius: &Radius{State: RadiusCounted}}
+	for i := range 500 {
+		folder := fmt.Sprintf("src/in/d%03d/", i)
+		f.Marks = append(f.Marks, folderMark(folder, Standing))
+		f.Statistics = append(f.Statistics, Statistic{Name: "uses", Subject: folder, Note: "uses 1 folder"})
+	}
+	f.Marks = append(f.Marks, folderMark("src/in/", Standing), folderMark("./", Standing))
+	f.Statistics = append(f.Statistics, Statistic{Name: "uses", Subject: "src/in/", Note: "uses 2 folders"}, Statistic{Name: "uses", Subject: "./", Note: "uses 3 folders"})
+	whole := Assemble(Report, "0.1.0", sample(), []Result{{"shape", f}})
+	for asked, want := range map[string]string{"src/in": "src/in/", ".": "./"} {
+		a := Fit(narrow(whole, []string{asked}), wording())
+		if got, row := a.Standing[0].Subject.Paths[0], a.Sections[0].Statistics[0].Subject; got != want || row != want || len(a.Left.Standing) == 0 {
+			t.Errorf("Fit(narrowed to %s) shows the mark of %s and the row of %s first, leaves out %+v; want both of %s, others left out", asked, got, row, a.Left.Standing, want)
+		}
+		if rows := a.Sections[0].Statistics; len(rows) < 2 || rows[1].Subject != "src/in/d000/" {
+			t.Errorf("Fit(narrowed to %s) keeps the rows %+v; want the asked folder's and the first of the others", asked, rows)
+		}
+	}
+	reachEveryItemTheWayAReaderGoes(t, whole)
+
+	f.Marks = f.Marks[:30]
+	a := Fit(Assemble(Report, "0.1.0", sample(), []Result{{"shape", f}}), wording())
+	if encoded, _ := json.Marshal(a); len(encoded) > answerBytes || len(a.Standing) != 30 || len(a.Sections[0].Statistics) < rowsFirst {
+		t.Errorf("Fit(30 marks, 502 rows) = %d bytes, %d marks, %d rows; want at most %d bytes, every mark, at least %d rows",
+			len(encoded), len(a.Standing), len(a.Sections[0].Statistics), answerBytes, rowsFirst)
+	}
+}
+
 func TestItemsWithoutAPlaceAreCountedInTheirNumber(t *testing.T) {
 	for _, c := range []struct {
 		n      int

@@ -46,6 +46,7 @@ runs: scan
 | `TestIntegrationRepositoryInALanguageWithoutAnEntry` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestIntegrationAnswersAreRepeatableAndLeaveNoTrace` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-4 |
 | `TestIntegrationEveryDetectorAnswersForOneRepository` | `cmd/plimsoll/tools_integration_test.go` | integration | — | G-1, G-2, G-5 |
+| `TestIntegrationFoldersAreFollowedDayByDay` | `cmd/plimsoll/growth_integration_test.go` | integration | — | G-4 |
 | `TestIntegrationReportForOneFileListsEachCopiedTestItLists` | `cmd/plimsoll/tools_integration_test.go` | integration | — | — |
 | `TestStatusWithMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnswerWithoutMarksReadsWordForWord` | `internal/answer/assemble_test.go` | unit | — | — |
@@ -55,7 +56,7 @@ runs: scan
 | `TestMergeBaseAndSingularsAreSaid` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnAnswerShortensButNeverHides` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTouchedItemsAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
-| `TestReportOnlyMarksAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
+| `TestReportOnlyMarksAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | G-5 |
 | `TestStatusPrintsEachSummaryBeforeTheStandingLine` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAStatusWithoutMarksSaysWhatItLeftToTheLinesBelow` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestWhatComesFirstUnderNotAnalysed` | `internal/answer/assemble_test.go` | unit | — | — |
@@ -64,6 +65,7 @@ runs: scan
 | `TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | — |
+| `TestAnAnswerOfHundredsOfFoldersKeepsTheirMarksAndTheAskedFolder` | `internal/answer/fit_test.go` | unit | — | — |
 | `TestItemsWithoutAPlaceAreCountedInTheirNumber` | `internal/answer/fit_test.go` | unit | — | — |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
@@ -146,6 +148,11 @@ runs: scan
 | `TestIntegrationAPartialCloneWithScatteredMissingContentLeavesNothingOutTheSystemTakes` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationAPartialCloneIsReadAroundContentOnlyAMergeBringsIn` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
 | `TestIntegrationAPartialCloneMissingManyFilesIsRead` | `internal/gitrepo/history_integration_test.go` | integration | — | — |
+| `TestIntegrationReadFindsTheCommitGrowthIsMeasuredFrom` | `internal/gitrepo/earlier_integration_test.go` | integration | — | — |
+| `TestIntegrationReadLooksForTheEarlierCommitAlongFirstParents` | `internal/gitrepo/earlier_integration_test.go` | integration | — | — |
+| `TestIntegrationReadReadsOfTheEarlierCommitOnlyTheCountedFilesThatDiffer` | `internal/gitrepo/earlier_integration_test.go` | integration | — | G-1, G-2 |
+| `TestIntegrationReadOfTheEarlierCommitFetchesNothing` | `internal/gitrepo/earlier_integration_test.go` | integration | — | G-1, G-7 |
+| `TestAGitFailureOnTheEarlierCommitIsSaid` | `internal/gitrepo/earlier_test.go` | unit | — | — |
 | `TestQuestionsAtTheSameTimeShareOneHistoryRead` | `internal/gitrepo/history_test.go` | unit | — | G-4 |
 | `TestAQuestionThatReadsTheHistoryForOthersMayBeCancelled` | `internal/gitrepo/history_test.go` | unit | — | — |
 | `TestAWaitingQuestionReadsAgainAfterAFailedRead` | `internal/gitrepo/history_test.go` | unit | — | — |
@@ -179,6 +186,7 @@ runs: scan
 | `TestAddedCodeRowsGroupNamesByFileAndReason` | `internal/links/additions_test.go` | unit | — | G-2 |
 | `TestFolderCycleMarksInEachLanguage` | `internal/links/folders_test.go` | unit | — | — |
 | `TestFolderCyclesCountOnlyWhatTheRuleSays` | `internal/links/folders_test.go` | unit | — | — |
+| `TestAnImportOfAModuleOfSeveralFoldersIsOneBetweenSiblings` | `internal/links/folders_test.go` | unit | — | — |
 | `TestLinksCountImportsPerAnalysedLanguage` | `internal/links/links_test.go` | unit | — | — |
 | `TestALanguageOverTheLimitIsNotAnalysed` | `internal/links/links_test.go` | unit | — | — |
 | `TestADeclaredRootIsNamedAndSearched` | `internal/links/links_test.go` | unit | — | — |
@@ -191,6 +199,9 @@ runs: scan
 | `TestMostImportsRanksByDistinctOwnTargets` | `internal/links/links_test.go` | unit | — | — |
 | `TestNewProductFilesWithoutAnImporterAreListed` | `internal/links/links_test.go` | unit | — | — |
 | `TestAShebangScriptRunsWithoutAnImporter` | `internal/links/scripts_test.go` | unit | — | — |
+| `TestFolderUseInEachLanguage` | `internal/links/uses_test.go` | unit | — | — |
+| `TestFolderUseCountsOnlyWhatTheListSays` | `internal/links/uses_test.go` | unit | — | G-5 |
+| `TestFolderUseNamesWhereAGoProgramIsPutTogether` | `internal/links/uses_test.go` | unit | — | G-2 |
 | `TestNamedFilesGetTheirImporters` | `internal/links/links_test.go` | unit | — | — |
 | `TestNoLinksLineHoldsImportText` | `internal/links/links_test.go` | unit | — | G-2 |
 | `TestMostDirectImportersIsOneRowPerGoPackage` | `internal/links/links_test.go` | unit | — | — |
@@ -296,6 +307,12 @@ runs: scan
 | `TestRatioMarks` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestFileSizeMarks` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestAdditionMarks` | `internal/shape/shape_test.go` | unit | — | — |
+| `TestFolderSizeMarks` | `internal/shape/folders_test.go` | unit | — | — |
+| `TestARepositorysOwnFolderLimitApplies` | `internal/shape/folders_test.go` | unit | — | — |
+| `TestAFolderWithContentPlimsollLacksGetsNoFolderSizeItem` | `internal/shape/folders_test.go` | unit | — | — |
+| `TestFolderRowsShowAFolderWithItsSubfolders` | `internal/shape/folders_test.go` | unit | — | G-5 |
+| `TestFolderGrowthMarks` | `internal/shape/folder_growth_test.go` | unit | — | — |
+| `TestWhatGrowthCouldNotBeMeasuredForIsSaid` | `internal/shape/folder_growth_test.go` | unit | — | — |
 | `TestARepositorysOwnLineLimitAppliesToEveryFile` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestSplitShowsWhenTheRatioIsOverItsLimit` | `internal/shape/shape_test.go` | unit | — | — |
 | `TestUnchangedOverLimitsGivesOnlyStanding` | `internal/shape/shape_test.go` | unit | — | — |
@@ -440,12 +457,18 @@ runs: scan
 | `TestTheOwnFileReadsTheSameInEveryTOMLSpelling` | `internal/snapshot/ownfile_toml_test.go` | unit | — | — |
 | `TestTheOwnFileTakesWidenedValuesThatNameTrackedPaths` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |
 | `TestAReadingTheParserCouldNotStartIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
+| `TestACountOfCodeLinesParsesNoFileThatIsParsedAlready` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestPrintsAreKeptPerGrammar` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestWhatAnUnfinishedReadingGaveIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `FuzzKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
+| `TestBuildCountsTheCodeLinesOfAFile` | `internal/snapshot/folders_test.go` | unit | — | — |
+| `TestAKeptCountOfCodeLinesBelongsToItsLanguage` | `internal/snapshot/folders_test.go` | unit | — | G-4 |
+| `TestAKeptCountOfCodeLinesIsTheSameForAChangedFile` | `internal/snapshot/folders_test.go` | unit | — | G-4 |
+| `TestBuildCountsTheEarlierSizeByTheSameRules` | `internal/snapshot/folders_test.go` | unit | — | — |
+| `TestAFolderOfGoProgramCodeAloneIsComposition` | `internal/snapshot/folders_test.go` | unit | — | — |
 | `TestKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_test.go` | unit | — | G-4 |
 | `TestTouchesFollowRenamesAlongTheGraph` | `internal/snapshot/renames_test.go` | unit | — | — |
 | `TestARunPastedTwiceIsOneRepeat` | `internal/snapshot/repeats_internal_test.go` | unit | — | — |

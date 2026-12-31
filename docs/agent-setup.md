@@ -232,6 +232,8 @@ Exact definitions: `docs/rules.md` above; search it for the identifier.
 |---|---|---|
 | `shape.test-ratio` | test lines per product line | declare test code plimsoll misses in `[layout]`, so the ratio is right; never raise the limit |
 | `shape.file-size` | a code file's lines against the line limit | a generated or vendored file goes in `[ignore]`; a long file the team keeps stays standing |
+| `shape.folder-size` | the code lines of the files directly in one folder against the folder limit | a generated or vendored folder goes in `[ignore]`; a big folder the team keeps stays standing |
+| `shape.growth` | the code lines a folder over the folder limit gained in two weeks | the same as for `shape.folder-size`; `growth_days` sets another window |
 | `shape.dependencies` | runtime dependencies a manifest adds | nothing to declare |
 | `shape.settings` | settings added to `.env.example` | nothing to declare |
 | `shape.function-complexity` | a changed function's cognitive complexity | nothing to declare: generated and vendored code is left out by `[ignore]` |

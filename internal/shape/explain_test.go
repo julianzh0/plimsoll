@@ -68,6 +68,9 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 		map[string]string{"package.json": `{"dependencies": {"a": "1", "b": "1"}}`, ".env.example": "ALPHA=1\n"},
 		map[string]string{"package.json": `{"dependencies": {"a": "1", "b": "1", "c": "1"}}`, ".env.example": "ALPHA=1\nBETA=2\nGAMMA=3\n"},
 	)
+	grownSinceTheBase := snapshottest.Since(snapshottest.Files(nil, map[string]string{"src/a.ts": snapshottest.Lines(1200), "src/b.ts": snapshottest.Lines(900)}),
+		map[string]string{"src/a.ts": snapshottest.Lines(1000)})
+	grownSinceTheBase.Earlier.HoldsBase = true
 	cases := []struct {
 		name   string
 		source snapshot.Source
@@ -89,6 +92,42 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			"lines now: 1,600", "lines at the base: 1,600, as `old/a.ts`", "counted as: product code (typescript)",
 			"limit: 1,000 lines (plimsoll's default, the same limit as Pylint's and SonarQube's)",
 			"a code file by the shared rules: not documentation or data by suffix, not in a skipped folder, not binary, not generated",
+		}},
+		{"folder size", snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(550)},
+			map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(950), "src/c.ts": snapshottest.Lines(5), "src/b.test.ts": snapshottest.Lines(5)}), "folder-size", []string{
+			"code lines now: 1,855", "code lines at the base: 1,450",
+			"limit: 1,500 code lines (plimsoll's default)",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/b.ts`: 950 code lines, 550 at the base", "`src/a.ts`: 900 code lines, 900 at the base", "`src/c.ts`: 5 code lines, not there at the base under this name",
+		}},
+		{"a moved folder", renamed, "folder-size", []string{
+			"code lines now: 1,600", "code lines at the base: 1,600, as `old/`: more than half of its code lines were moved here, as far as git sees the renames",
+			"limit: 1,500 code lines (plimsoll's default)",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/a.ts`: 1,600 code lines",
+		}},
+		{"a folder still growing", snapshottest.Since(snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(1700)}, map[string]string{"src/a.ts": snapshottest.Lines(2100)}),
+			map[string]string{"old/a.ts": snapshottest.Lines(1600)}, snapshot.Change{Path: "src/a.ts", From: "old/a.ts"}), "growth", []string{
+			"code lines now: 2,100", "code lines at the base: 1,700",
+			"code lines on 2026-03-01: 1,600, as `old/`: more than half of its code lines were moved here, as far as git sees the renames",
+			"2026-03-01: the day (UTC) of the first commit back from HEAD, along first parents, that is at least 14 days older than HEAD (plimsoll's default)",
+			"limits: over 1,500 code lines now (plimsoll's default), a gain of at least 300 (plimsoll's default) and of at least 30 % (plimsoll's default)",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/a.ts`: 2,100 code lines",
+		}},
+		{"a folder growing since a commit that holds the base", grownSinceTheBase, "growth", []string{
+			"code lines now: 2,100", "no code at the base", "code lines on 2026-03-01: 1,000",
+			"2026-03-01: the day (UTC) of the first commit back from HEAD, along first parents, that is at least 14 days older than HEAD (plimsoll's default)",
+			"the base is older than that commit or the same, so the whole gain since 2026-03-01 is part of this change and the item is new",
+			"limits: over 1,500 code lines now (plimsoll's default), a gain of at least 300 (plimsoll's default) and of at least 30 % (plimsoll's default)",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/a.ts`: 1,200 code lines, 1,000 on 2026-03-01", "`src/b.ts`: 900 code lines, not there on 2026-03-01 under this name",
+		}},
+		{"a folder over the limit that grew", snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(1600)}, map[string]string{"src/a.ts": snapshottest.Lines(1950)}), "folder-size", []string{
+			"code lines now: 1,950", "code lines at the base: 1,600",
+			"limit: 1,500 code lines (plimsoll's default); a folder already over it counts as grown from a rise of 300",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/a.ts`: 1,950 code lines, 1,600 at the base",
 		}},
 		{"test ratio with a declared folder", declaredRatioSource(), "test-ratio", []string{
 			"test lines now: 30 in 1 file; at the base: 30 in 1 file", "product lines now: 10 in 1 file; at the base: 10 in 1 file",

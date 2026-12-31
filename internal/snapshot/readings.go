@@ -31,6 +31,7 @@ type Readings struct {
 	prints      byContent[prints]
 	tests       byContent[testsRead]         // the test functions of a content, for the copied-test mark
 	bans        byContent[map[int]keptLines] // what an unchanged file keeps of each admitted entry that reaches it, with any
+	codeLines   byContent[int]               // the code lines of a content, for the size of its folder
 	banCharges  byContent[banCharge]         // what trying a table's entries on a content costs
 }
 
@@ -123,6 +124,7 @@ func (rs *Readings) end(question uint64) {
 	rs.identifiers.drop(question, rs.bound)
 	rs.prints.drop(question, rs.bound)
 	rs.tests.drop(question, rs.bound)
+	rs.codeLines.drop(question, rs.bound)
 	rs.bans.drop(question, 0) // what a question's marks keep was charged to it alone: an older question's goes
 	rs.banCharges.drop(question, rs.bound)
 }
@@ -149,6 +151,7 @@ func (rs *Readings) of(language conventions.Language, grammar string, content []
 	rs.kept[key] = kept
 	rs.mu.Unlock()
 	r, lasting := rs.read(language, grammar, content, w)
+	r.passing = !lasting
 	kept.r = r
 	close(kept.read)
 	if !lasting {

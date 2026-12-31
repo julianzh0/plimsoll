@@ -79,7 +79,10 @@ type Snapshot struct {
 	CopiedTests TestCopies
 	// Radius is the state of each changed code file and the files that use what it altered or removed.
 	Radius Radius
-	Named  []string // the files the caller named, cleaned, sorted, each once; nil when none
+	// Folders are the folders with code on either side, the top folder first, then by name.
+	Folders     []Folder
+	GrowthStart GrowthStart
+	Named       []string // the files the caller named, cleaned, sorted, each once; nil when none
 }
 
 // PlanningMatch is the entry of the planning and review paths that a file matches, as an answer prints it: a default
@@ -108,6 +111,8 @@ type File struct {
 	Language  string // an entry's name, or "" when no entry speaks for the suffix
 	Role      Role
 	Lines     int
+	CodeLines int               // the lines that count toward its folder: neither blank, comment nor test code; 0 for a file that does not
+	Program   bool              // its code says it is a program (Go's `package main`)
 	TestLines int               // lines of test code inside a product file, by the blocks its language names; part of Lines
 	Kind      string            // the declared kind of test code that owns a test-code file, or ""
 	Limit     conventions.Limit // the line limit that applies: plimsoll's, or the one the repository's limits file sets

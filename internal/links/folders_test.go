@@ -193,3 +193,26 @@ func TestFolderCyclesCountOnlyWhatTheRuleSays(t *testing.T) {
 		}
 	}
 }
+
+// A Swift import names a module, whose files lie in several folders: it is one import between two sibling folders.
+func TestAnImportOfAModuleOfSeveralFoldersIsOneBetweenSiblings(t *testing.T) {
+	files := map[string]string{
+		"Package.swift":         "// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: \"m\", targets: [.target(name: \"A\"), .target(name: \"B\")])\n",
+		"Sources/A/a.swift":     "import B\n",
+		"Sources/B/b.swift":     "let b = 1\n",
+		"Sources/B/In/c.swift":  "let c = 1\n",
+		"Sources/B/Out/d.swift": "let d = 1\n",
+	}
+	f := detect(t, same(files))
+	if row, _ := statisticNamed(f, "folder cycles"); row.Note != "among 1 import between sibling folders" {
+		t.Errorf("folder-cycles row = %+v, want one import", row)
+	}
+	want := []string{
+		"Sources/B/: used by 1 folder, uses 0; 1 code line directly in it", "Sources/B/In/: used by 1 folder, uses 0; 1 code line directly in it",
+		"Sources/B/Out/: used by 1 folder, uses 0; 1 code line directly in it", "Sources/A/: used by 0 folders, uses 3; 1 code line directly in it",
+		"./: used by 0 folders, uses 0; 2 code lines directly in it",
+	}
+	if got := useRows(t, same(files)); !slices.Equal(got, want) {
+		t.Errorf("folder-use rows = %q, want %q", got, want)
+	}
+}

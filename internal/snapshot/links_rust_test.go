@@ -28,6 +28,13 @@ func TestBuildListsRustFilesThatOnlyPassImportsOn(t *testing.T) {
 	}
 }
 
+// testLink is an import inside a product file's test code.
+func testLink(from string, line int, to string) snapshot.Link {
+	l := link(from, line, to)
+	l.Tests = true
+	return l
+}
+
 // rustTree holds a library with an inline module, a module in both file forms, a module without a file, a second
 // package whose library has another name, a path dependency on it, statements inside a string and a nested comment,
 // and an integration test with a module of its own.
@@ -86,7 +93,7 @@ func TestBuildFollowsRustImportsToFiles(t *testing.T) {
 			link("src/cli.rs", 1, bin),
 			modLink(lib, 5, "src/config.rs"), modLink(lib, 6, model), modLink(lib, 7, store), link(lib, 9, model), link(lib, 10, memory),
 			modLink(bin, 1, "src/cli.rs"), link(bin, 3, "src/config.rs"), link(bin, 3, lib), link(bin, 3, store), link(bin, 4, member+"lib.rs"),
-			link(memory, 1, store), link(memory, 2, model), link(memory, 2, store), link(memory, 19, model),
+			link(memory, 1, store), link(memory, 2, model), link(memory, 2, store), testLink(memory, 19, model),
 			modLink(store, 1, memory), link(store, 3, lib),
 			link("tests/common/mod.rs", 1, lib),
 			modLink("tests/notes.rs", 1, "tests/common/mod.rs"), link("tests/notes.rs", 3, memory), link("tests/notes.rs", 3, store),
@@ -96,7 +103,7 @@ func TestBuildFollowsRustImportsToFiles(t *testing.T) {
 	a, sub, deep, common := "src/a.rs", "src/a/sub.rs", "src/inline/deep.rs", "tests/common/mod.rs"
 	wantTree := []snapshot.Link{
 		modLink("core/src/lib.rs", 1, "core/src/util.rs"),
-		modLink(a, 1, sub), link(a, 2, lib), link(a, 4, sub), link(a, 5, lib), link(a, 9, lib),
+		modLink(a, 1, sub), link(a, 2, lib), link(a, 4, sub), link(a, 5, lib), testLink(a, 9, lib),
 		modLink(lib, 1, a), modLink(lib, 5, deep), link(lib, 6, a), link(lib, 7, deep), link(lib, 9, a), link(lib, 10, sub),
 		link(lib, 11, "core/src/util.rs"), link(lib, 14, a), link(lib, 14, sub), link(lib, 15, "core/src/lib.rs"),
 		link(common, 1, "tests/it.rs"), modLink("tests/it.rs", 1, common), link("tests/it.rs", 2, a), link("tests/it.rs", 3, common),

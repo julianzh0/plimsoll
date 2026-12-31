@@ -119,9 +119,10 @@ func (r *Reader) Read(ctx context.Context, repository, base string, wants snapsh
 		return snapshot.Source{}, err
 	}
 	var absent []string
-	if source.Before, source.BaseOther, absent, err = before(run, source.Base, source.Changes, wants); err != nil {
+	if source.Before, source.BaseOther, absent, err = before(run, source.Base, wantedAtBase(source.Changes, wants), wants); err != nil {
 		return snapshot.Source{}, err
 	}
+	source.Earlier = earlier(run, source, own.content, missing, tracked, wants)
 	source.Missing = slices.Compact(slices.Sorted(slices.Values(append(missing, absent...))))
 	since, err := run(nil, "rev-list", source.Base+"..HEAD")
 	if err != nil {
@@ -406,13 +407,9 @@ func readFile(root *os.Root, path string, wants snapshot.Wants) ([]byte, error) 
 	return append(head[:n:n], rest...), nil
 }
 
-// before lists the tracked files at the base and reads, in one batch, only the wanted files that changed. other are
-// the tracked paths that are no regular file; absent the wanted files whose content a partial clone lacks.
-func before(run runner, base string, changes []snapshot.Change, wants snapshot.Wants) (entries []snapshot.Entry, other, absent []string, err error) {
-	output, err := run(nil, "ls-tree", "-r", "-z", "--full-tree", base)
-	if err != nil {
-		return nil, nil, nil, gitFailed(err)
-	}
+// wantedAtBase says which paths are read at the base: the changed ones that are wanted, a renamed file also when it is
+// wanted under its name now.
+func wantedAtBase(changes []snapshot.Change, wants snapshot.Wants) func(path string) bool {
 	changed := map[string]bool{}
 	renamedTo := map[string]string{} // a base path the change renames, to its path now
 	for _, change := range changes {
@@ -422,9 +419,18 @@ func before(run runner, base string, changes []snapshot.Change, wants snapshot.W
 			renamedTo[change.From] = change.Path
 		}
 	}
-	wantedAt := func(path string) bool { // a renamed file is read at the base when it is wanted now
+	return func(path string) bool {
 		to, renamed := renamedTo[path]
-		return wants.Path(path) || renamed && wants.Path(to)
+		return changed[path] && (wants.Path(path) || renamed && wants.Path(to))
+	}
+}
+
+// before lists the tracked files at a commit and reads, in one batch, those that read names. other are the tracked
+// paths that are no regular file; absent the files to read whose content a partial clone lacks.
+func before(run runner, base string, read func(path string) bool, wants snapshot.Wants) (entries []snapshot.Entry, other, absent []string, err error) {
+	output, err := run(nil, "ls-tree", "-r", "-z", "--full-tree", base)
+	if err != nil {
+		return nil, nil, nil, gitFailed(err)
 	}
 	var wanted []string
 	objects := map[string]string{}
@@ -434,7 +440,7 @@ func before(run runner, base string, changes []snapshot.Change, wants snapshot.W
 			continue
 		}
 		entries = append(entries, snapshot.Entry{Path: tracked.path})
-		if changed[tracked.path] && wantedAt(tracked.path) {
+		if read(tracked.path) {
 			wanted = append(wanted, tracked.object)
 			objects[tracked.path] = tracked.object
 		}

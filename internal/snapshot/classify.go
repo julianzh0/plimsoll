@@ -16,6 +16,11 @@ func excluded(rules conventions.Rules, filePath string) bool {
 	return slices.Contains(rules.NotCode, conventions.Suffix(filePath)) && rules.Scripts[filePath] == "" || noCodeName(rules, filePath)
 }
 
+// mayBeCode says whether a path may be a code file: its content may still make it none.
+func mayBeCode(rules conventions.Rules, filePath string) bool {
+	return !excluded(rules, filePath) && !onPaths(rules, filePath, rules.GeneratedNames)
+}
+
 // noCodeName says whether a path is no code whatever it holds: a licence by its name, or left out by its place.
 func noCodeName(rules conventions.Rules, filePath string) bool {
 	return slices.ContainsFunc(rules.NotCodeNames, func(pattern string) bool { return nameMatches(pattern, filePath) }) || leftOut(rules, filePath)

@@ -80,6 +80,8 @@ func decode(language conventions.Language, result parse.Result, content []byte) 
 				texts = append(texts, c)
 			case "blank":
 				blanks = append(blanks, c)
+			case "program":
+				r.program = true
 			case "error":
 				r.syntaxError = true
 				r.errors = append(r.errors, span{start: c.Start, end: c.End - 1})

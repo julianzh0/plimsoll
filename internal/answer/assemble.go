@@ -104,7 +104,7 @@ func Assemble(q Question, version string, s snapshot.Snapshot, results []Result)
 	}
 	a.NotAnalysed = append(a.NotAnalysed, acknowledgedNotAnalysed(s, acknowledged)...)
 	a.Counts.Resolved = len(a.Resolved)
-	a.Marks = Order(a.Marks)
+	a.Marks, a.ReportOnly = Order(a.Marks), Order(a.ReportOnly)
 	a.Headline = headline(s, a.Marks, a.Resolved, ran)
 	a.NotAnalysed = nonNil(slices.Concat(first, a.NotAnalysed, repositoryNotAnalysed(s)))
 	if len(s.SkippedChanges) > 0 {

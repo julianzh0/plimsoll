@@ -109,7 +109,8 @@ func withLinks(f answer.Findings, s snapshot.Snapshot, languages []snapshot.Lang
 	}
 	f.Marks = append(f.Marks, cycleMarks(ruleFolderCycle, nowFolders, baseFolders, folderAtBase(s), folderCreated)...)
 	f.Statistics = append(f.Statistics, folderRow(nowFolders, baseFolders, len(nowImports)))
-	f.Notes = append(f.Notes, folderCyclesNote)
+	f.Statistics = append(f.Statistics, useRowsOf(s, now)...)
+	f.Notes = append(f.Notes, folderCyclesNote, folderUseNote)
 	f.Notes = append(f.Notes, noRingsNotes(languages)...)
 	f.Notes = append(f.Notes, entryNotes(languages)...)
 	f.Notes = append(f.Notes, answer.RootNotes(s.Layout)...)

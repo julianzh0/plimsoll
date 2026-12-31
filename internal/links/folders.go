@@ -31,33 +31,38 @@ func (g graph) siblingImports(rings [][]string) []siblingImport {
 			continue
 		}
 		for _, link := range g.from[from] {
-			target, counts := g.targetFolder(link, ringOf)
-			if !counts {
-				continue
-			}
-			parent, fromChild, toChild, siblings := siblingsOf(path.Dir(from), target)
-			if siblings {
-				found = append(found, siblingImport{parent: parent, from: fromChild, to: toChild, link: link})
+			if ring := ringOf[from]; link.Folder || ring == 0 || ringOf[link.To] != ring {
+				found = append(found, g.siblingsAlong(link)...)
 			}
 		}
 	}
 	return found
 }
 
-// targetFolder is the folder an import reaches: the folder it names where a language imports folders, else the folder
-// of its target file. It counts when the import reaches a product file and does not join two files of one ring.
-func (g graph) targetFolder(link snapshot.Link, ringOf map[string]int) (string, bool) {
-	product := slices.ContainsFunc(link.Files, func(f string) bool { return g.roles[f] == snapshot.Product })
-	if !product {
-		return "", false
+// siblingsAlong are the pairs of sibling folders one import joins, each once: several folders it reaches may lie under
+// one sibling.
+func (g graph) siblingsAlong(link snapshot.Link) []siblingImport {
+	var found []siblingImport
+	for _, target := range g.productFolders(link) {
+		parent, from, to, siblings := siblingsOf(path.Dir(link.From), path.Clean(target))
+		if siblings && !slices.ContainsFunc(found, func(i siblingImport) bool { return i.parent == parent && i.to == to }) {
+			found = append(found, siblingImport{parent: parent, from: from, to: to, link: link})
+		}
 	}
-	if link.Folder {
-		return link.To, true
+	return found
+}
+
+// productFolders are the folders of the product files an import reaches, each once and sorted.
+func (g graph) productFolders(link snapshot.Link) []string {
+	var folders []string
+	for _, file := range link.Files {
+		folder := snapshot.FolderOf(file)
+		if g.roles[file] == snapshot.Product && (len(folders) == 0 || folders[len(folders)-1] != folder) { // a Go package is hundreds of files
+			folders = append(folders, folder)
+		}
 	}
-	if ring := ringOf[link.From]; ring > 0 && ringOf[link.To] == ring {
-		return "", false
-	}
-	return path.Dir(link.To), true
+	slices.Sort(folders)
+	return slices.Compact(folders)
 }
 
 // siblingsOf finds the lowest folder that holds two folders and the two children of it that hold them; siblings is
