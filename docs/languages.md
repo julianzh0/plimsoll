@@ -167,3 +167,18 @@ still run, interpreted and about 80 times slower.
   `parametrize(…)`, Rust's `#[case(…)]` and Swift's `arguments:`. C test functions, and C++ tests written with Catch2
   or doctest (`TEST_CASE("…") {`), are not read as functions by their grammars, so they are never marked; C++
   GoogleTest tests (`TEST(Suite, Name) {`) are.
+
+## Uses between folders
+
+The `folder use` rows of `report` count imports, so they miss use that needs none and overstate an import that names
+more than one folder:
+
+- **C#:** `using A.B;` counts for every folder that declares the namespace, used or not. Code sees the types of its own
+  and its enclosing namespaces without one, and a `global using` is not read.
+- **Java/Kotlin:** code sees the types of its own package without an import, wherever their files lie. `import a.b.*`
+  counts for every folder of the package.
+- **Swift:** `import X` counts for every folder of the module `X`, used or not, and the folders of one module use each
+  other without an import, so they show no use of each other.
+- **Go:** a folder is `composition` when every product file directly in it is of the package `main`.
+- **Every language:** a full name written in code without an import, and an import plimsoll does not follow, count for
+  nothing.

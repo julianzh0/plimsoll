@@ -186,6 +186,7 @@ runs: scan
 | `TestAddedCodeRowsGroupNamesByFileAndReason` | `internal/links/additions_test.go` | unit | — | G-2 |
 | `TestFolderCycleMarksInEachLanguage` | `internal/links/folders_test.go` | unit | — | — |
 | `TestFolderCyclesCountOnlyWhatTheRuleSays` | `internal/links/folders_test.go` | unit | — | — |
+| `TestAnImportOfAModuleOfSeveralFoldersIsOneBetweenSiblings` | `internal/links/folders_test.go` | unit | — | — |
 | `TestLinksCountImportsPerAnalysedLanguage` | `internal/links/links_test.go` | unit | — | — |
 | `TestALanguageOverTheLimitIsNotAnalysed` | `internal/links/links_test.go` | unit | — | — |
 | `TestADeclaredRootIsNamedAndSearched` | `internal/links/links_test.go` | unit | — | — |
@@ -198,6 +199,9 @@ runs: scan
 | `TestMostImportsRanksByDistinctOwnTargets` | `internal/links/links_test.go` | unit | — | — |
 | `TestNewProductFilesWithoutAnImporterAreListed` | `internal/links/links_test.go` | unit | — | — |
 | `TestAShebangScriptRunsWithoutAnImporter` | `internal/links/scripts_test.go` | unit | — | — |
+| `TestFolderUseInEachLanguage` | `internal/links/uses_test.go` | unit | — | — |
+| `TestFolderUseCountsOnlyWhatTheListSays` | `internal/links/uses_test.go` | unit | — | G-5 |
+| `TestFolderUseNamesWhereAGoProgramIsPutTogether` | `internal/links/uses_test.go` | unit | — | G-2 |
 | `TestNamedFilesGetTheirImporters` | `internal/links/links_test.go` | unit | — | — |
 | `TestNoLinksLineHoldsImportText` | `internal/links/links_test.go` | unit | — | G-2 |
 | `TestMostDirectImportersIsOneRowPerGoPackage` | `internal/links/links_test.go` | unit | — | — |
@@ -462,6 +466,7 @@ runs: scan
 | `TestBuildCountsTheCodeLinesOfAFile` | `internal/snapshot/folders_test.go` | unit | — | — |
 | `TestAKeptCountOfCodeLinesBelongsToItsLanguage` | `internal/snapshot/folders_test.go` | unit | — | G-4 |
 | `TestBuildCountsTheEarlierSizeByTheSameRules` | `internal/snapshot/folders_test.go` | unit | — | — |
+| `TestAFolderOfGoProgramCodeAloneIsComposition` | `internal/snapshot/folders_test.go` | unit | — | — |
 | `TestKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_test.go` | unit | — | G-4 |
 | `TestTouchesFollowRenamesAlongTheGraph` | `internal/snapshot/renames_test.go` | unit | — | — |
 | `TestARunPastedTwiceIsOneRepeat` | `internal/snapshot/repeats_internal_test.go` | unit | — | — |

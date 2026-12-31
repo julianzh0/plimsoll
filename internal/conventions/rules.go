@@ -497,6 +497,7 @@ type Language struct {
 	//   @test, @test.end  test code inside a product file, from the start of the first to the end of the second
 	//   @text     a stretch the grammar keeps as tokens (a macro body): the entry's text forms read it
 	//   @blank    a comment or a string, blanked inside a target and inside @text
+	//   @program  says the file is a program, which puts other folders together (Go's package main)
 	//   @spec     the target as written, one pair of quotes removed; several in one match are one target
 	//   @type     the statement imports types only
 	//   @everywhere  the statement is written once for every file of its project

@@ -20,6 +20,8 @@ type Folder struct {
 	Together int        // the code lines now of its own files and of every folder below it
 	Base     FolderSize // at the base, of the folder it is compared with: itself, or the folder it was moved from
 	Earlier  FolderSize // at the commit growth is measured from (Snapshot.GrowthStart), chosen as Base is
+	// Composition: it has code now, and all of it is of files whose code says they are a program (Go's `package main`).
+	Composition bool
 }
 
 // FolderSize is the code lines of the counted files directly in one folder on one side.
@@ -52,6 +54,12 @@ type folderSide struct {
 func foldersOf(now, before, earlier folderSide) []Folder {
 	nowSizes := folderSizes(now.rules, now.files, now.entries)
 	base, then := olderSizes(now.files, nowSizes, before), olderSizes(now.files, nowSizes, earlier)
+	otherCode := map[string]bool{} // the folders with code that is no program's
+	for _, file := range now.files {
+		if file.CodeLines > 0 && !file.Program {
+			otherCode[FolderOf(file.Path)] = true
+		}
+	}
 	names := map[string]bool{}
 	for _, sizes := range []map[string]FolderSize{nowSizes, base} {
 		for folder := range sizes {
@@ -62,7 +70,9 @@ func foldersOf(now, before, earlier folderSide) []Folder {
 	}
 	folders := make([]Folder, 0, len(names))
 	for folder := range names {
-		folders = append(folders, Folder{Name: folder, Now: nowSizes[folder], Base: base[folder], Earlier: then[folder]})
+		size := nowSizes[folder]
+		folders = append(folders, Folder{Name: folder, Now: size, Base: base[folder], Earlier: then[folder],
+			Composition: size.Lines > 0 && !size.Unknown && !otherCode[folder]})
 	}
 	order := func(f Folder) string { return strings.TrimPrefix(f.Name, "./") } // the top folder's is empty, so first
 	slices.SortFunc(folders, func(a, b Folder) int { return strings.Compare(order(a), order(b)) })
@@ -181,6 +191,7 @@ func withCodeLines(rules conventions.Rules, files []File, content map[string][]b
 				file := &files[i]
 				language, found := rules.LanguageOf(file.Path)
 				if found && file.CodeLines == 0 && countsToFolder(language, file.Path, file.Role) {
+					file.Program = side[file.Path].program
 					file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], side[file.Path], question)
 				}
 			}

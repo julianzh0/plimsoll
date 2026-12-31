@@ -61,7 +61,8 @@ did to the repository since `main`."* To install and connect by hand instead, se
 - **Size:** code files and folders past their line limit, a big folder that keeps growing, test code growing past
   twice the product code, and the test lines of each kind of test your repository declares.
 - **Wiring:** an import ring the change closed or grew, folders depending on each other in a circle, product code
-  importing test code, and imports that break the rules your repository declares.
+  importing test code, and imports that break the rules your repository declares. `report` also lists, for each folder,
+  how many folders use it and how many it uses.
 - **Hidden coupling:** files that keep changing together in the same commits.
 - **Process leftovers:** a plan or review file committed, a setting defined twice or never read, and added code that
   nothing uses.

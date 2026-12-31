@@ -2,6 +2,7 @@ package snapshot_test
 
 import (
 	"maps"
+	"slices"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -66,5 +67,28 @@ func TestBuildCountsTheEarlierSizeByTheSameRules(t *testing.T) {
 	}
 	if want := map[string]int{"rs/": 4, "run/": 1, "src/": 1}; !maps.Equal(got, want) || s.GrowthStart.Day != "2026-03-01" {
 		t.Errorf("Build().Folders at the earlier commit = %v of %q, want %v of 2026-03-01", got, s.GrowthStart.Day, want)
+	}
+}
+
+func TestAFolderOfGoProgramCodeAloneIsComposition(t *testing.T) {
+	files := map[string]string{
+		"tagged/a.go": "//go:build linux\n\npackage main\n", "tagged/b.go": "package main\n\nfunc (\n", "tagged/a_test.go": "package main_test\n",
+		"mixed/a.go": "package main\n", "mixed/gen.go": "package gen\n",
+		"script/a.go": "package main\n", "script/b.py": "x = 1\n",
+		"longer/a.go": "package mainly\n",
+		"said/a.go":   "// package main\npackage said\n\nconst s = `\npackage main\n`\n",
+		"tests/a.go":  "package main\n",
+	}
+	source := snapshottest.Files(files, files)
+	source.Now = append(source.Now, snapshot.Entry{Path: "unread/b.go"})
+	source.Now = append(source.Now, snapshot.Entry{Path: "unread/a.go", Content: []byte("package main\n")})
+	var got []string
+	for _, f := range snapshot.Build(source, conventions.Default(), snapshottest.Readings(t)).Folders {
+		if f.Composition {
+			got = append(got, f.Name)
+		}
+	}
+	if want := []string{"tagged/"}; !slices.Equal(got, want) {
+		t.Errorf("composition folders = %q, want %q", got, want)
 	}
 }

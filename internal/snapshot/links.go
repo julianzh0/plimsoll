@@ -56,6 +56,7 @@ type Link struct {
 	Files    []string // the code files the import reaches, sorted: To itself, or the folder's files
 	TypeOnly bool     // the statement imports types only
 	Declares bool     // the statement declares a module in its own file (Rust `mod x;`): containment, not use
+	Tests    bool     // the statement lies in test code inside a product file
 	Added    bool     // the change wrote the statement of this import; set on the links of now only
 }
 
@@ -141,6 +142,7 @@ type reading struct {
 	statements  []statement
 	computed    int  // imports whose target is built at run time
 	passesOn    bool // the whole content only passes imports on
+	program     bool // the content says it is a program (Go's `package main`)
 	testLines   int  // lines of test code inside the file, by the entry's blocks
 	unread      bool // the parser could not read the file
 	syntaxError bool // the parser met a syntax error: a statement next to it may be missing
@@ -291,7 +293,7 @@ func links(rules conventions.Rules, content map[string][]byte, tree Tree, readin
 		for _, file := range files {
 			r := readings[file.Path]
 			counts.Unreadable += r.computed
-			fileLinks := s.resolveAll(language, own, file.Path, r.statements, &counts, base)
+			fileLinks := s.resolveAll(language, own, file.Path, r, &counts, base)
 			found.List = append(found.List, fileLinks...)
 			for _, l := range fileLinks {
 				if l.Folder && imports.Peers {
@@ -314,9 +316,9 @@ func links(rules conventions.Rules, content map[string][]byte, tree Tree, readin
 }
 
 // resolveAll counts each statement of one file by kind and returns the links of those that resolve.
-func (s side) resolveAll(language conventions.Language, own prefix, from string, statements []statement, counts *LanguageImports, base *baseImports) []Link {
+func (s side) resolveAll(language conventions.Language, own prefix, from string, r reading, counts *LanguageImports, base *baseImports) []Link {
 	var found []Link
-	for _, st := range statements {
+	for _, st := range r.statements {
 		reached, outcome := s.resolve(language, own, from, st)
 		if st.everywhere && outcome == resolved {
 			// It serves every file of its project, which no link can say: counted as not readable, so the share of
@@ -345,7 +347,7 @@ func (s side) resolveAll(language conventions.Language, own prefix, from string,
 			repeated := slices.ContainsFunc(found, func(l Link) bool { return l.Line == st.line && l.To == t.to && l.TypeOnly == st.typeOnly })
 			if len(files) > 0 && !repeated {
 				found = append(found, Link{From: from, Line: st.line, To: t.to, Folder: t.folder, Files: files, TypeOnly: st.typeOnly,
-					Declares: isModLine(st.spec), Added: base.added(from, t.to, st)})
+					Declares: isModLine(st.spec), Tests: inSpans(r.testSpans, st.at), Added: base.added(from, t.to, st)})
 			}
 		}
 	}

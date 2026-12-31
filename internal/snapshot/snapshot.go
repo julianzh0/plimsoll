@@ -112,6 +112,7 @@ type File struct {
 	Role      Role
 	Lines     int
 	CodeLines int               // the lines that count toward its folder: neither blank, comment nor test code; 0 for a file that does not
+	Program   bool              // its code says it is a program (Go's `package main`); of a file with CodeLines
 	TestLines int               // lines of test code inside a product file, by the blocks its language names; part of Lines
 	Kind      string            // the declared kind of test code that owns a test-code file, or ""
 	Limit     conventions.Limit // the line limit that applies: plimsoll's, or the one the repository's limits file sets

@@ -152,7 +152,7 @@ func mostDirectRows(now graph, changed []string, touched map[string]bool) []answ
 	for _, file := range changed {
 		subject := file
 		if now.byDir[file] {
-			subject = path.Dir(file) + "/"
+			subject = snapshot.FolderOf(file)
 		}
 		if _, seen := group[subject]; !seen {
 			subjects = append(subjects, subject)

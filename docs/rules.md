@@ -29,6 +29,8 @@ Every number is measured at the base and now, from the tracked files only:
   ([folders](#folders))
 - the code lines of each folder at the first commit back from HEAD that is 14 days older, to see which folder still
   grows
+- for each folder with code, how many other folders use it and how many it uses, as numbers of now with no limit and no
+  mark ([folders](#folders))
 - for the product files a change touched, each function's cognitive complexity and deepest nesting, at the base and now; code the change moved, split out or copied, files from another project, benchmarks and generated or minified files are left out, and nothing is said about functions the change did not touch
 - the settings in `.env.example` and the runtime dependencies of every `package.json`, `go.mod`, `pyproject.toml` (`[project] dependencies`, `[tool.poetry.dependencies]`), `pubspec.yaml`, `pom.xml`, `build.gradle` or `build.gradle.kts`, `Cargo.toml`, `Package.swift` and `Package@swift-<version>.swift`, `vcpkg.json`, `*.csproj` and `Directory.Build.props` or `.targets` outside test code
 - the footprint of the change since the base
@@ -119,6 +121,13 @@ and with dates out of order it need not be the newest such commit. No clock is r
 answer on any day. A folder without code then has no size to grow from and gets no item; a moved folder is compared
 with its old self, as above, and lines moved into a folder that had code count as growth. A base no newer than that
 commit counts as no growth, so growth that holds now is new.
+
+`report` has a `folder use` row for each folder with code in a language whose imports are followed: how many other
+folders use it, how many it uses, and its code lines; the most used comes first. One folder uses another when product
+code directly in it imports a product file directly in the other. A folder and its own subfolder count like any two, and
+type-only imports count; imports in or of test code and Rust's `mod x;` do not. A folder whose code is all of a
+program, in Go the package `main`, is marked `composition`: it puts the others together, so using many is its job. What
+the rows cannot see is in [How each language is read](languages.md#uses-between-folders).
 
 ### Loosening declarations
 

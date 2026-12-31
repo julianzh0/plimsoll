@@ -13,9 +13,10 @@ func goLanguage() Language {
 		SyntaxNote: "the pinned Go grammar cannot read Go 1.26's `new(expr)`, a possible cause"}
 }
 
-// goQuery reads the import specs.
+// goQuery reads the import specs and whether the file is of a program.
 const goQuery = `
 (import_spec path: (_) @spec) @import
+((package_clause (package_identifier) @program) (#eq? @program "main"))
 `
 
 var goFolderExcept = regexp.MustCompile(`_test\.go$`)
