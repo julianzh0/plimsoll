@@ -44,7 +44,7 @@ func (g graph) siblingImports(rings [][]string) []siblingImport {
 func (g graph) siblingsAlong(link snapshot.Link) []siblingImport {
 	var found []siblingImport
 	for _, target := range g.productFolders(link) {
-		parent, from, to, siblings := siblingsOf(path.Dir(link.From), target)
+		parent, from, to, siblings := siblingsOf(path.Dir(link.From), path.Clean(target))
 		if siblings && !slices.ContainsFunc(found, func(i siblingImport) bool { return i.parent == parent && i.to == to }) {
 			found = append(found, siblingImport{parent: parent, from: from, to: to, link: link})
 		}
@@ -52,12 +52,12 @@ func (g graph) siblingsAlong(link snapshot.Link) []siblingImport {
 	return found
 }
 
-// productFolders are the folders, as paths, of the product files an import reaches, each once and sorted.
+// productFolders are the folders of the product files an import reaches, each once and sorted.
 func (g graph) productFolders(link snapshot.Link) []string {
 	var folders []string
 	for _, file := range link.Files {
 		if g.roles[file] == snapshot.Product {
-			folders = append(folders, path.Dir(file))
+			folders = append(folders, snapshot.FolderOf(file))
 		}
 	}
 	slices.Sort(folders)

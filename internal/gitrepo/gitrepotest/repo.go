@@ -27,7 +27,7 @@ type Repo struct {
 	Dir     string
 	t       testing.TB
 	commits int
-	at      time.Time // the committer date of the last commit that names one
+	at      time.Time // the last commit's At; zero when it named none
 }
 
 // New initializes a repository on branch main and makes each commit with a fixed author and date.

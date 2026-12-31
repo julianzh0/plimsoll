@@ -145,6 +145,7 @@ type reading struct {
 	program     bool // the content says it is a program (Go's `package main`)
 	testLines   int  // lines of test code inside the file, by the entry's blocks
 	unread      bool // the parser could not read the file
+	passing     bool // for a reason that may pass: neither the reading nor what is made from it is kept
 	syntaxError bool // the parser met a syntax error: a statement next to it may be missing
 	parsed      bool // the entry's grammar read the file
 	// declarations are the top-level names the file declares outside its test code, when it was read with them.

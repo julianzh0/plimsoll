@@ -48,12 +48,11 @@ func readEarlier(run runner, source snapshot.Source, own []byte, missing, tracke
 		return snapshot.Earlier{}, err
 	}
 	// Both names of a rename, each on its own: a file that did not count there is not read because it counts now.
-	var differing []snapshot.Change
+	differs := map[string]bool{}
 	for _, change := range found.Changes {
-		differing = append(differing, snapshot.Change{Path: change.Path}, snapshot.Change{Path: change.From})
+		differs[change.Path], differs[change.From] = true, true
 	}
-	wants.Path = wants.Counted
-	found.Files, _, _, err = before(run, commit, differing, wants)
+	found.Files, _, _, err = before(run, commit, func(path string) bool { return differs[path] && wants.Counted(path) }, wants)
 	return found, err
 }
 

@@ -2,11 +2,10 @@ package snapshot
 
 import (
 	"bytes"
+	"maps"
 	"path"
-	"runtime"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -63,8 +62,8 @@ func foldersOf(now, before, earlier folderSide) []Folder {
 	names := map[string]bool{}
 	for _, sizes := range []map[string]FolderSize{nowSizes, base} {
 		for folder := range sizes {
-			for ; !names[folder]; folder = FolderOf(strings.TrimSuffix(folder, "/")) {
-				names[folder] = true
+			for up := range foldersUp(strings.TrimSuffix(folder, "/")) {
+				names[up+"/"] = true
 			}
 		}
 	}
@@ -100,11 +99,13 @@ func earlierSide(rules conventions.Rules, earlier Earlier, now Tree, nowEntries 
 	entries := unchangedFromNow(withoutByteOrderMark(earlier.Files), nowEntries, changed)
 	rules = withScripts(rules, entries)
 	files, content := tree(rules, entries, unchangedFiles(now.Files, changed)).Files, contentOf(entries)
-	parsed := slices.DeleteFunc(slices.Clone(files), func(file File) bool {
+	withCodeLines(rules, files, content, func(file File) reading {
 		language, _ := rules.LanguageOf(file.Path)
-		return !changed[file.Path] || !language.HoldsTestCode()
-	})
-	withCodeLines(rules, files, content, readings.side(rules, content, parsed, question, nil, nil), readings, question)
+		if !language.HoldsTestCode() {
+			return reading{}
+		}
+		return readings.of(language, language.GrammarOf(file.Path), content[file.Path], question, wanted{})
+	}, readings, question)
 	return folderSide{rules, files, entries, renames(earlier.Changes)}
 }
 
@@ -152,10 +153,7 @@ func olderSizes(now []File, nowSizes map[string]FolderSize, older folderSide) ma
 			left[m] += old.CodeLines
 		}
 	}
-	compared := make(map[string]FolderSize, len(sizes))
-	for folder, size := range sizes {
-		compared[folder] = size
-	}
+	compared := maps.Clone(sizes)
 	for m, lines := range arrived { // two folders cannot both hold more than half of one, nor one more than half of two
 		if _, itself := sizes[m.to]; itself || 2*lines <= nowSizes[m.to].Lines || 2*left[m] <= sizes[m.from].Lines {
 			continue
@@ -172,7 +170,7 @@ func olderSizes(now []File, nowSizes map[string]FolderSize, older folderSide) ma
 // it a generated file.
 func mayCount(rules conventions.Rules, filePath string) bool {
 	language, found := rules.LanguageOf(filePath)
-	return found && !excluded(rules, filePath) && !onPaths(rules, filePath, rules.GeneratedNames) && countsToFolder(language, filePath, role(rules, filePath, nil))
+	return found && mayBeCode(rules, filePath) && countsToFolder(language, filePath, role(rules, filePath, nil))
 }
 
 // countsToFolder says whether a file's code lines count toward its folder: product code that is no declaration file.
@@ -180,31 +178,24 @@ func countsToFolder(language conventions.Language, filePath string, role Role) b
 	return role == Product && !slices.ContainsFunc(language.DeclarationFiles, func(pattern string) bool { return nameMatches(pattern, filePath) })
 }
 
-// withCodeLines gives each file that counts toward its folder its code lines, by one goroutine per processor: every
-// token of every such file is read (swc, 67 MB: 4.4 s by one, 1.3 s by twelve). A file that has them keeps them.
-func withCodeLines(rules conventions.Rules, files []File, content map[string][]byte, side map[string]reading, readings *Readings, question uint64) {
-	workers := runtime.GOMAXPROCS(0)
-	var group sync.WaitGroup
-	for worker := range workers {
-		group.Go(func() {
-			for i := worker; i < len(files); i += workers {
-				file := &files[i]
-				language, found := rules.LanguageOf(file.Path)
-				if found && file.CodeLines == 0 && countsToFolder(language, file.Path, file.Role) {
-					file.Program = side[file.Path].program
-					file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], side[file.Path], question)
-				}
-			}
-		})
-	}
-	group.Wait()
+// withCodeLines gives each file that counts toward its folder its code lines, on every processor: every token of every
+// such file is read (swc, 67 MB: 4.4 s by one, 1.3 s by twelve). A file that has them keeps them.
+func withCodeLines(rules conventions.Rules, files []File, content map[string][]byte, readingOf func(File) reading, readings *Readings, question uint64) {
+	parallel(len(files), func(i int) {
+		file := &files[i]
+		language, found := rules.LanguageOf(file.Path)
+		if found && file.CodeLines == 0 && countsToFolder(language, file.Path, file.Role) {
+			file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], func() reading { return readingOf(*file) }, question)
+		}
+	})
 }
 
-// codeLinesOf gives the code lines of a content outside the test code its grammar read, counted once per content,
-// entry and grammar. A count from a reading the parser could not finish lacks its test code and is not kept.
-func (rs *Readings) codeLinesOf(language conventions.Language, grammar string, content []byte, r reading, question uint64) int {
+// codeLinesOf gives the code lines of a content outside the test code its reading found, counted once per content,
+// entry and grammar; the reading is asked for only when they are counted. A count is kept when its reading is.
+func (rs *Readings) codeLinesOf(language conventions.Language, grammar string, content []byte, read func() reading, question uint64) int {
 	return keptOrMade(rs, &rs.codeLines, contentKey("code lines\x00"+language.Name+"\x00"+grammar, content), question, func() (int, bool) {
-		return codeLines(language.Tokens, content, r.testSpans), !r.unread
+		r := read()
+		return codeLines(language.Tokens, content, r.testSpans), !r.passing
 	})
 }
 
@@ -216,7 +207,7 @@ func codeLines(tokens conventions.Tokens, content []byte, tests []span) int {
 			switch c := content[i]; {
 			case c == '\n':
 				counted = false
-			case !counted && bytes.IndexByte([]byte(" \t\r\f\v"), c) < 0 && !inSpans(tests, i):
+			case !counted && strings.IndexByte(" \t\r\f\v", c) < 0 && !inSpans(tests, i):
 				count++
 				counted = true
 			}

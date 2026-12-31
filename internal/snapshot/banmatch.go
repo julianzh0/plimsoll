@@ -456,7 +456,7 @@ func banSideOf(rules conventions.Rules, t Tree, at map[string]Entry, path string
 	if !tracked || path == rules.OwnFile || leftOut(rules, path) {
 		return banSide{}, false
 	}
-	if _, language := rules.LanguageOf(path); lacks[path] && language && !excluded(rules, path) && !onPaths(rules, path, rules.GeneratedNames) {
+	if _, language := rules.LanguageOf(path); lacks[path] && language && mayBeCode(rules, path) {
 		file := File{Path: path, Role: role(rules, path, nil)}
 		if file.Role.IsTest() {
 			file.Kind = conventions.KindOf(rules.TestKinds, path)
@@ -469,7 +469,7 @@ func banSideOf(rules conventions.Rules, t Tree, at map[string]Entry, path string
 // selectedBy is the paths the own file's entries select by files, outside the own file, its [ignore] and the skipped
 // folders; nil when no applied entry has files. Build decides again with the full layout: this is only what to read.
 func selectedBy(rules conventions.Rules, own []byte, tracked []string) func(string) bool {
-	contents := map[string][]byte{rules.OwnFile: bytes.TrimPrefix(own, []byte(byteOrderMark))}
+	contents := ownContent(rules, own)
 	o := readOwnFile(rules, contents, tracked, true)
 	var patterns []conventions.PathPattern // each distinct pattern once, however many entries name it
 	for _, ban := range o.bans.applied {

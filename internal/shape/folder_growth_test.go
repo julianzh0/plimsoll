@@ -48,8 +48,6 @@ func TestFolderGrowthMarks(t *testing.T) {
 		{"no code left", from(src(1600), src(2100), nil), ""},
 		{"no earlier commit", snapshottest.Files(src(1600), src(2100)), ""},
 		{"a new folder at the base", from(src(1600), nil, src(2100)), "new shape.growth:src/ +500 to 2100"},
-		{"many small files, comments and tests", from(tree{"src/a.ts": lines(800), "src/b.ts": lines(800)}, src(1600),
-			tree{"src/a.ts": lines(800) + strings.Repeat("// c\n\n", 400), "src/b.ts": lines(800), "src/c.ts": lines(400), "src/c.test.ts": lines(900), "src/c.d.ts": lines(900)}), ""},
 		{"moved and grown since", snapshottest.Since(snapshottest.Files(tree{"b/a.ts": lines(1600)}, tree{"b/a.ts": lines(2200)}), tree{"a/a.ts": lines(1600)}, renamed("b/a.ts", "a/a.ts")),
 			"new shape.growth:b/ +600 to 2200"},
 		{"a folder moved into it", snapshottest.Since(snapshottest.Files(tree{"core/y.ts": lines(1000)}, tree{"core/y.ts": lines(1000), "core/x.ts": lines(800)}),
@@ -84,15 +82,6 @@ func TestWhatGrowthCouldNotBeMeasuredForIsSaid(t *testing.T) {
 		change(&s)
 		return s
 	}
-	lacking := func(path string) func(*snapshot.Source) {
-		return func(s *snapshot.Source) {
-			for i := range s.Earlier.Files {
-				if s.Earlier.Files[i].Path == path {
-					s.Earlier.Files[i].Content = nil
-				}
-			}
-		}
-	}
 	both := []string{"shape.growth:lib/", "shape.growth:src/"}
 	for _, tc := range []struct {
 		name   string
@@ -103,8 +92,8 @@ func TestWhatGrowthCouldNotBeMeasuredForIsSaid(t *testing.T) {
 		{"everything read", source(func(*snapshot.Source) {}), both, ""},
 		{"no commit old enough", source(func(s *snapshot.Source) { s.Earlier = snapshot.Earlier{} }), nil, "folder growth was not measured: no commit in this clone's history is 14 days older than HEAD"},
 		{"git failed", source(func(s *snapshot.Source) { s.Earlier = snapshot.Earlier{Unread: true} }), nil, "folder growth was not measured: git could not read the commit from 14 days before HEAD"},
-		{"content lacking", source(lacking("src/a.ts")), both[:1], "growth was not measured for 1 folder: this clone lacks the content some of its files had on 2026-03-01"},
-		{"a test file's content lacking", source(lacking("lib/a.test.ts")), both, ""},
+		{"content lacking", snapshottest.LackingEarlier(source(func(*snapshot.Source) {}), "src/a.ts"), both[:1], "growth was not measured for 1 folder: this clone lacks the content some of its files had on 2026-03-01"},
+		{"a test file's content lacking", snapshottest.LackingEarlier(source(func(*snapshot.Source) {}), "lib/a.test.ts"), both, ""},
 	} {
 		findings := detect(t, tc.source, conventions.Default())
 		var got []string

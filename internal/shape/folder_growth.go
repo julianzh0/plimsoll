@@ -24,13 +24,12 @@ func folderGrowthMarks(s snapshot.Snapshot) []answer.Mark {
 			continue
 		}
 		then := float64(f.Earlier.Lines)
-		grew := func(size int) answer.Reading {
+		grew := func(size int) bool {
 			gain := float64(size) - then
-			return answer.Reading{Holds: float64(size) > s.Limits.FolderLines.Value && gain >= lines.Value && 100*gain >= share.Value*then}
+			return float64(size) > s.Limits.FolderLines.Value && gain >= lines.Value && 100*gain >= share.Value*then
 		}
-		base := grew(f.Base.Lines)
-		base.Holds = base.Holds && !s.GrowthStart.HoldsBase
-		change, found := answer.Compare(base, grew(f.Now.Lines), 1) // readings without a value: never grown
+		change, found := answer.Compare(answer.Reading{Holds: grew(f.Base.Lines) && !s.GrowthStart.HoldsBase},
+			answer.Reading{Holds: grew(f.Now.Lines)}, 1) // readings without a value: never grown
 		if !found {
 			continue
 		}

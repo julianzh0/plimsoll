@@ -48,12 +48,31 @@ func Files(base, now map[string]string) snapshot.Source {
 // Lacking is a source as a partial clone gives it: the base content of each changed path in lacking is not there, and
 // every path in lacking or inHistory is missing, as one an older commit lacks is.
 func Lacking(source snapshot.Source, lacking, inHistory []string) snapshot.Source {
-	for i, entry := range source.Before {
-		if slices.Contains(lacking, entry.Path) {
-			source.Before[i].Content = nil
+	source.Before = without(source.Before, lacking)
+	source.Missing = slices.Sorted(slices.Values(slices.Concat(lacking, inHistory)))
+	return source
+}
+
+// Unreadable is a source whose paths could not be read in the working tree.
+func Unreadable(source snapshot.Source, paths ...string) snapshot.Source {
+	source.Now, source.Unreadable = without(source.Now, paths), paths
+	return source
+}
+
+// without are the entries, those of the paths without their content.
+func without(entries []snapshot.Entry, paths []string) []snapshot.Entry {
+	entries = slices.Clone(entries)
+	for i := range entries {
+		if slices.Contains(paths, entries[i].Path) {
+			entries[i].Content = nil
 		}
 	}
-	source.Missing = slices.Sorted(slices.Values(slices.Concat(lacking, inHistory)))
+	return entries
+}
+
+// LackingEarlier is a source as a partial clone gives it that lacks the paths' content at the earlier commit.
+func LackingEarlier(source snapshot.Source, paths ...string) snapshot.Source {
+	source.Earlier.Files = without(source.Earlier.Files, paths)
 	return source
 }
 

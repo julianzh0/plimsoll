@@ -122,10 +122,20 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 	question := readings.begin()
 	readings.printsOfReading(language, "go", content, reading{unread: true}, question)
 	readings.identifiersOf(language, "go", content, reading{unread: true}, question, func() bool { return true })
-	readings.codeLinesOf(language, "go", content, reading{unread: true}, question)
+	readings.codeLinesOf(language, "go", content, func() reading { return reading{unread: true, passing: true} }, question)
 	if len(readings.prints.kept)+len(readings.identifiers.kept)+len(readings.codeLines.kept) != 0 {
 		t.Fatalf("kept %d prints, %d identifiers and %d code-line counts of an unfinished reading, want none",
 			len(readings.prints.kept), len(readings.identifiers.kept), len(readings.codeLines.kept))
+	}
+	// A content the parser can never read keeps its count, so a later question does not read it again.
+	asked := 0
+	for range 2 {
+		if got := readings.codeLinesOf(language, "go", content, func() reading { asked++; return reading{unread: true} }, question); got != 2 {
+			t.Errorf("codeLinesOf(a content no parser reads) = %d, want 2", got)
+		}
+	}
+	if asked != 1 {
+		t.Errorf("two questions counted a content no parser reads %d times, want once", asked)
 	}
 	r := readings.of(language, "go", content, question, wanted{declarations: true})
 	if got := readings.printsOfReading(language, "go", content, r, question); len(got.units) != len(r.units) || len(r.units) == 0 {

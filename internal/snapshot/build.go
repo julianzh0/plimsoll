@@ -36,13 +36,13 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	now := tree(rules, source.Now, nil)
 	nowMeasured := measuredFiles(rules, source.Changes, now, Tree{}, nowContent, nil)
 	nowReadings := readings.side(rules, nowContent, now.Files, question, changed, nowMeasured.now)
-	withTestLines(now.Files, nowReadings)
-	withCodeLines(rules, now.Files, nowContent, nowReadings, readings, question)
+	withWhatTheySay(now.Files, nowReadings)
+	withCodeLines(rules, now.Files, nowContent, func(file File) reading { return nowReadings[file.Path] }, readings, question)
 	before := tree(baseRules, beforeEntries, unchangedFiles(now.Files, changed))
 	measured := measuredFiles(rules, source.Changes, now, before, nowContent, beforeContent)
 	beforeReadings := readings.side(baseRules, beforeContent, before.Files, question, changed, measured.base)
-	withTestLines(before.Files, beforeReadings)
-	withCodeLines(baseRules, before.Files, beforeContent, beforeReadings, readings, question)
+	withWhatTheySay(before.Files, beforeReadings)
+	withCodeLines(baseRules, before.Files, beforeContent, func(file File) reading { return beforeReadings[file.Path] }, readings, question)
 	unreadable := slices.Clone(source.Unreadable)
 	now.Settings, before.Settings = settings(source.Now), settings(beforeEntries)
 	var unreadableNow []string
@@ -312,7 +312,7 @@ func codeFiles(rules conventions.Rules, entries []Entry, known map[string]File) 
 }
 
 func codeFile(rules conventions.Rules, entry Entry) (File, bool) {
-	if entry.Binary || entry.Content == nil || excluded(rules, entry.Path) || onPaths(rules, entry.Path, rules.GeneratedNames) || generatedOrBinary(rules, entry.Content) {
+	if entry.Binary || entry.Content == nil || !mayBeCode(rules, entry.Path) || generatedOrBinary(rules, entry.Content) {
 		return File{}, false
 	}
 	file := File{Path: entry.Path, Role: role(rules, entry.Path, entry.Content), Lines: countLines(entry.Content), Limit: rules.Limits.FileLines}
@@ -344,11 +344,11 @@ func lacking(paths, missing []string) []string {
 	return slices.DeleteFunc(paths, func(path string) bool { _, found := slices.BinarySearch(missing, path); return !found })
 }
 
-// withTestLines gives each product file the test lines its reading counts.
-func withTestLines(files []File, readings map[string]reading) {
+// withWhatTheySay gives each product file what its reading says of it: its test lines, and whether it is a program.
+func withWhatTheySay(files []File, readings map[string]reading) {
 	for i, file := range files {
 		if file.Role == Product {
-			files[i].TestLines = readings[file.Path].testLines
+			files[i].TestLines, files[i].Program = readings[file.Path].testLines, readings[file.Path].program
 		}
 	}
 }

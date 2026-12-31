@@ -134,8 +134,7 @@ func compared(in radiusInput, nowPath, basePath string) bool {
 		p       string
 		content []byte
 	}{{nowPath, in.nowContent[nowPath]}, {basePath, in.baseContent[basePath]}} {
-		if side.p == "" || side.content == nil || excluded(in.rules, side.p) ||
-			onPaths(in.rules, side.p, in.rules.GeneratedNames) || generatedOrBinary(in.rules, side.content) {
+		if side.p == "" || side.content == nil || !mayBeCode(in.rules, side.p) || generatedOrBinary(in.rules, side.content) {
 			return false
 		}
 	}

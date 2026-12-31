@@ -98,16 +98,7 @@ func TestAFolderWithContentPlimsollLacksGetsNoFolderSizeItem(t *testing.T) {
 		{"everything read", source(), []string{"shape.folder-size:lib/", "shape.folder-size:src/"}, false},
 		{"a base file lacking", snapshottest.Lacking(source(), []string{"src/b.ts"}, nil), []string{"shape.folder-size:lib/"}, true},
 		{"a base test file lacking", snapshottest.Lacking(source(), []string{"lib/a.test.ts"}, nil), []string{"shape.folder-size:lib/", "shape.folder-size:src/"}, false},
-		{"a file of the working tree unreadable", func() snapshot.Source {
-			s := source()
-			for i := range s.Now {
-				if s.Now[i].Path == "src/b.ts" {
-					s.Now[i].Content = nil
-				}
-			}
-			s.Unreadable = []string{"src/b.ts"}
-			return s
-		}(), []string{"shape.folder-size:lib/"}, false},
+		{"a file of the working tree unreadable", snapshottest.Unreadable(source(), "src/b.ts"), []string{"shape.folder-size:lib/"}, false},
 	} {
 		findings := detect(t, tc.source, conventions.Default())
 		var got []string

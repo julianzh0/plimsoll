@@ -62,11 +62,16 @@ func WantsOf(rules conventions.Rules) Wants {
 	}
 }
 
+// ownContent is the own file's content as a side's readers take it: by its path, without a byte order mark.
+func ownContent(rules conventions.Rules, own []byte) map[string][]byte {
+	return map[string][]byte{rules.OwnFile: bytes.TrimPrefix(own, []byte(byteOrderMark))}
+}
+
 // growthCutoff is the date of the head's growth window's start, by the window the own file sets or the default; found
 // is false when it lies before 1970, compared in days so that no window overflows.
 func growthCutoff(rules conventions.Rules, own []byte, head int64) (cutoff int64, found bool) {
 	const day = 24 * 60 * 60
-	limits, _ := declaredLimits(rules, readOwnFile(rules, map[string][]byte{rules.OwnFile: bytes.TrimPrefix(own, []byte(byteOrderMark))}, nil, false), ownFile{})
+	limits, _ := declaredLimits(rules, readOwnFile(rules, ownContent(rules, own), nil, false), ownFile{})
 	if days := limits.GrowthDays.Value; days <= float64(head)/day {
 		return head - int64(days)*day, true
 	}
@@ -76,7 +81,7 @@ func growthCutoff(rules conventions.Rules, own []byte, head int64) (cutoff int64
 // declaredBaseIn reads the default base from the own file's content: its name, or the problem that makes it
 // unusable; both are "" when the file declares none.
 func declaredBaseIn(rules conventions.Rules, content []byte) (name, problem string) {
-	o := readOwnFile(rules, map[string][]byte{rules.OwnFile: bytes.TrimPrefix(content, []byte(byteOrderMark))}, nil, false)
+	o := readOwnFile(rules, ownContent(rules, content), nil, false)
 	at := slices.IndexFunc(rules.OwnKeys, func(k conventions.OwnKey) bool { return k.Holds == conventions.BaseName })
 	if at < 0 {
 		return "", ""

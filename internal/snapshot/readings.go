@@ -151,6 +151,7 @@ func (rs *Readings) of(language conventions.Language, grammar string, content []
 	rs.kept[key] = kept
 	rs.mu.Unlock()
 	r, lasting := rs.read(language, grammar, content, w)
+	r.passing = !lasting
 	kept.r = r
 	close(kept.read)
 	if !lasting {

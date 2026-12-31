@@ -18,7 +18,7 @@ func (g graph) folderUses(files []snapshot.File) map[string]map[string]bool {
 	uses := map[string]map[string]bool{}
 	var counted []string
 	for _, file := range files {
-		if file.CodeLines > 0 && g.known[file.Path] {
+		if file.CodeLines > 0 && g.analysed(file.Path) {
 			uses[snapshot.FolderOf(file.Path)] = map[string]bool{}
 			counted = append(counted, file.Path)
 		}
@@ -29,8 +29,8 @@ func (g graph) folderUses(files []snapshot.File) map[string]map[string]bool {
 			if !link.Uses() || link.Tests {
 				continue
 			}
-			for _, folder := range g.productFolders(link) {
-				if to := folder + "/"; to != from && uses[to] != nil {
+			for _, to := range g.productFolders(link) {
+				if to != from && uses[to] != nil {
 					uses[from][to] = true
 				}
 			}
