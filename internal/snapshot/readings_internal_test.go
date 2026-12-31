@@ -26,8 +26,22 @@ func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
 		t.Errorf("readings kept %d entries after a failure of the moment, want none", len(readings.kept))
 	}
 	rust, _ := conventions.Default().LanguageOf("a.rs") // its files hold test code, so a count needs the reading
-	if readings.codeLinesOf(rust, "rust", []byte("fn a() {}\n"), readings.begin()); len(readings.codeLines.kept) != 0 {
+	if readings.codeLinesOf(rust, "rust", []byte("fn a() {}\n"), reading{}, readings.begin()); len(readings.codeLines.kept) != 0 {
 		t.Errorf("readings kept %d code-line counts after a failure of the moment, want none", len(readings.codeLines.kept))
+	}
+}
+
+// A changed file is read with more than the test code its count needs; parsing it once more for the count costs seconds
+// on large files.
+func TestACountOfCodeLinesParsesNoFileThatIsParsedAlready(t *testing.T) {
+	readings, rules := NewReadings(parsetest.Parser(t)), conventions.Default()
+	files := []File{{Path: "a.rs", Role: Product}}
+	content := map[string][]byte{"a.rs": []byte("fn a() {}\n#[cfg(test)]\nmod tests {\n    fn b() {}\n}\n")}
+	question, named := readings.begin(), map[string]bool{"a.rs": true}
+	made := readings.side(rules, content, files, question, named, named)
+	withCodeLines(rules, files, content, made, readings, question)
+	if files[0].CodeLines != 1 || len(readings.kept) != 1 {
+		t.Errorf("withCodeLines(a file parsed already) = %d code lines after %d parses, want 1 after 1", files[0].CodeLines, len(readings.kept))
 	}
 }
 
@@ -131,7 +145,7 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 		read := make(chan struct{})
 		close(read)
 		readings.kept[readingKey{entry: rust.Name, grammar: "rust", content: sha256.Sum256(content)}] = &keptReading{read: read, r: r, question: question}
-		return readings.codeLinesOf(rust, "rust", content, question)
+		return readings.codeLinesOf(rust, "rust", content, reading{}, question)
 	}
 	counted(reading{unread: true, passing: true})
 	if len(readings.prints.kept)+len(readings.identifiers.kept)+len(readings.codeLines.kept) != 0 {
@@ -147,7 +161,7 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 		t.Errorf("after recovery: %d unit prints for %d units", len(got.units), len(r.units))
 	}
 	before := len(readings.codeLines.kept)
-	if readings.codeLinesOf(rust, "rust", []byte("fn a() {}\n"), question); len(readings.codeLines.kept) != before+1 {
+	if readings.codeLinesOf(rust, "rust", []byte("fn a() {}\n"), reading{}, question); len(readings.codeLines.kept) != before+1 {
 		t.Errorf("after recovery: %d code-line counts kept, want %d", len(readings.codeLines.kept), before+1)
 	}
 }

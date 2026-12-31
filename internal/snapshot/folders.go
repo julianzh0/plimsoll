@@ -115,7 +115,7 @@ func earlierSide(rules conventions.Rules, earlier Earlier, now Tree, nowEntries 
 	entries := unchangedFromNow(withoutByteOrderMark(earlier.Files), nowEntries, changed)
 	rules = withScripts(rules, entries)
 	files, content := tree(rules, entries, unchangedFiles(now.Files, changed)).Files, contentOf(entries)
-	withCodeLines(rules, files, content, readings, question)
+	withCodeLines(rules, files, content, nil, readings, question)
 	return folderSide{rules, files, entries, renames(earlier.Changes)}
 }
 
@@ -189,24 +189,25 @@ func countsToFolder(language conventions.Language, filePath string, role Role) b
 }
 
 // withCodeLines gives each file that counts toward its folder its code lines, on every processor: every token of every
-// such file is read (swc, 67 MB: 4.4 s by one, 1.3 s by twelve). A file that has them keeps them.
-func withCodeLines(rules conventions.Rules, files []File, content map[string][]byte, readings *Readings, question uint64) {
+// such file is read (swc, 67 MB: 4.4 s by one, 1.3 s by twelve). A file that has them keeps them. made holds the readings
+// this question made of the files.
+func withCodeLines(rules conventions.Rules, files []File, content map[string][]byte, made map[string]reading, readings *Readings, question uint64) {
 	parallel(len(files), func(i int) {
 		file := &files[i]
 		language, found := rules.LanguageOf(file.Path)
 		if found && file.CodeLines == 0 && countsToFolder(language, file.Path, file.Role) {
-			file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], question)
+			file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], made[file.Path], question)
 		}
 	})
 }
 
 // codeLinesOf gives the code lines of a content outside its test code, counted once per content, entry and grammar. The
-// test code is always that of the plain reading, whatever else the question reads of the file: a reading with more
-// queries fails at a smaller size, and the count must not depend on it. A count is kept when that reading is.
-func (rs *Readings) codeLinesOf(language conventions.Language, grammar string, content []byte, question uint64) int {
+// test code is the plain reading's: a reading with more queries, made for this question, finds the same when it parsed
+// the file, but fails at a smaller size, and the count must not depend on that. A count is kept when its reading is.
+func (rs *Readings) codeLinesOf(language conventions.Language, grammar string, content []byte, made reading, question uint64) int {
 	return keptOrMade(rs, &rs.codeLines, contentKey("code lines\x00"+language.Name+"\x00"+grammar, content), question, func() (int, bool) {
-		var r reading
-		if language.HoldsTestCode() {
+		r := made
+		if language.HoldsTestCode() && !made.parsed {
 			r = rs.of(language, grammar, content, question, wanted{})
 		}
 		return codeLines(language.Tokens, content, r.testSpans), !r.passing

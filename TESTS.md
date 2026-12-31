@@ -457,6 +457,7 @@ runs: scan
 | `TestTheOwnFileReadsTheSameInEveryTOMLSpelling` | `internal/snapshot/ownfile_toml_test.go` | unit | — | — |
 | `TestTheOwnFileTakesWidenedValuesThatNameTrackedPaths` | `internal/snapshot/ownfile_toml_test.go` | unit | — | G-2 |
 | `TestAReadingTheParserCouldNotStartIsNotKept` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
+| `TestACountOfCodeLinesParsesNoFileThatIsParsedAlready` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestReadingsOverTheBoundStayForTheirQuestionAndGoWhenALaterOneEnds` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestAQuestionOverTheBoundKeepsTheOlderReadingsItUsesAfterNewContent` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
