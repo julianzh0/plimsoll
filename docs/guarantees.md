@@ -64,7 +64,7 @@ places asked"), and each list that leaves items out names the places they lie in
 single files and a pair's other file, a folder of more files than it can name by the starts of their names
 (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and row
 that has a path. Marks without one (settings), notes and what was not analysed lie in no place and are only counted, and
-a narrowed answer leaves those marks out. In a narrowed answer the mark and the row of an asked folder itself come first.
+a narrowed answer leaves those marks out. In a narrowed answer the mark and the row of an asked folder itself come first, and that row takes no other row's place.
 
 ## Errors and refusals
 

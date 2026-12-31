@@ -48,16 +48,16 @@ func Items(groups []Group) int {
 }
 
 // Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: a run of more
-// than rowsFirst rows of one name down to that many, the radius paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
-// counts, what was resolved, the evidence, the detectors' rows (the longest run of rows of one name first) and then their
-// notes, what was not analysed (it changes what every count means), the paths and names of each mark left (a cycle of
-// hundreds of files is one mark), and the numbered marks last. A list of marks loses items of the rule with most items
-// left, keeping each rule's first, so every rule stays in view; the numbered marks, ordered by weight, and other lists
-// keep their first item and lose their last; a mark keeps the paths and names a sentence names (a pair's two files,
-// the first of a cycle). What it keeps is bounded by the rules, not by the repository: an answer that needs more than
-// answerBytes for it is sent whole. a is an answer as Assemble gives it: the counts of an answer fitted before are
-// not carried over.
-// Status counts its report-only, touched and standing items in lines written first, in the detectors' words w.
+// than rowsFirst rows of one name down to that many, the radius paths, what the repository acknowledges, then what
+// stood at the base, what the change touched, what only report counts, what was resolved, the evidence, the detectors'
+// rows (the longest run of rows of one name first) and then their notes, what was not analysed (it changes what every
+// count means), the paths and names of each mark left (a cycle of hundreds of files is one mark), and the numbered
+// marks last. A list of marks loses items of the rule with most items left, keeping each rule's first, so every rule
+// stays in view; the numbered marks, ordered by weight, and other lists keep their first item and lose their last; a
+// mark keeps the paths and names a sentence names (a pair's two files, the first of a cycle). What it keeps is bounded
+// by the rules, not by the repository: an answer that needs more than answerBytes for it is sent whole. a is an answer
+// as Assemble gives it: the counts of an answer fitted before are not carried over. Status counts its report-only,
+// touched and standing items in lines written first, in the detectors' words w.
 func Fit(a Answer, w Wording) Answer {
 	if a.Question == Status {
 		c := counted(a, w)
@@ -93,7 +93,7 @@ func Fit(a Answer, w Wording) Answer {
 		{&a.Touched, &a.Left.Touched, a.Touched}, {&a.ReportOnly, &a.Left.ReportOnly, a.ReportOnly},
 		{&a.Resolved, &a.Left.Resolved, a.Resolved}}
 	for over := size(a) - answerBytes; over > 0; {
-		over = cutRows(a.Sections, over, rowsFirst)
+		over = cutRows(a.Sections, a.Narrowed, over, rowsFirst)
 		if a.Radius != nil {
 			over = cut(&a.Radius.Paths, &a.Radius.Omitted, over, 1)
 		}
@@ -103,7 +103,7 @@ func Fit(a Answer, w Wording) Answer {
 		if a.Evidence != nil {
 			over = cut(&a.Evidence.Lines, &a.Evidence.Omitted, over, 1)
 		}
-		over = cutRows(a.Sections, over, 1)
+		over = cutRows(a.Sections, a.Narrowed, over, 1)
 		for i := range a.Sections {
 			over = cut(&a.Sections[i].Notes, &a.Sections[i].Omitted, over, 1)
 		}
@@ -309,16 +309,18 @@ type sectionRow struct {
 }
 
 // cutRows drops rows until about over bytes are gone, each the last of the run of rows with one name (such as the
-// largest code files) that has most rows kept, keeping the first keep of each name in each section, and says how many
-// bytes are still over.
-func cutRows(sections []Section, over, keep int) int {
+// largest code files) that has most rows kept, keeping the first keep of each name in each section and the row of a folder
+// asked for by its path, and says how many bytes are still over.
+func cutRows(sections []Section, asked []string, over, keep int) int {
 	var rows []sectionRow
 	for i, s := range sections {
 		for _, st := range s.Statistics {
 			rows = append(rows, sectionRow{i, st})
 		}
 	}
-	over = cutByKey(&rows, func(r sectionRow) string { return strconv.Itoa(r.section) + "\x00" + r.Name }, over, keep)
+	over = cutByKey(&rows, func(r sectionRow) string {
+		return strconv.Itoa(r.section) + "\x00" + r.Name + "\x00" + strconv.FormatBool(isAsked(asked, r.Subject))
+	}, over, keep)
 	kept := make([][]Statistic, len(sections))
 	for _, r := range rows {
 		kept[r.section] = append(kept[r.section], r.Statistic)

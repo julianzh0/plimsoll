@@ -130,28 +130,12 @@ func additionSentence(m answer.Mark, singular, plural string) string {
 // Standing is the detector's part of the standing line: the ratio when it stands, then files over each limit.
 func (Detector) Standing(items []answer.Mark) string {
 	var fragments []string
-	files := map[float64]int{}
 	manifests, settings := 0, 0
 	var dependencies []string
-	grownMost, grownPath := 0.0, ""
-	crossed, crossedCount, crossedMost, crossedPath := map[float64]int{}, 0, 0.0, ""
 	for _, m := range items {
 		switch answer.RuleOf(m.ID) {
 		case ruleRatio:
 			fragments = append(fragments, fmt.Sprintf("test ratio %s (limit %s)", answer.Decimal(m.Measured.Value), answer.Decimal(*m.Measured.Limit)))
-		case ruleSize:
-			if m.Change == answer.New {
-				crossed[*m.Measured.Limit]++
-				crossedCount++
-				if m.Measured.Value > crossedMost {
-					crossedMost, crossedPath = m.Measured.Value, m.Subject.Paths[0]
-				}
-				continue
-			}
-			files[*m.Measured.Limit]++
-			if m.Change == answer.Grown && m.Measured.Before != nil && m.Measured.Value-*m.Measured.Before > grownMost {
-				grownMost, grownPath = m.Measured.Value-*m.Measured.Before, m.Subject.Paths[0]
-			}
 		case ruleDependencies:
 			manifests++
 			dependencies = append(dependencies, m.Subject.Names...)
@@ -159,21 +143,10 @@ func (Detector) Standing(items []answer.Mark) string {
 			settings += len(m.Subject.Names)
 		}
 	}
-	for _, limit := range slices.Sorted(maps.Keys(crossed)) {
-		fragments = append(fragments, fmt.Sprintf("%s crossed %s lines", answer.Plural(crossed[limit], "file"), answer.Count(limit)))
-	}
-	if crossedPath != "" {
-		largest := ""
-		if crossedCount > 1 {
-			largest = "the largest "
-		}
-		fragments[len(fragments)-1] += fmt.Sprintf(", %s`%s` at %s", largest, crossedPath, answer.Count(crossedMost))
-	}
-	for _, limit := range slices.Sorted(maps.Keys(files)) {
-		fragments = append(fragments, fmt.Sprintf("%s over %s lines", answer.Plural(files[limit], "file"), answer.Count(limit)))
-	}
-	if grownPath != "" && len(fragments) > 0 {
-		fragments[len(fragments)-1] += fmt.Sprintf(" grew, `%s` the most (+%s)", grownPath, answer.Count(grownMost))
+	fragments = append(fragments, sizesInStanding(items, ruleSize, "file", "lines")...)
+	fragments = append(fragments, sizesInStanding(items, ruleFolderSize, "folder", "code lines")...)
+	if growing := foldersGrowingInStanding(items); growing != "" {
+		fragments = append(fragments, growing)
 	}
 	if manifests > 0 {
 		fragments = append(fragments, fmt.Sprintf("runtime dependencies added in %s (%s)", answer.Plural(manifests, "manifest"), answer.Named(dependencies)))
@@ -188,4 +161,46 @@ func (Detector) Standing(items []answer.Mark) string {
 		fragments = append(fragments, copies)
 	}
 	return strings.Join(fragments, "; ")
+}
+
+// sizesInStanding counts one rule's items over each limit: those that crossed it with the largest, then the others with
+// the one that grew most.
+func sizesInStanding(items []answer.Mark, rule, noun, unit string) []string {
+	var fragments []string
+	over, grownMost, grownPath := map[float64]int{}, 0.0, ""
+	crossed, crossedCount, crossedMost, crossedPath := map[float64]int{}, 0, 0.0, ""
+	for _, m := range items {
+		if answer.RuleOf(m.ID) != rule {
+			continue
+		}
+		if m.Change == answer.New {
+			crossed[*m.Measured.Limit]++
+			crossedCount++
+			if m.Measured.Value > crossedMost {
+				crossedMost, crossedPath = m.Measured.Value, m.Subject.Paths[0]
+			}
+			continue
+		}
+		over[*m.Measured.Limit]++
+		if m.Change == answer.Grown && m.Measured.Before != nil && m.Measured.Value-*m.Measured.Before > grownMost {
+			grownMost, grownPath = m.Measured.Value-*m.Measured.Before, m.Subject.Paths[0]
+		}
+	}
+	for _, limit := range slices.Sorted(maps.Keys(crossed)) {
+		fragments = append(fragments, fmt.Sprintf("%s crossed %s %s", answer.Plural(crossed[limit], noun), answer.Count(limit), unit))
+	}
+	if crossedPath != "" {
+		largest := ""
+		if crossedCount > 1 {
+			largest = "the largest "
+		}
+		fragments[len(fragments)-1] += fmt.Sprintf(", %s`%s` at %s", largest, crossedPath, answer.Count(crossedMost))
+	}
+	for _, limit := range slices.Sorted(maps.Keys(over)) {
+		fragments = append(fragments, fmt.Sprintf("%s over %s %s", answer.Plural(over[limit], noun), answer.Count(limit), unit))
+	}
+	if grownPath != "" {
+		fragments[len(fragments)-1] += fmt.Sprintf(" grew, `%s` the most (+%s)", grownPath, answer.Count(grownMost))
+	}
+	return fragments
 }

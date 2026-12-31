@@ -11,7 +11,7 @@ import (
 
 // folderUseNote says what the folder-use rows count.
 const folderUseNote = "folder use: a folder uses another when product code directly in it imports a product file directly in the " +
-	"other; type-only imports count; composition: all its code is of a program, which puts other folders together"
+	"other; type-only imports count"
 
 // folderUses are, for each folder with code in an analysed language, the others of these folders it uses.
 func (g graph) folderUses(files []snapshot.File) map[string]map[string]bool {
@@ -61,7 +61,7 @@ func useRowsOf(s snapshot.Snapshot, now graph) []answer.Statistic {
 	for _, f := range folders {
 		note := fmt.Sprintf("used by %s, uses %s; %s", answer.Plural(usedBy[f.Name], "folder"), count(len(uses[f.Name])), answer.Plural(f.Now.Lines, "code line"))
 		if f.Composition {
-			note += "; composition"
+			note += "; composition: a program that puts other folders together"
 		}
 		rows = append(rows, answer.Statistic{Name: "folder use", Subject: f.Name, Note: note})
 	}

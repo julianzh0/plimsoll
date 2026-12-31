@@ -89,7 +89,7 @@ func TestFolderUseNamesWhereAGoProgramIsPutTogether(t *testing.T) {
 	}
 	want := []string{
 		"c/: used by 2 folders, uses 0; 2 code lines", "b/: used by 1 folder, uses 1; 3 code lines",
-		"cmd/run/: used by 0 folders, uses 2; 6 code lines; composition", "main/: used by 0 folders, uses 0; 2 code lines",
+		"cmd/run/: used by 0 folders, uses 2; 6 code lines; composition: a program that puts other folders together", "main/: used by 0 folders, uses 0; 2 code lines",
 	}
 	// Built now, with nothing at the base: the list is of now alone.
 	if got := useRows(t, snapshottest.Files(nil, files)); !slices.Equal(got, want) {

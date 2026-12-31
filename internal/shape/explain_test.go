@@ -91,11 +91,11 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			"a code file by the shared rules: not documentation or data by suffix, not in a skipped folder, not binary, not generated",
 		}},
 		{"folder size", snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(550)},
-			map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(950), "src/b.test.ts": snapshottest.Lines(5)}), "folder-size", []string{
-			"code lines now: 1,850", "code lines at the base: 1,450",
+			map[string]string{"src/a.ts": snapshottest.Lines(900), "src/b.ts": snapshottest.Lines(950), "src/c.ts": snapshottest.Lines(5), "src/b.test.ts": snapshottest.Lines(5)}), "folder-size", []string{
+			"code lines now: 1,855", "code lines at the base: 1,450",
 			"limit: 1,500 code lines (plimsoll's default); a folder already over it counts as grown from a rise of 300",
 			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
-			"`src/b.ts`: 950 code lines", "`src/a.ts`: 900 code lines",
+			"`src/b.ts`: 950 code lines, 550 at the base", "`src/a.ts`: 900 code lines, 900 at the base", "`src/c.ts`: 5 code lines, not at the base under this name",
 		}},
 		{"a moved folder", renamed, "folder-size", []string{
 			"code lines now: 1,600", "code lines at the base: 1,600, as `old/`: more than half of its code lines were moved here, as far as git sees the renames",
@@ -110,7 +110,7 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			"2026-03-01: the day (UTC) of the first commit back from HEAD, along first parents, that is at least 14 days older than HEAD (plimsoll's default)",
 			"limits: over 1,500 code lines now (plimsoll's default), a gain of at least 300 (plimsoll's default) and of at least 30 % (plimsoll's default)",
 			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
-			"`src/a.ts`: 2,100 code lines",
+			"`src/a.ts`: 2,100 code lines, 1,700 at the base",
 		}},
 		{"test ratio with a declared folder", declaredRatioSource(), "test-ratio", []string{
 			"test lines now: 30 in 1 file; at the base: 30 in 1 file", "product lines now: 10 in 1 file; at the base: 10 in 1 file",

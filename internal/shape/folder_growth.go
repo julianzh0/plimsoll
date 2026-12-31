@@ -40,7 +40,8 @@ func folderGrowthMarks(s snapshot.Snapshot) []answer.Mark {
 			Subject:    answer.Subject{Kind: "folder", Paths: []string{f.Name}},
 			Confidence: answer.Exact,
 			Measured:   answer.Measured{Value: total - then, Limit: &lines.Value, LimitSource: lines.Source, Total: &total, Unit: sinceUnit + s.GrowthStart.Day},
-			Hint:       "count the code lines of the folder's own files on that day and now.",
+			Hint: fmt.Sprintf("count the lines of the folder's own files that are neither blank, comment nor test code, on that day and now; limits: over %s now, a gain of %s and of %s %%.",
+				answer.Count(s.Limits.FolderLines.Value), answer.Count(lines.Value), answer.Count(share.Value)),
 		})
 	}
 	return marks
@@ -69,16 +70,37 @@ func growthNotMeasured(s snapshot.Snapshot) []string {
 
 func folderGrowthSentence(change answer.Change, folder string, measured answer.Measured) string {
 	now, gain := *measured.Total, measured.Value
-	then := now - gain
-	sizes := fmt.Sprintf("%s code lines on %s, %s now (%+d, %+.0f %%)",
-		answer.Count(then), strings.TrimPrefix(measured.Unit, sinceUnit), answer.Count(now), int(gain), 100*gain/then)
-	if change == answer.New {
-		return fmt.Sprintf("`%s` is over the folder limit and still growing: %s. Limit: a gain of %s (%s).", folder, sizes, answer.Count(*measured.Limit), measured.LimitSource)
-	}
+	then, day := answer.Count(now-gain), strings.TrimPrefix(measured.Unit, sinceUnit)
+	gained := fmt.Sprintf("(%+d, %+.0f %%)", int(gain), 100*gain/(now-gain))
 	if change == answer.Resolved {
-		return fmt.Sprintf("`%s` is no longer a big folder still growing: %s.", folder, sizes)
+		return fmt.Sprintf("`%s` no longer grows past the limits: %s code lines on %s, %s now %s.", folder, then, day, answer.Count(now), gained)
 	}
-	return fmt.Sprintf("`%s` is over the folder limit and still growing, as at the base: %s.", folder, sizes)
+	sentence := fmt.Sprintf("`%s` is over the folder limit and grew from %s code lines on %s to %s now %s", folder, then, day, answer.Count(now), gained)
+	if change != answer.New {
+		sentence += "; it was already marked for its growth at the base"
+	}
+	return sentence + "."
+}
+
+// foldersGrowingInStanding is the status clause of the growth items: how many, and the one that gained most.
+func foldersGrowingInStanding(items []answer.Mark) string {
+	count, most := 0, answer.Mark{}
+	for _, m := range items {
+		if answer.RuleOf(m.ID) == ruleFolderGrowth {
+			if count++; count == 1 || m.Measured.Value > most.Measured.Value {
+				most = m
+			}
+		}
+	}
+	if count == 0 {
+		return ""
+	}
+	theMost := ""
+	if count > 1 {
+		theMost = " the most"
+	}
+	return fmt.Sprintf("%s grew past the growth limits, `%s`%s (+%s since %s)", answer.Plural(count, "folder"), most.Subject.Paths[0], theMost,
+		answer.Count(most.Measured.Value), strings.TrimPrefix(most.Measured.Unit, sinceUnit))
 }
 
 // folderGrowthEvidence is what a folder's growth was measured from: its three sizes, the limits and its files now.
@@ -90,12 +112,12 @@ func folderGrowthEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 	l, day := s.Limits, s.GrowthStart.Day
 	lines := []string{"code lines now: " + answer.Count(float64(f.Now.Lines)), olderSizeLine("at the base", f, f.Base), olderSizeLine("on "+day, f, f.Earlier)}
 	if s.GrowthStart.HoldsBase {
-		lines = append(lines, "the base is no newer than that commit, so the growth counts as new")
+		lines = append(lines, "the base is that commit or an older one, so all of this growth is since the base and counts as new")
 	}
 	lines = append(lines,
 		fmt.Sprintf("%s: the day (UTC) of the first commit back from HEAD, along first parents, that is at least %s older than HEAD (%s)",
 			day, answer.Plural(int(l.GrowthDays.Value), "day"), l.GrowthDays.Source),
 		fmt.Sprintf("limits: over %s code lines now (%s), a gain of at least %s (%s) and of at least %s %% (%s)",
 			answer.Count(l.FolderLines.Value), l.FolderLines.Source, answer.Count(l.GrowthLines.Value), l.GrowthLines.Source, answer.Count(l.GrowthShare.Value), l.GrowthShare.Source))
-	return append(lines, countedFiles(s, f.Name)...)
+	return append(lines, countedFiles(s, f)...)
 }

@@ -33,7 +33,7 @@ func folderSizeMarks(s snapshot.Snapshot) []answer.Mark {
 			Subject:    answer.Subject{Kind: "folder", Paths: []string{f.Name}},
 			Confidence: answer.Exact,
 			Measured:   answer.Measured{Value: now, Limit: &limit.Value, LimitSource: limit.Source, Unit: "code lines"},
-			Hint:       "count the code lines of the folder's own files at the base and now.",
+			Hint:       "count the lines of the folder's own files that are neither blank, comment nor test code, at the base and now.",
 		}
 		if before > 0 {
 			m.Measured.Before = &before
@@ -135,7 +135,7 @@ func folderSizeEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 		"code lines now: " + answer.Count(float64(f.Now.Lines)), olderSizeLine("at the base", f, f.Base),
 		fmt.Sprintf("limit: %s code lines (%s); a folder already over it counts as grown from a rise of %s",
 			answer.Count(*m.Measured.Limit), m.Measured.LimitSource, answer.Count(s.Limits.FolderLines.Step)),
-	}, countedFiles(s, f.Name)...)
+	}, countedFiles(s, f)...)
 }
 
 func folderNamed(s snapshot.Snapshot, folder string) (snapshot.Folder, bool) {
@@ -159,18 +159,31 @@ func olderSizeLine(when string, f snapshot.Folder, size snapshot.FolderSize) str
 	return line
 }
 
-// countedFiles says what counts toward a folder's size and lists its files now, the largest first.
-func countedFiles(s snapshot.Snapshot, folder string) []string {
+// countedFiles says what counts toward a folder's size and lists its files now, the largest first, each with its size at
+// the base when the folder held code there too.
+func countedFiles(s snapshot.Snapshot, folder snapshot.Folder) []string {
 	lines := []string{"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files"}
 	var files []snapshot.File
 	for _, file := range s.Now.Files {
-		if file.CodeLines > 0 && snapshot.FolderOf(file.Path) == folder {
+		if file.CodeLines > 0 && snapshot.FolderOf(file.Path) == folder.Name {
 			files = append(files, file)
 		}
 	}
 	slices.SortStableFunc(files, func(a, b snapshot.File) int { return cmp.Compare(b.CodeLines, a.CodeLines) })
+	atBase := map[string]int{}
+	for _, file := range s.Before.Files {
+		atBase[file.Path] = file.CodeLines
+	}
 	for _, file := range files {
-		lines = append(lines, fmt.Sprintf("`%s`: %s", file.Path, answer.Plural(file.CodeLines, "code line")))
+		line := fmt.Sprintf("`%s`: %s", file.Path, answer.Plural(file.CodeLines, "code line"))
+		if folder.Base.Name == folder.Name && !folder.Base.Unknown {
+			if before := atBase[file.Path]; before > 0 {
+				line += ", " + answer.Count(float64(before)) + " at the base"
+			} else {
+				line += ", not at the base under this name"
+			}
+		}
+		lines = append(lines, line)
 	}
 	return lines
 }

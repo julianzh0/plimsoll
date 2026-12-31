@@ -336,6 +336,9 @@ func TestAnAnswerOfHundredsOfFoldersKeepsTheirMarksAndTheAskedFolder(t *testing.
 		if got, row := a.Standing[0].Subject.Paths[0], a.Sections[0].Statistics[0].Subject; got != want || row != want || len(a.Left.Standing) == 0 {
 			t.Errorf("Fit(narrowed to %s) shows the mark of %s and the row of %s first, leaves out %+v; want both of %s, others left out", asked, got, row, a.Left.Standing, want)
 		}
+		if rows := a.Sections[0].Statistics; len(rows) < 2 || rows[1].Subject != "src/in/d000/" {
+			t.Errorf("Fit(narrowed to %s) keeps the rows %+v; want the asked folder's and the first of the others", asked, rows)
+		}
 	}
 	reachEveryItemTheWayAReaderGoes(t, whole)
 
