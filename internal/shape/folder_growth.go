@@ -111,12 +111,13 @@ func folderGrowthEvidence(s snapshot.Snapshot, m answer.Mark) []string {
 	}
 	l, day := s.Limits, s.GrowthStart.Day
 	lines := []string{"code lines now: " + answer.Count(float64(f.Now.Lines)), olderSizeLine("at the base", f, f.Base), olderSizeLine("on "+day, f, f.Earlier)}
+	lines = append(lines,
+		fmt.Sprintf("%s: the day (UTC) of the first commit back from HEAD, along first parents, that is at least %s older than HEAD (%s)",
+			day, answer.Plural(int(l.GrowthDays.Value), "day"), l.GrowthDays.Source))
 	if s.GrowthStart.HoldsBase {
 		lines = append(lines, "the base is that commit or an older one, so all of this growth is since the base and counts as new")
 	}
 	lines = append(lines,
-		fmt.Sprintf("%s: the day (UTC) of the first commit back from HEAD, along first parents, that is at least %s older than HEAD (%s)",
-			day, answer.Plural(int(l.GrowthDays.Value), "day"), l.GrowthDays.Source),
 		fmt.Sprintf("limits: over %s code lines now (%s), a gain of at least %s (%s) and of at least %s %% (%s)",
 			answer.Count(l.FolderLines.Value), l.FolderLines.Source, answer.Count(l.GrowthLines.Value), l.GrowthLines.Source, answer.Count(l.GrowthShare.Value), l.GrowthShare.Source))
 	return append(lines, countedFiles(s, f)...)
