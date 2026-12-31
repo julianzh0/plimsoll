@@ -27,6 +27,8 @@ Every number is measured at the base and now, from the tracked files only:
 - the three largest code files
 - the code lines of the files directly in each folder, and each folder over the limit with its subfolders together
   ([folders](#folders))
+- the code lines of each folder at the first commit back from HEAD that is 14 days older, to see which folder still
+  grows
 - for the product files a change touched, each function's cognitive complexity and deepest nesting, at the base and now; code the change moved, split out or copied, files from another project, benchmarks and generated or minified files are left out, and nothing is said about functions the change did not touch
 - the settings in `.env.example` and the runtime dependencies of every `package.json`, `go.mod`, `pyproject.toml` (`[project] dependencies`, `[tool.poetry.dependencies]`), `pubspec.yaml`, `pom.xml`, `build.gradle` or `build.gradle.kts`, `Cargo.toml`, `Package.swift` and `Package@swift-<version>.swift`, `vcpkg.json`, `*.csproj` and `Directory.Build.props` or `.targets` outside test code
 - the footprint of the change since the base
@@ -52,6 +54,7 @@ What it could not see is always named under "not analysed".
 | `shape.test-ratio:repository` | the test ratio is over its limit now and was not at the base (new), or rose by 0.1 or more while over it (grown) | 2.0, plimsoll's rule: test code at most twice the product code |
 | `shape.file-size:<path>` | a code file in a language plimsoll reads is over its line limit now and was not at the base (new), or grew while over it (grown); a file in another one (listed as not verified) is not measured | 1,000 lines, plimsoll's default, the same limit as Pylint's and SonarQube's |
 | `shape.folder-size:<folder>/` | the files directly in a folder hold more code lines than its limit now and did not at the base (new), or 300 more than at the base while over it (grown); each subfolder has its own limit ([folders](#folders)). In `report` only | 1,500 code lines, plimsoll's default |
+| `shape.growth:<folder>/` | a folder over its folder limit gained at least 300 code lines and at least 30 % of its size in the last 14 days or more, and had not at the base (new) ([folders](#folders)). In `report` only | 300 code lines, 30 % and 14 days, plimsoll's defaults |
 | `shape.dependencies:<manifest>` | a runtime dependency was added since the base. Its verify line names the new ones that no tracked lockfile holds (never installed, or not a real package) | any addition |
 | `shape.settings:.env.example` | a setting was added since the base | any addition |
 | `shape.function-complexity:<path>:<function>` | a function of a product file the change touched has a cognitive complexity over its limit now and is new, or was at or under it at the base and rose by 8 or more; and it nests control flow 4 levels deep, or holds a block of at least 4 statements and 40 tokens that the change wrote twice inside it. Left out: code the change moved or split out of another function, code found in a file at the base, files from another project (by their header or a vendor folder with a licence), benchmarks, generated and minified files. At most ten per measure are compared with the base, the largest rise first; the others are named as not analysed (candidate) | 25, plimsoll's rule, read blind on agent pull requests; measured with SonarSource's cognitive complexity metric |
@@ -87,7 +90,7 @@ to stay within its size ([answer size](guarantees.md#answer-size)).
 
 | Area | Deciding kinds | Other kinds of the area |
 |---|---|---|
-| size | `shape.test-ratio` | `shape.file-size`, `shape.folder-size` |
+| size | `shape.test-ratio` | `shape.file-size`, `shape.folder-size`, `shape.growth` |
 | dependencies | `shape.dependencies` | |
 | wiring | `links.cycle`, `links.never`, `links.only` | `links.test-import`, `links.folder-cycle`, `co-change.pair` |
 | functions | `shape.function-complexity` | `shape.function-nesting`, `shape.copied-test` |
@@ -109,6 +112,13 @@ A folder without code at the base is compared with the folder it was moved from:
 lines came from, when more than half of that folder's lines went into it and that folder has no code left. This holds as
 far as git sees the renames: a file changed by more than half reads as removed and added. A folder with a file whose
 content could not be read on one side is not compared.
+
+Growth is measured from the first commit back from HEAD, along first parents, whose committer date is at least
+`growth_days` days before HEAD's; the answer names its day (UTC). On a line with few commits that day lies further back,
+and with dates out of order it need not be the newest such commit. No clock is read, so the same commits give the same
+answer on any day. A folder without code then has no size to grow from and gets no item; a moved folder is compared
+with its old self, as above, and lines moved into a folder that had code count as growth. A base no newer than that
+commit counts as no growth, so growth that holds now is new.
 
 ### Loosening declarations
 

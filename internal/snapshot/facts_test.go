@@ -549,6 +549,15 @@ func TestWantsNamesWhatTheReaderReads(t *testing.T) {
 			t.Errorf("Wants.Words(%q) = %v, want %v", p, got, want)
 		}
 	}
+	counted := map[string]bool{ // what growth reads of an earlier commit: product code alone
+		"src/a.ts": true, "run/tool": true, "src/a.d.ts": false, "src/a.test.ts": false, "tests/tool": false, "examples/a.ts": false, "src/View.Designer.cs": false,
+		"package.json": false, "go.mod": false, ".env.example": false, ".plimsoll.toml": false, "LICENSE": false, "README.md": false, "node_modules/x/a.js": false, "assets/logo.bin": false,
+	}
+	for p, want := range counted {
+		if got := w.Counted(p); got != want {
+			t.Errorf("Wants.Counted(%q) = %v, want %v", p, got, want)
+		}
+	}
 	if w.BaseFile != ".plimsoll.toml" {
 		t.Errorf("Wants.BaseFile = %q, want .plimsoll.toml", w.BaseFile)
 	}

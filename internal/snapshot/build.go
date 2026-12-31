@@ -16,13 +16,7 @@ import (
 // says comes from readings, which keep it between questions.
 func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot {
 	source.Now, source.Before = withoutByteOrderMark(source.Now), withoutByteOrderMark(source.Before)
-	changed := map[string]bool{}
-	for _, change := range source.Changes {
-		changed[change.Path] = true
-		if change.From != "" {
-			changed[change.From] = true
-		}
-	}
+	changed := changedPaths(source.Changes)
 	beforeEntries := unchangedFromNow(source.Before, source.Now, changed)
 	nowContent, beforeContent := contentOf(source.Now), contentOf(beforeEntries)
 	tracked := trackedPaths(nowContent, beforeContent)
@@ -44,13 +38,7 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 	nowReadings := readings.side(rules, nowContent, now.Files, question, changed, nowMeasured.now)
 	withTestLines(now.Files, nowReadings)
 	withCodeLines(rules, now.Files, nowContent, nowReadings, readings, question)
-	unchanged := map[string]File{}
-	for _, file := range now.Files {
-		if !changed[file.Path] {
-			unchanged[file.Path] = file
-		}
-	}
-	before := tree(baseRules, beforeEntries, unchanged)
+	before := tree(baseRules, beforeEntries, unchangedFiles(now.Files, changed))
 	measured := measuredFiles(rules, source.Changes, now, before, nowContent, beforeContent)
 	beforeReadings := readings.side(baseRules, beforeContent, before.Files, question, changed, measured.base)
 	withTestLines(before.Files, beforeReadings)
@@ -126,11 +114,13 @@ func Build(source Source, rules conventions.Rules, readings *Readings) Snapshot 
 		Dropped:             source.Dropped,
 		Unparsed:            unparsed(nowReadings, beforeReadings),
 		SkippedChanges:      skippedChanges(rules, source.Changes),
-		Folders:             foldersOf(baseRules, now, before, source.Now, beforeEntries, renamedFrom),
-		Additions:           additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
-		SyntaxErrors:        syntaxErrors(rules, changed, nowReadings, beforeReadings),
-		CopiedTests:         copiedTests(rules, readings, question, source.Changes, source.Missing, nowContent, beforeContent, filesByPath(now.Files), nowReadings),
-		Functions:           functionChanges(rules, source.Changes, measured, source.Missing, atBase, now, before, nowContent, beforeContent, nowReadings, beforeReadings),
+		Folders: foldersOf(folderSide{rules, now.Files, source.Now, nil}, folderSide{baseRules, before.Files, beforeEntries, renamedFrom},
+			earlierSide(rules, source.Earlier, now, source.Now, readings, question)),
+		GrowthStart:  growthStart(source.Earlier),
+		Additions:    additions(rules, source.Changes, now, atBase, source.Now, nowReadings, beforeReadings),
+		SyntaxErrors: syntaxErrors(rules, changed, nowReadings, beforeReadings),
+		CopiedTests:  copiedTests(rules, readings, question, source.Changes, source.Missing, nowContent, beforeContent, filesByPath(now.Files), nowReadings),
+		Functions:    functionChanges(rules, source.Changes, measured, source.Missing, atBase, now, before, nowContent, beforeContent, nowReadings, beforeReadings),
 		Radius: blastRadius(radiusInput{rules: rules, changes: source.Changes, nowContent: nowContent, baseContent: beforeContent,
 			now: now, before: before, nowReadings: nowReadings, beforeReadings: beforeReadings, missing: source.Missing, unreadable: source.Unreadable,
 			readings: readings, question: question}),
@@ -246,6 +236,29 @@ func planningFiles(rules conventions.Rules, paths []string) []string {
 // tracks says whether a side tracks a path, read or not.
 func tracks(entries []Entry, path string) bool {
 	return slices.ContainsFunc(entries, func(e Entry) bool { return e.Path == path })
+}
+
+// changedPaths are the paths the changes name, a renamed file by both names.
+func changedPaths(changes []Change) map[string]bool {
+	changed := map[string]bool{}
+	for _, change := range changes {
+		changed[change.Path] = true
+		if change.From != "" {
+			changed[change.From] = true
+		}
+	}
+	return changed
+}
+
+// unchangedFiles are the files no change names, by path.
+func unchangedFiles(files []File, changed map[string]bool) map[string]File {
+	unchanged := map[string]File{}
+	for _, file := range files {
+		if !changed[file.Path] {
+			unchanged[file.Path] = file
+		}
+	}
+	return unchanged
 }
 
 // unchangedFromNow gives every base entry that no change names the content it has now: it is the same file.

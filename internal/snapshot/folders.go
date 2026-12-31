@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
 )
@@ -18,6 +19,7 @@ type Folder struct {
 	Now      FolderSize
 	Together int        // the code lines now of its own files and of every folder below it
 	Base     FolderSize // at the base, of the folder it is compared with: itself, or the folder it was moved from
+	Earlier  FolderSize // at the commit growth is measured from (Snapshot.GrowthStart), chosen as Base is
 }
 
 // FolderSize is the code lines of the counted files directly in one folder on one side.
@@ -27,15 +29,31 @@ type FolderSize struct {
 	Unknown bool // the content of a file directly in it could not be read on this side
 }
 
+// GrowthStart is the commit the growth of folders is measured from.
+type GrowthStart struct {
+	Day       string // the day of its committer date in UTC; "" when there is no such commit
+	HoldsBase bool   // the base is this commit or an ancestor of it
+	Unread    bool   // git could not read it
+}
+
 // FolderOf is the folder a path lies in, as an answer names it: with a trailing slash, "./" for the top folder.
 func FolderOf(filePath string) string { return path.Dir(filePath) + "/" }
 
-// foldersOf are the folders of both sides, the top folder first, then by name.
-func foldersOf(rules conventions.Rules, now, before Tree, nowEntries, beforeEntries []Entry, renamedFrom map[string]string) []Folder {
-	nowSizes, baseSizes := folderSizes(rules, now.Files, nowEntries), folderSizes(rules, before.Files, beforeEntries)
-	base := olderSizes(now.Files, before.Files, nowSizes, baseSizes, renamedFrom)
+// folderSide is one side as its folders are measured: its files with their code lines, and for an older side the old
+// names of the files renamed since.
+type folderSide struct {
+	rules       conventions.Rules
+	files       []File
+	entries     []Entry
+	renamedFrom map[string]string
+}
+
+// foldersOf are the folders of now and the base, the top folder first, then by name.
+func foldersOf(now, before, earlier folderSide) []Folder {
+	nowSizes := folderSizes(now.rules, now.files, now.entries)
+	base, then := olderSizes(now.files, nowSizes, before), olderSizes(now.files, nowSizes, earlier)
 	names := map[string]bool{}
-	for _, sizes := range []map[string]FolderSize{nowSizes, baseSizes} {
+	for _, sizes := range []map[string]FolderSize{nowSizes, base} {
 		for folder := range sizes {
 			for ; !names[folder]; folder = FolderOf(strings.TrimSuffix(folder, "/")) {
 				names[folder] = true
@@ -44,7 +62,7 @@ func foldersOf(rules conventions.Rules, now, before Tree, nowEntries, beforeEntr
 	}
 	folders := make([]Folder, 0, len(names))
 	for folder := range names {
-		folders = append(folders, Folder{Name: folder, Now: nowSizes[folder], Base: base[folder]})
+		folders = append(folders, Folder{Name: folder, Now: nowSizes[folder], Base: base[folder], Earlier: then[folder]})
 	}
 	order := func(f Folder) string { return strings.TrimPrefix(f.Name, "./") } // the top folder's is empty, so first
 	slices.SortFunc(folders, func(a, b Folder) int { return strings.Compare(order(a), order(b)) })
@@ -65,6 +83,30 @@ func foldersOf(rules conventions.Rules, now, before Tree, nowEntries, beforeEntr
 	return folders
 }
 
+// earlierSide is the side growth is measured from: what no change names is as it is now, and only a language whose
+// product files can hold test code is parsed.
+func earlierSide(rules conventions.Rules, earlier Earlier, now Tree, nowEntries []Entry, readings *Readings, question uint64) folderSide {
+	changed := changedPaths(earlier.Changes)
+	entries := unchangedFromNow(withoutByteOrderMark(earlier.Files), nowEntries, changed)
+	rules = withScripts(rules, entries)
+	files, content := tree(rules, entries, unchangedFiles(now.Files, changed)).Files, contentOf(entries)
+	parsed := slices.DeleteFunc(slices.Clone(files), func(file File) bool {
+		language, _ := rules.LanguageOf(file.Path)
+		return !changed[file.Path] || !language.HoldsTestCode()
+	})
+	withCodeLines(rules, files, content, readings.side(rules, content, parsed, question, nil, nil), readings, question)
+	return folderSide{rules, files, entries, renames(earlier.Changes)}
+}
+
+// growthStart says which commit growth is measured from.
+func growthStart(earlier Earlier) GrowthStart {
+	start := GrowthStart{HoldsBase: earlier.HoldsBase, Unread: earlier.Unread}
+	if earlier.Time > 0 {
+		start.Day = time.Unix(earlier.Time, 0).UTC().Format(time.DateOnly)
+	}
+	return start
+}
+
 // folderSizes are the sizes of the folders that directly hold counted code on one side, or a file that may be counted
 // code and whose content could not be read.
 func folderSizes(rules conventions.Rules, files []File, entries []Entry) map[string]FolderSize {
@@ -76,10 +118,7 @@ func folderSizes(rules conventions.Rules, files []File, entries []Entry) map[str
 		}
 	}
 	for _, entry := range entries {
-		if entry.Content != nil || entry.Binary || excluded(rules, entry.Path) || onPaths(rules, entry.Path, rules.GeneratedNames) {
-			continue
-		}
-		if language, found := rules.LanguageOf(entry.Path); found && countsToFolder(language, entry.Path, role(rules, entry.Path, nil)) {
+		if entry.Content == nil && !entry.Binary && mayCount(rules, entry.Path) {
 			folder := FolderOf(entry.Path)
 			sizes[folder] = FolderSize{Name: folder, Lines: sizes[folder].Lines, Unknown: true}
 		}
@@ -91,12 +130,13 @@ func folderSizes(rules conventions.Rules, files []File, entries []Entry) map[str
 // with code there is compared with itself. One without is compared with the folder it was moved from: the one most of
 // its renamed lines came from, when those are more than half of its lines now, more than half of the old folder's
 // lines went into it, and the old folder has no code left; that folder then has no size under its old name.
-func olderSizes(now, older []File, nowSizes, sizes map[string]FolderSize, renamedFrom map[string]string) map[string]FolderSize {
+func olderSizes(now []File, nowSizes map[string]FolderSize, older folderSide) map[string]FolderSize {
+	sizes := folderSizes(older.rules, older.files, older.entries)
 	type move struct{ to, from string }
 	arrived, left := map[move]int{}, map[move]int{} // the moved files' lines now, and on the older side
-	olderFiles := filesByPath(older)
+	olderFiles := filesByPath(older.files)
 	for _, file := range now {
-		if old := olderFiles[renamedFrom[file.Path]]; file.CodeLines > 0 && old.CodeLines > 0 {
+		if old := olderFiles[older.renamedFrom[file.Path]]; file.CodeLines > 0 && old.CodeLines > 0 {
 			m := move{FolderOf(file.Path), FolderOf(old.Path)}
 			arrived[m] += file.CodeLines
 			left[m] += old.CodeLines
@@ -116,6 +156,13 @@ func olderSizes(now, older []File, nowSizes, sizes map[string]FolderSize, rename
 		}
 	}
 	return compared
+}
+
+// mayCount says, from a path alone, whether the file's code lines count toward its folder; its content may still make
+// it a generated file.
+func mayCount(rules conventions.Rules, filePath string) bool {
+	language, found := rules.LanguageOf(filePath)
+	return found && !excluded(rules, filePath) && !onPaths(rules, filePath, rules.GeneratedNames) && countsToFolder(language, filePath, role(rules, filePath, nil))
 }
 
 // countsToFolder says whether a file's code lines count toward its folder: product code that is no declaration file.

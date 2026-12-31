@@ -57,6 +57,17 @@ func Lacking(source snapshot.Source, lacking, inHistory []string) snapshot.Sourc
 	return source
 }
 
+// Since is the source with the given files at the commit growth is measured from, of 2026-03-01; the base is after it.
+func Since(source snapshot.Source, files map[string]string, renames ...snapshot.Change) snapshot.Source {
+	now := map[string]string{}
+	for _, entry := range source.Now {
+		now[entry.Path] = string(entry.Content)
+	}
+	then := Files(files, now)
+	source.Earlier = snapshot.Earlier{Time: 1772366400, Files: then.Before, Changes: append(renames, then.Changes...)}
+	return source
+}
+
 // Commit is a commit that adds one line to each path.
 func Commit(id string, paths ...string) snapshot.Commit {
 	commit := snapshot.Commit{ID: id}

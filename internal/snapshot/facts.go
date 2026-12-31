@@ -55,7 +55,22 @@ func WantsOf(rules conventions.Rules) Wants {
 		BaseFile:   rules.OwnFile,
 		Base:       func(content []byte) (string, string) { return declaredBaseIn(rules, content) },
 		Select:     func(own []byte, tracked []string) func(string) bool { return selectedBy(rules, own, tracked) },
+		Cutoff:     func(own []byte, head int64) (int64, bool) { return growthCutoff(rules, own, head) },
+		Counted: func(path string) bool {
+			return mayCount(rules, path) || mayBeScript(rules, path) && role(rules, path, nil) == Product
+		},
 	}
+}
+
+// growthCutoff is the date of the head's growth window's start, by the window the own file sets or the default; found
+// is false when it lies before 1970, compared in days so that no window overflows.
+func growthCutoff(rules conventions.Rules, own []byte, head int64) (cutoff int64, found bool) {
+	const day = 24 * 60 * 60
+	limits, _ := declaredLimits(rules, readOwnFile(rules, map[string][]byte{rules.OwnFile: bytes.TrimPrefix(own, []byte(byteOrderMark))}, nil, false), ownFile{})
+	if days := limits.GrowthDays.Value; days <= float64(head)/day {
+		return head - int64(days)*day, true
+	}
+	return 0, false
 }
 
 // declaredBaseIn reads the default base from the own file's content: its name, or the problem that makes it

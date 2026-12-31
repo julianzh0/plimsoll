@@ -1,6 +1,7 @@
 package snapshot_test
 
 import (
+	"maps"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -45,5 +46,25 @@ func TestAKeptCountOfCodeLinesBelongsToItsLanguage(t *testing.T) {
 				t.Errorf("Build(%s) on kept readings = %d code lines, want %d", path, got, want)
 			}
 		}
+	}
+}
+
+// The earlier commit's files are counted by the rules of now: its test code inside a file and its scripts are found by
+// their content then, and a test folder declared since holds no code then either.
+func TestBuildCountsTheEarlierSizeByTheSameRules(t *testing.T) {
+	rust := func(n int) string {
+		return snapshottest.Lines(n) + "#[cfg(test)]\nmod tests {\n    fn b() {}\n}\n"
+	}
+	now := map[string]string{"rs/a.rs": rust(9), "run/tool": "#!/usr/bin/env python3\nprint(1)\n", "run/b.py": "b\n", "src/checks/a.ts": "a\nb\n", "src/b.ts": "b\n", ".plimsoll.toml": "[layout]\ntest_folders = [\"src/checks\"]\n"}
+	then := map[string]string{"rs/a.rs": rust(4), "run/tool": "#!/bin/sh\necho 1\n", "run/b.py": "b\n", "src/checks/a.ts": "a\n", "src/b.ts": "b\n"}
+	s := snapshot.Build(snapshottest.Since(snapshottest.Files(now, now), then), conventions.Default(), snapshottest.Readings(t))
+	got := map[string]int{}
+	for _, f := range s.Folders {
+		if f.Earlier.Name != "" {
+			got[f.Earlier.Name] = f.Earlier.Lines
+		}
+	}
+	if want := map[string]int{"rs/": 4, "run/": 1, "src/": 1}; !maps.Equal(got, want) || s.GrowthStart.Day != "2026-03-01" {
+		t.Errorf("Build().Folders at the earlier commit = %v of %q, want %v of 2026-03-01", got, s.GrowthStart.Day, want)
 	}
 }

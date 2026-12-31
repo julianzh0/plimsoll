@@ -80,8 +80,9 @@ type Snapshot struct {
 	// Radius is the state of each changed code file and the files that use what it altered or removed.
 	Radius Radius
 	// Folders are the folders with code on either side, the top folder first, then by name.
-	Folders []Folder
-	Named   []string // the files the caller named, cleaned, sorted, each once; nil when none
+	Folders     []Folder
+	GrowthStart GrowthStart
+	Named       []string // the files the caller named, cleaned, sorted, each once; nil when none
 }
 
 // PlanningMatch is the entry of the planning and review paths that a file matches, as an answer prints it: a default

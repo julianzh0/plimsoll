@@ -27,6 +27,11 @@ func folderSize(change answer.Change, now float64, before *float64) answer.Mark 
 		Measured: answer.Measured{Value: now, Before: before, Limit: new(float64(1500)), LimitSource: "plimsoll's default"}}
 }
 
+func folderGrowth(change answer.Change, gain, now float64) answer.Mark {
+	return answer.Mark{ID: answer.ID(name, "growth", "src/tui/"), Change: change, Subject: answer.Subject{Kind: "folder", Paths: []string{"src/tui/"}},
+		Measured: answer.Measured{Value: gain, Limit: new(float64(300)), LimitSource: "plimsoll's default", Total: &now, Unit: "code lines since 2026-11-12"}}
+}
+
 func addition(rule, path string, names []string, now float64, before *float64) answer.Mark {
 	return answer.Mark{ID: answer.ID(name, rule, path), Change: answer.Grown, Subject: answer.Subject{Kind: "file", Paths: []string{path}, Names: names},
 		Measured: answer.Measured{Value: now, Before: before, LimitSource: additionSource}}
@@ -49,6 +54,9 @@ func TestWordingOfEachRuleAndChange(t *testing.T) {
 		{folderSize(answer.Standing, 1650, new(float64(1600))), "`src/tui/` has 1,650 code lines in its own files, over the limit of 1,500 (plimsoll's default); it had 1,600 at the base."},
 		{folderSize(answer.Resolved, 1200, new(float64(1600))), "`src/tui/` has 1,200 code lines in its own files, no longer over the limit of 1,500 (plimsoll's default); it had 1,600 at the base."},
 		{folderSize(answer.Resolved, 0, new(float64(1600))), "`src/tui/` holds no code any more; it had 1,600 code lines at the base, over the limit of 1,500 (plimsoll's default)."},
+		{folderGrowth(answer.New, 500, 2100), "`src/tui/` is over the folder limit and still growing: 1,600 code lines on 2026-11-12, 2,100 now (+500, +31 %). Limit: a gain of 300 (plimsoll's default)."},
+		{folderGrowth(answer.Standing, 500, 2100), "`src/tui/` is over the folder limit and still growing, as at the base: 1,600 code lines on 2026-11-12, 2,100 now (+500, +31 %)."},
+		{folderGrowth(answer.Resolved, -100, 1500), "`src/tui/` is no longer a big folder still growing: 1,600 code lines on 2026-11-12, 1,500 now (-100, -6 %)."},
 		{ratio(answer.New, 2.1, new(1.9)), "The test ratio is 2.1, over the limit of 2.0 (plimsoll's rule: test code at most twice the product code); it was 1.9 at the base."},
 		{ratio(answer.New, 2.1, nil), "The test ratio is 2.1, over the limit of 2.0 (plimsoll's rule: test code at most twice the product code); there was no product code at the base."},
 		{ratio(answer.Grown, 3.8, new(3.7)), "The test ratio rose from 3.7 to 3.8; the limit is 2.0 (plimsoll's rule: test code at most twice the product code)."},

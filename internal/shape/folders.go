@@ -127,26 +127,41 @@ func folderSizeSentence(change answer.Change, folder string, measured answer.Mea
 
 // folderSizeEvidence is what a folder's size was counted from: both sizes and its largest files now.
 func folderSizeEvidence(s snapshot.Snapshot, m answer.Mark) []string {
-	folder := m.Subject.Paths[0]
-	i := slices.IndexFunc(s.Folders, func(f snapshot.Folder) bool { return f.Name == folder })
-	if i < 0 {
+	f, found := folderNamed(s, m.Subject.Paths[0])
+	if !found {
 		return nil
 	}
-	f := s.Folders[i]
-	base := "code lines at the base: " + answer.Count(float64(f.Base.Lines))
-	switch f.Base.Name {
-	case folder:
-	case "":
-		base = "no code at the base"
-	default:
-		base += fmt.Sprintf(", as `%s`: more than half of its code lines were moved here, as far as git sees the renames", f.Base.Name)
-	}
-	lines := []string{
-		"code lines now: " + answer.Count(float64(f.Now.Lines)), base,
+	return append([]string{
+		"code lines now: " + answer.Count(float64(f.Now.Lines)), olderSizeLine("at the base", f, f.Base),
 		fmt.Sprintf("limit: %s code lines (%s); a folder already over it counts as grown from a rise of %s",
 			answer.Count(*m.Measured.Limit), m.Measured.LimitSource, answer.Count(s.Limits.FolderLines.Step)),
-		"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+	}, countedFiles(s, f.Name)...)
+}
+
+func folderNamed(s snapshot.Snapshot, folder string) (snapshot.Folder, bool) {
+	i := slices.IndexFunc(s.Folders, func(f snapshot.Folder) bool { return f.Name == folder })
+	if i < 0 {
+		return snapshot.Folder{}, false
 	}
+	return s.Folders[i], true
+}
+
+// olderSizeLine is a folder's size on an older side, with the folder it was moved from since.
+func olderSizeLine(when string, f snapshot.Folder, size snapshot.FolderSize) string {
+	line := "code lines " + when + ": " + answer.Count(float64(size.Lines))
+	switch size.Name {
+	case f.Name:
+	case "":
+		line = "no code " + when
+	default:
+		line += fmt.Sprintf(", as `%s`: more than half of its code lines were moved here, as far as git sees the renames", size.Name)
+	}
+	return line
+}
+
+// countedFiles says what counts toward a folder's size and lists its files now, the largest first.
+func countedFiles(s snapshot.Snapshot, folder string) []string {
+	lines := []string{"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files"}
 	var files []snapshot.File
 	for _, file := range s.Now.Files {
 		if file.CodeLines > 0 && snapshot.FolderOf(file.Path) == folder {

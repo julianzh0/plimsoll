@@ -29,6 +29,18 @@ type Source struct {
 	// Names are, per commit, the names its renamed paths have at the head (NamesAtHead). Shared with the reader:
 	// never changed.
 	Names map[string]map[string]string
+	// Earlier is the commit the growth of folders is measured from.
+	Earlier Earlier
+}
+
+// Earlier is the first commit back from the head, along first parents, that Wants.Cutoff takes as old enough; the
+// zero value when there is none.
+type Earlier struct {
+	Time      int64    // its committer date in seconds since 1970; 0 when there is no such commit
+	HoldsBase bool     // the base is this commit or an ancestor of it
+	Files     []Entry  // tracked regular files there; Content only for the paths Wants.Counted takes that differ from now
+	Changes   []Change // every tracked file that differs between it and the working tree
+	Unread    bool     // git failed on it, so nothing above is known
 }
 
 // Entry is one tracked file on one side.
@@ -77,6 +89,11 @@ type Wants struct {
 	// Select turns the head's own file, read once, and the tracked paths into the paths its entries read beyond Path,
 	// on both sides; nil when no entry selects files.
 	Select func(own []byte, tracked []string) func(path string) bool
+	// Cutoff is the latest committer date of the commit growth is measured from, for a head of the given date and the
+	// head's own file (nil when there is none or it could not be read), both in seconds since 1970; found is false when
+	// no commit can be that old. Of that commit, Counted says which contents to read.
+	Cutoff  func(own []byte, head int64) (cutoff int64, found bool)
+	Counted func(path string) bool
 }
 
 // RefusalKind says why a question cannot be answered.

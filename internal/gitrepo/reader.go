@@ -122,6 +122,7 @@ func (r *Reader) Read(ctx context.Context, repository, base string, wants snapsh
 	if source.Before, source.BaseOther, absent, err = before(run, source.Base, source.Changes, wants); err != nil {
 		return snapshot.Source{}, err
 	}
+	source.Earlier = earlier(run, source, own.content, missing, tracked, wants)
 	source.Missing = slices.Compact(slices.Sorted(slices.Values(append(missing, absent...))))
 	since, err := run(nil, "rev-list", source.Base+"..HEAD")
 	if err != nil {

@@ -74,6 +74,8 @@ func (Detector) Detect(s snapshot.Snapshot) answer.Findings {
 	f.Marks = append(f.Marks, folderSizeMarks(s)...)
 	f.Statistics = append(f.Statistics, folderRows(s)...)
 	f.NotAnalysed = append(f.NotAnalysed, foldersNotCompared(s.Folders)...)
+	f.Marks = append(f.Marks, folderGrowthMarks(s)...)
+	f.NotAnalysed = append(f.NotAnalysed, growthNotMeasured(s)...)
 	f.Marks = append(f.Marks, functionMarks(s)...)
 	f.Statistics = append(f.Statistics, functionRows(s.Functions)...)
 	f.NotAnalysed = append(f.NotAnalysed, functionsNotAnalysed(s.Functions)...)

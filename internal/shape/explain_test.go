@@ -103,6 +103,15 @@ func TestExplainGivesTheEvidenceOfEachRule(t *testing.T) {
 			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
 			"`src/a.ts`: 1,600 code lines",
 		}},
+		{"a folder still growing", snapshottest.Since(snapshottest.Files(map[string]string{"src/a.ts": snapshottest.Lines(1700)}, map[string]string{"src/a.ts": snapshottest.Lines(2100)}),
+			map[string]string{"old/a.ts": snapshottest.Lines(1600)}, snapshot.Change{Path: "src/a.ts", From: "old/a.ts"}), "growth", []string{
+			"code lines now: 2,100", "code lines at the base: 1,700",
+			"code lines on 2026-03-01: 1,600, as `old/`: more than half of its code lines were moved here, as far as git sees the renames",
+			"2026-03-01: the day (UTC) of the first commit back from HEAD, along first parents, that is at least 14 days older than HEAD (plimsoll's default)",
+			"limits: over 1,500 code lines now (plimsoll's default), a gain of at least 300 (plimsoll's default) and of at least 30 % (plimsoll's default)",
+			"counted: the lines of the product files directly in it that are neither blank nor comment, without test code, generated files and declaration files",
+			"`src/a.ts`: 2,100 code lines",
+		}},
 		{"test ratio with a declared folder", declaredRatioSource(), "test-ratio", []string{
 			"test lines now: 30 in 1 file; at the base: 30 in 1 file", "product lines now: 10 in 1 file; at the base: 10 in 1 file",
 			"other code, outside the ratio: 0 lines in 0 files", "test code recognized by: " + conventions.Default().TestRule(),
