@@ -25,6 +25,10 @@ func TestAReadingTheParserCouldNotStartIsNotKept(t *testing.T) {
 	if len(readings.kept) != 0 {
 		t.Errorf("readings kept %d entries after a failure of the moment, want none", len(readings.kept))
 	}
+	rust, _ := conventions.Default().LanguageOf("a.rs") // its files hold test code, so a count needs the reading
+	if readings.codeLinesOf(rust, "rust", []byte("fn a() {}\n"), readings.begin()); len(readings.codeLines.kept) != 0 {
+		t.Errorf("readings kept %d code-line counts after a failure of the moment, want none", len(readings.codeLines.kept))
+	}
 }
 
 func TestAFullCacheDropsOnlyReadingsNoLaterQuestionUsed(t *testing.T) {
@@ -141,6 +145,10 @@ func TestWhatAnUnfinishedReadingGaveIsNotKept(t *testing.T) {
 	r := readings.of(language, "go", content, question, wanted{declarations: true})
 	if got := readings.printsOfReading(language, "go", content, r, question); len(got.units) != len(r.units) || len(r.units) == 0 {
 		t.Errorf("after recovery: %d unit prints for %d units", len(got.units), len(r.units))
+	}
+	before := len(readings.codeLines.kept)
+	if readings.codeLinesOf(rust, "rust", []byte("fn a() {}\n"), question); len(readings.codeLines.kept) != before+1 {
+		t.Errorf("after recovery: %d code-line counts kept, want %d", len(readings.codeLines.kept), before+1)
 	}
 }
 

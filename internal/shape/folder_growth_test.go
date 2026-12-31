@@ -48,6 +48,8 @@ func TestFolderGrowthMarks(t *testing.T) {
 		{"no code left", from(src(1600), src(2100), nil), ""},
 		{"no earlier commit", snapshottest.Files(src(1600), src(2100)), ""},
 		{"a new folder at the base", from(src(1600), nil, src(2100)), "new shape.growth:src/ +500 to 2100"},
+		{"the base lacks contents", snapshottest.Lacking(from(src(1600), src(2100), src(2500)), []string{"src/a.ts"}, nil), ""},
+		{"a file of it cannot be read now", snapshottest.Unreadable(from(tree{"src/a.ts": lines(1600), "src/b.ts": lines(1)}, src(1600), tree{"src/a.ts": lines(2100), "src/b.ts": lines(2)}), "src/b.ts"), ""},
 		{"moved and grown since", snapshottest.Since(snapshottest.Files(tree{"b/a.ts": lines(1600)}, tree{"b/a.ts": lines(2200)}), tree{"a/a.ts": lines(1600)}, renamed("b/a.ts", "a/a.ts")),
 			"new shape.growth:b/ +600 to 2200"},
 		{"a folder moved into it", snapshottest.Since(snapshottest.Files(tree{"core/y.ts": lines(1000)}, tree{"core/y.ts": lines(1000), "core/x.ts": lines(800)}),

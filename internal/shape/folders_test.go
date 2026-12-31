@@ -31,6 +31,7 @@ func TestFolderSizeMarks(t *testing.T) {
 	}{
 		{"crossed by many small files", change(tree{"src/a.ts": lines(700), "src/b.ts": lines(750)}, tree{"src/a.ts": lines(700), "src/b.ts": lines(850)}), "new shape.folder-size:src/ 1450->1550"},
 		{"exactly the limit", change(tree{"src/a.ts": lines(1400)}, tree{"src/a.ts": lines(1500)}), ""},
+		{"exactly the limit at the base", change(tree{"src/a.ts": lines(1500)}, tree{"src/a.ts": lines(1501)}), "new shape.folder-size:src/ 1500->1501"},
 		{"the top folder", change(tree{"a.go": lines(1400)}, tree{"a.go": lines(1600)}), "new shape.folder-size:./ 1400->1600"},
 		{"a new folder", change(nil, tree{"src/a.ts": lines(1600)}), "new shape.folder-size:src/ ->1600"},
 		{"grown by the step", change(tree{"src/a.ts": lines(1600)}, tree{"src/a.ts": lines(1900)}), "grown shape.folder-size:src/ 1600->1900"},
@@ -54,6 +55,10 @@ func TestFolderSizeMarks(t *testing.T) {
 			"resolved shape.folder-size:big/ 3000->1200, new shape.folder-size:big/sub/ ->1800"},
 		{"moved into a folder with code", moved(change(tree{"util/x.ts": lines(800), "core/y.ts": lines(1000)}, tree{"core/x.ts": lines(800), "core/y.ts": lines(1000)}), [2]string{"core/x.ts", "util/x.ts"}),
 			"new shape.folder-size:core/ 1000->1800"},
+		{"a large folder moved into one with little code", moved(change(tree{"util/x.ts": lines(1600), "core/y.ts": lines(100)}, tree{"core/x.ts": lines(1600), "core/y.ts": lines(100)}), [2]string{"core/x.ts", "util/x.ts"}),
+			"new shape.folder-size:core/ 100->1700, resolved shape.folder-size:util/ 1600->0"},
+		{"moved, with as many new lines", moved(change(tree{"a/x.ts": lines(1600)}, tree{"b/x.ts": lines(1600), "b/y.ts": lines(1600)}), [2]string{"b/x.ts", "a/x.ts"}),
+			"resolved shape.folder-size:a/ 1600->0, new shape.folder-size:b/ ->3200"},
 	}
 	for _, tc := range cases {
 		var got []string

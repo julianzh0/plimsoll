@@ -43,6 +43,12 @@ func fitted(m answer.Mark, left int) answer.Mark {
 	return m
 }
 
+// named is a mark on another file.
+func named(m answer.Mark, file string) answer.Mark {
+	m.Subject.Paths = []string{file}
+	return m
+}
+
 func TestWordingOfEachRuleAndChange(t *testing.T) {
 	cases := []struct {
 		mark answer.Mark
@@ -108,6 +114,8 @@ func TestStandingNamesTheRatioAndCountsFilesPerLimit(t *testing.T) {
 			"2 files crossed 1,500 lines, the largest `src/a.ts` at 1,700"},
 		{[]answer.Mark{size(answer.Standing, 1600, new(float64(1600)), 1500), folderSize(answer.New, 1550, new(float64(1450))), folderSize(answer.Grown, 1900, new(float64(1600)))},
 			"1 file over 1,500 lines; 1 folder crossed 1,500 code lines, `src/tui/` at 1,550; 1 folder over 1,500 code lines grew, `src/tui/` the most (+300)"},
+		{[]answer.Mark{size(answer.New, 1900, new(float64(1000)), 1500), named(size(answer.Grown, 1800, new(float64(1600)), 1500), "src/b.ts"), named(size(answer.Grown, 3000, new(float64(2900)), 1500), "src/c.ts")},
+			"1 file crossed 1,500 lines, `src/a.ts` at 1,900; 2 files over 1,500 lines grew, `src/b.ts` the most (+200)"},
 		{[]answer.Mark{folderGrowth(answer.New, 500, 2100)}, "1 folder grew past the growth limits, `src/tui/` (+500 since 2026-11-12)"},
 		{[]answer.Mark{folderGrowth(answer.New, 500, 2100), folderGrowth(answer.Standing, 1600, 3200)}, "2 folders grew past the growth limits, `src/tui/` the most (+1,600 since 2026-11-12)"},
 		{[]answer.Mark{nesting(answer.New, 4, nil), nesting(answer.New, 5, nil)}, "2 functions nested deeper are listed, `src/sync.ts` `syncAll` the deepest of them (5 levels)"},
