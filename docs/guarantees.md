@@ -47,7 +47,7 @@ long run of macro names, costs what its size costs.
 
 An answer's JSON stays within 23,300 bytes (so it stays within the 10,000 tokens past which Claude Code warns about one
 tool's output), unless what its lists always keep is longer (below): a list too long ends early and counts what it
-leaves out, the least important lists first (radius paths, acknowledged, standing, touched, report-only items, resolved,
+leaves out, the least important lists first (a run of more than 20 rows of one name down to 20, radius paths, acknowledged, standing, touched, report-only items, resolved,
 evidence, the detectors' rows, the longest run of rows of one name first, and notes, then what was not analysed, the
 paths and names of each mark past the five a sentence names, the numbered marks last, the least weighty first); a list
 of standing, touched, report-only, resolved or acknowledged marks keeps the first item of each rule and counts the items
@@ -62,7 +62,7 @@ places asked"), and each list that leaves items out names the places they lie in
 single files and a pair's other file, a folder of more files than it can name by the starts of their names
 (`src/user_*`, which `paths` takes too), so asking again with what each answer names reaches every mark, file and row
 that has a path. Marks without one (settings), notes and what was not analysed lie in no place and are only counted, and
-a narrowed answer leaves those marks out.
+a narrowed answer leaves those marks out. In a narrowed answer the mark and the row of an asked folder itself come first.
 
 ## Errors and refusals
 

@@ -13,6 +13,9 @@ import (
 // answerBytes is the most bytes an answer's JSON may take (see conventions.AnswerBytes).
 const answerBytes = snapshot.AnswerBytes
 
+// rowsFirst is how many rows of one name an answer over its size keeps before it shortens a list of marks.
+const rowsFirst = 20
+
 // Left counts the items of each list an answer leaves out to stay within answerBytes: the lists of marks by rule,
 // the numbered marks and the not-analysed entries by number; radius paths and evidence lines count theirs in
 // Radius.Omitted and Evidence.Omitted.
@@ -44,8 +47,8 @@ func Items(groups []Group) int {
 	return n
 }
 
-// Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: the radius
-// paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
+// Fit shortens the answer's lists until its JSON takes at most answerBytes, the least important first: a run of more
+// than rowsFirst rows of one name down to that many, the radius paths, what the repository acknowledges, then what stood at the base, what the change touched, what only report
 // counts, what was resolved, the evidence, the detectors' rows (the longest run of rows of one name first) and then their
 // notes, what was not analysed (it changes what every count means), the paths and names of each mark left (a cycle of
 // hundreds of files is one mark), and the numbered marks last. A list of marks loses items of the rule with most items
@@ -90,6 +93,7 @@ func Fit(a Answer, w Wording) Answer {
 		{&a.Touched, &a.Left.Touched, a.Touched}, {&a.ReportOnly, &a.Left.ReportOnly, a.ReportOnly},
 		{&a.Resolved, &a.Left.Resolved, a.Resolved}}
 	for over := size(a) - answerBytes; over > 0; {
+		over = cutRows(a.Sections, over, rowsFirst)
 		if a.Radius != nil {
 			over = cut(&a.Radius.Paths, &a.Radius.Omitted, over, 1)
 		}
@@ -99,7 +103,7 @@ func Fit(a Answer, w Wording) Answer {
 		if a.Evidence != nil {
 			over = cut(&a.Evidence.Lines, &a.Evidence.Omitted, over, 1)
 		}
-		over = cutRows(a.Sections, over)
+		over = cutRows(a.Sections, over, 1)
 		for i := range a.Sections {
 			over = cut(&a.Sections[i].Notes, &a.Sections[i].Omitted, over, 1)
 		}
@@ -259,12 +263,13 @@ func ruleKey(m Mark) string {
 // cutByRule drops marks until about over bytes are gone, keeping one of each rule, and says how many bytes are still
 // over.
 func cutByRule(items *[]Mark, over int) int {
-	return cutByKey(items, ruleKey, over)
+	return cutByKey(items, ruleKey, over, 1)
 }
 
 // cutByKey drops items until about over bytes are gone, each the last of the key with the most items kept (of equal
-// ones, the key whose last kept item comes later), keeping one of each key, and says how many bytes are still over.
-func cutByKey[T any](items *[]T, key func(T) string, over int) int {
+// ones, the key whose last kept item comes later), keeping the first keep of each key, and says how many bytes are still
+// over.
+func cutByKey[T any](items *[]T, key func(T) string, over, keep int) int {
 	byKey := map[string][]int{} // the places of each key's kept items
 	for i, item := range *items {
 		byKey[key(item)] = append(byKey[key(item)], i)
@@ -273,7 +278,7 @@ func cutByKey[T any](items *[]T, key func(T) string, over int) int {
 	for over > 0 {
 		chosen, at := "", []int(nil)
 		for k, places := range byKey {
-			if len(places) > 1 && (len(places) > len(at) || len(places) == len(at) && places[len(places)-1] > at[len(at)-1]) {
+			if len(places) > keep && (len(places) > len(at) || len(places) == len(at) && places[len(places)-1] > at[len(at)-1]) {
 				chosen, at = k, places
 			}
 		}
@@ -304,16 +309,16 @@ type sectionRow struct {
 }
 
 // cutRows drops rows until about over bytes are gone, each the last of the run of rows with one name (such as the
-// largest code files) that has most rows kept, keeping the first of each name in each section, and says how many bytes
-// are still over.
-func cutRows(sections []Section, over int) int {
+// largest code files) that has most rows kept, keeping the first keep of each name in each section, and says how many
+// bytes are still over.
+func cutRows(sections []Section, over, keep int) int {
 	var rows []sectionRow
 	for i, s := range sections {
 		for _, st := range s.Statistics {
 			rows = append(rows, sectionRow{i, st})
 		}
 	}
-	over = cutByKey(&rows, func(r sectionRow) string { return strconv.Itoa(r.section) + "\x00" + r.Name }, over)
+	over = cutByKey(&rows, func(r sectionRow) string { return strconv.Itoa(r.section) + "\x00" + r.Name }, over, keep)
 	kept := make([][]Statistic, len(sections))
 	for _, r := range rows {
 		kept[r.section] = append(kept[r.section], r.Statistic)

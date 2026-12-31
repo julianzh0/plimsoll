@@ -55,7 +55,7 @@ runs: scan
 | `TestMergeBaseAndSingularsAreSaid` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnAnswerShortensButNeverHides` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTouchedItemsAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
-| `TestReportOnlyMarksAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | — |
+| `TestReportOnlyMarksAreCountedInStatusAndListedInReport` | `internal/answer/assemble_test.go` | unit | — | G-5 |
 | `TestStatusPrintsEachSummaryBeforeTheStandingLine` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAStatusWithoutMarksSaysWhatItLeftToTheLinesBelow` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestWhatComesFirstUnderNotAnalysed` | `internal/answer/assemble_test.go` | unit | — | — |
@@ -64,6 +64,7 @@ runs: scan
 | `TestTheHeadlineBlockNamesWorseBetterAndNotAnalysedAreasAndTheRadius` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestTheReportListsTheRadiusFilesUnderItsRowAndSplitsThoseLeftOut` | `internal/answer/assemble_test.go` | unit | — | — |
 | `TestAnAnswerOfThousandsOfItemsStaysWithinWhatAClientShows` | `internal/answer/fit_test.go` | unit | — | — |
+| `TestAnAnswerOfHundredsOfFoldersKeepsTheirMarksAndTheAskedFolder` | `internal/answer/fit_test.go` | unit | — | — |
 | `TestItemsWithoutAPlaceAreCountedInTheirNumber` | `internal/answer/fit_test.go` | unit | — | — |
 | `TestTheHeadlineCountsAreasWorseAndBetterFromDecidingKindsOnly` | `internal/answer/headline_test.go` | unit | — | — |
 | `TestAnAreaWhoseDecidingRulesDidNotRunIsNotAnalysed` | `internal/answer/headline_test.go` | unit | — | — |
