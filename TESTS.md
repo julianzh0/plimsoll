@@ -465,6 +465,7 @@ runs: scan
 | `FuzzKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_internal_test.go` | unit | — | — |
 | `TestBuildCountsTheCodeLinesOfAFile` | `internal/snapshot/folders_test.go` | unit | — | — |
 | `TestAKeptCountOfCodeLinesBelongsToItsLanguage` | `internal/snapshot/folders_test.go` | unit | — | G-4 |
+| `TestAKeptCountOfCodeLinesIsTheSameForAChangedFile` | `internal/snapshot/folders_test.go` | unit | — | G-4 |
 | `TestBuildCountsTheEarlierSizeByTheSameRules` | `internal/snapshot/folders_test.go` | unit | — | — |
 | `TestAFolderOfGoProgramCodeAloneIsComposition` | `internal/snapshot/folders_test.go` | unit | — | — |
 | `TestKeptReadingsEqualFreshOnes` | `internal/snapshot/readings_test.go` | unit | — | G-4 |

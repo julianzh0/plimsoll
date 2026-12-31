@@ -106,7 +106,7 @@ func folderSizeSentence(change answer.Change, folder string, measured answer.Mea
 	source := "Limit: " + measured.LimitSource + "."
 	switch {
 	case change == answer.New && measured.Before == nil:
-		return fmt.Sprintf("`%s` is new in this change with %s code lines in its own files, over the limit of %s. %s",
+		return fmt.Sprintf("`%s` had no code of its own at the base and has %s code lines now, over the limit of %s. %s",
 			folder, answer.Count(measured.Value), answer.Count(*measured.Limit), source)
 	case change == answer.New:
 		return fmt.Sprintf("`%s` crossed the limit of %s code lines in one folder in this change: %s. %s",

@@ -3,7 +3,6 @@ package snapshot
 import (
 	"bytes"
 	"maps"
-	"path"
 	"slices"
 	"strings"
 	"time"
@@ -38,7 +37,12 @@ type GrowthStart struct {
 }
 
 // FolderOf is the folder a path lies in, as an answer names it: with a trailing slash, "./" for the top folder.
-func FolderOf(filePath string) string { return path.Dir(filePath) + "/" }
+func FolderOf(filePath string) string {
+	if slash := strings.LastIndexByte(filePath, '/'); slash >= 0 {
+		return filePath[:slash+1]
+	}
+	return "./"
+}
 
 // folderSide is one side as its folders are measured: its files with their code lines, and for an older side the old
 // names of the files renamed since.
@@ -51,6 +55,7 @@ type folderSide struct {
 
 // foldersOf are the folders of now and the base, the top folder first, then by name.
 func foldersOf(now, before, earlier folderSide) []Folder {
+	now.rules, before.rules, earlier.rules = knowingScripts(now.rules, before.rules), knowingScripts(before.rules, now.rules), knowingScripts(earlier.rules, now.rules)
 	nowSizes := folderSizes(now.rules, now.files, now.entries)
 	base, then := olderSizes(now.files, nowSizes, before), olderSizes(now.files, nowSizes, earlier)
 	otherCode := map[string]bool{} // the folders with code that is no program's
@@ -92,6 +97,16 @@ func foldersOf(now, before, earlier folderSide) []Folder {
 	return folders
 }
 
+// knowingScripts gives a side's rules the scripts of another side: where a script's content is lacking, the other side's
+// says that it is one.
+func knowingScripts(rules, other conventions.Rules) conventions.Rules {
+	scripts := map[string]string{}
+	maps.Copy(scripts, other.Scripts)
+	maps.Copy(scripts, rules.Scripts)
+	rules.Scripts = scripts
+	return rules
+}
+
 // earlierSide is the side growth is measured from: what no change names is as it is now, and only a language whose
 // product files can hold test code is parsed.
 func earlierSide(rules conventions.Rules, earlier Earlier, now Tree, nowEntries []Entry, readings *Readings, question uint64) folderSide {
@@ -99,13 +114,7 @@ func earlierSide(rules conventions.Rules, earlier Earlier, now Tree, nowEntries 
 	entries := unchangedFromNow(withoutByteOrderMark(earlier.Files), nowEntries, changed)
 	rules = withScripts(rules, entries)
 	files, content := tree(rules, entries, unchangedFiles(now.Files, changed)).Files, contentOf(entries)
-	withCodeLines(rules, files, content, func(file File) reading {
-		language, _ := rules.LanguageOf(file.Path)
-		if !language.HoldsTestCode() {
-			return reading{}
-		}
-		return readings.of(language, language.GrammarOf(file.Path), content[file.Path], question, wanted{})
-	}, readings, question)
+	withCodeLines(rules, files, content, readings, question)
 	return folderSide{rules, files, entries, renames(earlier.Changes)}
 }
 
@@ -180,21 +189,25 @@ func countsToFolder(language conventions.Language, filePath string, role Role) b
 
 // withCodeLines gives each file that counts toward its folder its code lines, on every processor: every token of every
 // such file is read (swc, 67 MB: 4.4 s by one, 1.3 s by twelve). A file that has them keeps them.
-func withCodeLines(rules conventions.Rules, files []File, content map[string][]byte, readingOf func(File) reading, readings *Readings, question uint64) {
+func withCodeLines(rules conventions.Rules, files []File, content map[string][]byte, readings *Readings, question uint64) {
 	parallel(len(files), func(i int) {
 		file := &files[i]
 		language, found := rules.LanguageOf(file.Path)
 		if found && file.CodeLines == 0 && countsToFolder(language, file.Path, file.Role) {
-			file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], func() reading { return readingOf(*file) }, question)
+			file.CodeLines = readings.codeLinesOf(language, language.GrammarOf(file.Path), content[file.Path], question)
 		}
 	})
 }
 
-// codeLinesOf gives the code lines of a content outside the test code its reading found, counted once per content,
-// entry and grammar; the reading is asked for only when they are counted. A count is kept when its reading is.
-func (rs *Readings) codeLinesOf(language conventions.Language, grammar string, content []byte, read func() reading, question uint64) int {
+// codeLinesOf gives the code lines of a content outside its test code, counted once per content, entry and grammar. The
+// test code is always that of the plain reading, whatever else the question reads of the file: a reading with more
+// queries fails at a smaller size, and the count must not depend on it. A count is kept when that reading is.
+func (rs *Readings) codeLinesOf(language conventions.Language, grammar string, content []byte, question uint64) int {
 	return keptOrMade(rs, &rs.codeLines, contentKey("code lines\x00"+language.Name+"\x00"+grammar, content), question, func() (int, bool) {
-		r := read()
+		var r reading
+		if language.HoldsTestCode() {
+			r = rs.of(language, grammar, content, question, wanted{})
+		}
 		return codeLines(language.Tokens, content, r.testSpans), !r.passing
 	})
 }

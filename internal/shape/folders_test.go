@@ -88,6 +88,8 @@ func TestAFolderWithContentPlimsollLacksGetsNoFolderSizeItem(t *testing.T) {
 			map[string]string{"src/a.ts": lines(1000), "src/b.ts": lines(900), "lib/a.ts": lines(1600), "lib/a.test.ts": lines(5)},
 			map[string]string{"src/a.ts": lines(1000), "src/b.ts": lines(901), "lib/a.ts": lines(1600), "lib/a.test.ts": lines(6)})
 	}
+	script := func(n int) string { return "#!/usr/bin/env python3\n" + strings.Repeat("x = 1\n", n) }
+	scripts := snapshottest.Files(map[string]string{"bin/tool": script(1600), "bin/b.py": lines(9)}, map[string]string{"bin/tool": script(1601), "bin/b.py": lines(9)})
 	line := "1 folder was not compared with the base: this clone lacks the content some of its files had there"
 	for _, tc := range []struct {
 		name   string
@@ -98,6 +100,7 @@ func TestAFolderWithContentPlimsollLacksGetsNoFolderSizeItem(t *testing.T) {
 		{"everything read", source(), []string{"shape.folder-size:lib/", "shape.folder-size:src/"}, false},
 		{"a base file lacking", snapshottest.Lacking(source(), []string{"src/b.ts"}, nil), []string{"shape.folder-size:lib/"}, true},
 		{"a base test file lacking", snapshottest.Lacking(source(), []string{"lib/a.test.ts"}, nil), []string{"shape.folder-size:lib/", "shape.folder-size:src/"}, false},
+		{"a base script lacking, known as one by its content now", snapshottest.Lacking(scripts, []string{"bin/tool"}, nil), nil, true},
 		{"a file of the working tree unreadable", snapshottest.Unreadable(source(), "src/b.ts"), []string{"shape.folder-size:lib/"}, false},
 	} {
 		findings := detect(t, tc.source, conventions.Default())

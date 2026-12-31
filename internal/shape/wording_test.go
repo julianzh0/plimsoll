@@ -49,7 +49,7 @@ func TestWordingOfEachRuleAndChange(t *testing.T) {
 		want string
 	}{
 		{folderSize(answer.New, 1550, new(float64(1450))), "`src/tui/` crossed the limit of 1,500 code lines in one folder in this change: 1,450 → 1,550 (+100). Limit: plimsoll's default."},
-		{folderSize(answer.New, 1550, nil), "`src/tui/` is new in this change with 1,550 code lines in its own files, over the limit of 1,500. Limit: plimsoll's default."},
+		{folderSize(answer.New, 1550, nil), "`src/tui/` had no code of its own at the base and has 1,550 code lines now, over the limit of 1,500. Limit: plimsoll's default."},
 		{folderSize(answer.Grown, 1900, new(float64(1600))), "`src/tui/` grew in this change: 1,600 → 1,900 (+300) code lines in its own files, already over the limit of 1,500 at the base. Limit: plimsoll's default."},
 		{folderSize(answer.Standing, 1650, new(float64(1600))), "`src/tui/` has 1,650 code lines in its own files, over the limit of 1,500 (plimsoll's default); it had 1,600 at the base."},
 		{folderSize(answer.Resolved, 1200, new(float64(1600))), "`src/tui/` has 1,200 code lines in its own files, no longer over the limit of 1,500 (plimsoll's default); it had 1,600 at the base."},

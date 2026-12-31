@@ -1,8 +1,10 @@
 package snapshot_test
 
 import (
+	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/julianzh0/plimsoll/internal/conventions"
@@ -45,6 +47,27 @@ func TestAKeptCountOfCodeLinesBelongsToItsLanguage(t *testing.T) {
 			s := snapshot.Build(snapshottest.Files(nil, map[string]string{path: content}), conventions.Default(), readings)
 			if got := s.Now.Files[0].CodeLines; got != want {
 				t.Errorf("Build(%s) on kept readings = %d code lines, want %d", path, got, want)
+			}
+		}
+	}
+}
+
+// A file is read with more queries when a question's change names it, so the parser gives up on it at a smaller size:
+// the lines counted must not depend on which question came first. This one lies between the two sizes.
+func TestAKeptCountOfCodeLinesIsTheSameForAChangedFile(t *testing.T) {
+	const constants = 17000
+	var code strings.Builder
+	for i := range constants {
+		fmt.Fprintf(&code, "pub const C%d: u32 = %d;\n", i, i)
+	}
+	code.WriteString("#[cfg(test)]\nmod tests {\n" + strings.Repeat("    fn t() {}\n", 2000) + "}\n")
+	now := map[string]string{"src/a.rs": code.String()}
+	edited, unchanged := snapshottest.Files(map[string]string{"src/a.rs": "fn x() {}\n"}, now), snapshottest.Files(now, now)
+	for _, order := range [][]snapshot.Source{{edited, unchanged}, {unchanged, edited}} {
+		readings := snapshottest.Readings(t)
+		for i, source := range order {
+			if got := snapshot.Build(source, conventions.Default(), readings).Now.Files[0].CodeLines; got != constants {
+				t.Errorf("Build(src/a.rs, %d changes) as question %d = %d code lines, want %d", len(source.Changes), i+1, got, constants)
 			}
 		}
 	}

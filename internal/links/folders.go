@@ -56,8 +56,9 @@ func (g graph) siblingsAlong(link snapshot.Link) []siblingImport {
 func (g graph) productFolders(link snapshot.Link) []string {
 	var folders []string
 	for _, file := range link.Files {
-		if g.roles[file] == snapshot.Product {
-			folders = append(folders, snapshot.FolderOf(file))
+		folder := snapshot.FolderOf(file)
+		if g.roles[file] == snapshot.Product && (len(folders) == 0 || folders[len(folders)-1] != folder) { // a Go package is hundreds of files
+			folders = append(folders, folder)
 		}
 	}
 	slices.Sort(folders)
